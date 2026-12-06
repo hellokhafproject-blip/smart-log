@@ -1030,6 +1030,7 @@ const CloudAdapter = {
   },
   async bootPull(manual=false) {
     if (!navigator.onLine || !S.cfg.gasUrl) return;
+    if (isClient() && !ACTIVE_CLIENT_ID) return;
     if (!manual && isCanvasSandbox()) { CONN_STATE = 'online'; updateConnBadge(); return; }
     if (this.busy && this._flushPromise) { try { await this._flushPromise; } catch(e){} }
     CONN_STATE = 'syncing'; updateConnBadge();
@@ -4459,7 +4460,7 @@ document.addEventListener('click', e => {
     S.roleMode = v; SELECTED_LOG_ID = null; LOG_FILTER.q = '';
     save(); $('#pinModal').hidden = true; V = 'home';
     showGlobalSplash(950, 3000, L(`Beralih ke Mode ${v.toUpperCase()}...`, `Switching to ${v.toUpperCase()} Mode...`)).then(() => render());
-    if (S.cfg.gasUrl) CloudAdapter.bootPull();
+    if (v === 'owner' && S.cfg.gasUrl) CloudAdapter.bootPull();
     pushStack(L('Mode Diubah','Mode Switched'), v.toUpperCase(), 'ok');
   }
   else if (a === 'closePin') {
@@ -4836,11 +4837,11 @@ document.addEventListener('click', e => {
   else if (a === 'sopClientApprove') { sopClientAction(v, 'approve_final'); }
   else if (a === 'copyClientLink') {
     const base = (location.origin && location.origin !== 'null') ? (location.origin + location.pathname) : 'https://hellokhafproject-blip.github.io/smart-log/';
-    copyTextSafe(`${base}?role=client&client=${encodeURIComponent(v||'')}`, L('Link Portal Klien Disalin','Client Portal Link Copied'));
+    const qGas = S.cfg.gasUrl ? `&gas=${encodeURIComponent(S.cfg.gasUrl)}` : ''; const qTok = S.cfg.appToken ? `&tok=${encodeURIComponent(S.cfg.appToken)}` : ''; copyTextSafe(`${base}?role=client&client=${encodeURIComponent(v||'')}${qGas}${qTok}`, L('Link Portal Klien Disalin','Client Portal Link Copied'));
   }
   else if (a === 'copyPairUrl') {
     const base = (location.origin && location.origin !== 'null') ? (location.origin + location.pathname) : 'https://hellokhafproject-blip.github.io/smart-log/';
-    copyTextSafe(`${base}?gas=${encodeURIComponent(S.cfg.gasUrl)}`, L('Link Pairing Perangkat Disalin','Device Pairing Link Copied'));
+    const qTok = S.cfg.appToken ? `&tok=${encodeURIComponent(S.cfg.appToken)}` : ''; copyTextSafe(`${base}?gas=${encodeURIComponent(S.cfg.gasUrl)}${qTok}`, L('Link Pairing Perangkat Disalin','Device Pairing Link Copied'));
   }
 });
 
@@ -5326,7 +5327,9 @@ try {
   if (cParam) { ACTIVE_CLIENT_ID = cParam; if (!rParam) S.roleMode = 'client'; }
   if (rParam === 'client') S.roleMode = 'client';
   if (vParam) V = vParam;
-  if (gParam) { S.cfg.gasUrl = gParam; save('pair_url'); }
+  const tParam = (usp.get('tok') || '').trim();
+  if (tParam) { S.cfg.appToken = tParam; save(); }
+  if (gParam) { S.cfg.gasUrl = gParam; save(rParam==='client' ? '' : 'pair_url'); }
   // gasUrl configured privately by owner in Settings -> Data & Cloud (never hardcoded in public repo)
 } catch (e) {}
 if (!S.seeded && !S.jobs.length && !S.logs.length) seedInitialData();
