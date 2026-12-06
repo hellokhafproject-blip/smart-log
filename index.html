@@ -1044,7 +1044,7 @@ const CloudAdapter = {
       const hasLocalData = (S.jobs && S.jobs.length > 0) || (S.bookings && S.bookings.length > 0) || (S.tasks && S.tasks.length > 0);
       const serverEmpty = st && (!(st.jobs && st.jobs.length) && !(st.bookings && st.bookings.length) && !(st.tasks && st.tasks.length));
       if (Validate.schema(st)) {
-        if ((S.syncQueue || []).length > 0 || (hasLocalData && serverEmpty) || (locTs > 0 && srvTs > 0 && locTs > srvTs)) {
+        if ((S.syncQueue || []).length > 0 || (hasLocalData && serverEmpty)) {
           if (S.roleMode === 'owner') await this.flush();
         } else {
           const curPin = S.ownerPin, curTok = S.cfg.appToken;
@@ -1529,7 +1529,7 @@ function saveCalcSim() {
 function save(syncReason='') {
   try {
     S.inv = INV;
-    S._localUpdatedAt = Date.now();
+    if (syncReason) S._localUpdatedAt = Date.now();
     localStorage.setItem(AUTH_KEY, JSON.stringify({ ownerPin: S.ownerPin || '', appToken: (S.cfg && S.cfg.appToken) || '' }));
     localStorage.setItem(STORE_KEY, JSON.stringify(S));
     localStorage.setItem(SL_CACHE50_KEY, JSON.stringify((S.jobs||[]).slice(0, 50)));
@@ -5215,7 +5215,7 @@ async function runDeepSelfCheckClient(silent = false) {
     await new Promise(r=>setTimeout(r, 260));
   }
   results.reverse().forEach(r => logDiag(r.lvl, r.src, r.msg, r.detail, r.ms, r.layer, r.fixId));
-  save('self_check');
+  save(silent ? '' : 'self_check');
 
   const hasCrit = results.some(r => r.lvl === 'er');
   const hasWarn = results.some(r => r.lvl === 'warn');
