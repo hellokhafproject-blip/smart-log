@@ -59,7 +59,7 @@
 try {
   const raw = JSON.parse(localStorage.getItem('smartlog.v4.unified') || 'null');
   if (raw && raw.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
-  else if (raw && raw.theme === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.setAttribute('data-theme', 'light');
+  else if ((!raw || raw.theme === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.setAttribute('data-theme', 'light');
   if (raw && raw.cfg && raw.cfg.acc) {
     document.documentElement.style.setProperty('--pr', raw.cfg.acc);
     document.documentElement.style.setProperty('--pr2', raw.cfg.acc);

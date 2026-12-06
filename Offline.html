@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Offline · Koneksi Terputus — Smart Log Studio</title>
+<style>
+  :root{--bg:#121218;--p2:#1d1c2e;--tx:#f4f4f8;--mu:#9898ad;--ln:rgba(255,255,255,.12);--pr:#6a47e0}
+  [data-theme="light"]{--bg:#f5f4fb;--p2:#ebe8fa;--tx:#181826;--mu:#63637a;--ln:rgba(24,24,38,.12);--pr:#5b3de0}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:clamp(16px,4vw,48px) clamp(14px,3vw,32px);background:radial-gradient(circle at 50% 35%,rgba(106,71,224,.12),transparent 62%),var(--bg);color:var(--tx);font:clamp(14px,1.2vw,17px)/1.6 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+  .scene{width:min(100%,clamp(420px,42vw,760px));padding:12px 8px;text-align:center;animation:fadeIn .24s ease both}
+  .illus{width:clamp(175px,36vw,300px);height:auto;margin:0 auto clamp(14px,2.2vw,26px);display:block;overflow:visible}
+  @keyframes fadeIn{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
+  @keyframes cloudFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  @keyframes boltFlash{0%,100%{opacity:.48;transform:scale(.92)}50%{opacity:1;transform:scale(1.1)}}
+  @keyframes wifiPing{0%,100%{opacity:.16;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+  @keyframes ringSpin{to{transform:rotate(360deg)}}
+  @keyframes sparkPulse{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.32)}}
+  .anim-cloud{animation:cloudFloat 2.6s ease-in-out infinite;will-change:transform}
+  .anim-bolt{animation:boltFlash 1.45s ease-in-out infinite;transform-origin:center;transform-box:fill-box;will-change:transform,opacity}
+  .anim-w1{animation:wifiPing 1.5s ease-in-out infinite 0s;will-change:transform,opacity}
+  .anim-w2{animation:wifiPing 1.5s ease-in-out infinite .25s;will-change:transform,opacity}
+  .anim-w3{animation:wifiPing 1.5s ease-in-out infinite .5s;will-change:transform,opacity}
+  .anim-ring{animation:ringSpin 8s linear infinite;transform-origin:center;transform-box:fill-box;will-change:transform}
+  .anim-spark{animation:sparkPulse 1.25s ease-in-out infinite;transform-origin:center;transform-box:fill-box;will-change:transform,opacity}
+  h1{margin:8px 0 10px;font-size:clamp(22px,3.2vw,38px);font-weight:800;letter-spacing:-.02em}
+  p{margin:0 auto clamp(22px,2.8vw,34px);max-width:clamp(300px,38vw,540px);color:var(--mu);font-size:clamp(13.5px,1.35vw,18px);line-height:1.65}
+  .acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:clamp(168px,16vw,220px);min-height:clamp(44px,3.4vw,54px);padding:0 clamp(22px,2.2vw,34px);border-radius:999px;font-weight:700;font-size:clamp(14px,1.15vw,16.5px);cursor:pointer;border:1px solid transparent;background:var(--pr);color:#fff;box-shadow:0 10px 24px rgba(106,71,224,.32);transition:transform .16s ease,filter .16s ease}
+  .btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .btn:active{transform:scale(.97)}
+  @media(max-width:639px){.acts{flex-direction:column;align-items:center}.btn{width:min(100%,280px)}}
+</style>
+</head>
+<body>
+<main class="scene">
+  <svg class="illus" viewBox="0 0 240 165" fill="none" aria-hidden="true">
+    <g class="anim-cloud">
+      <path d="M62 118 H172 C188 118 200 105 200 89 C200 74 189 62 174 60 C168 41 150 28 129 28 C104 28 84 47 82 71 C64 72 49 85 49 101 C49 111 55 118 62 118 Z" fill="var(--p2)" stroke="var(--pr)" stroke-opacity=".55" stroke-width="2.5"/>
+      <path class="anim-bolt" d="M128 80 L112 108 H127 L120 136 L146 102 H130 L138 80 Z" fill="var(--pr)"/>
+    </g>
+    <g>
+      <path class="anim-w3" d="M52 28 C64 16, 84 16, 96 28" stroke="var(--pr)" stroke-width="3" stroke-linecap="round"/>
+      <path class="anim-w2" d="M61 36 C69 28, 79 28, 87 36" stroke="var(--pr)" stroke-width="3" stroke-linecap="round"/>
+      <circle class="anim-w1" cx="74" cy="44" r="3" fill="var(--pr)"/>
+    </g>
+    <circle class="anim-ring" cx="38" cy="68" r="5" stroke="var(--mu)" stroke-opacity=".45" stroke-width="1.6" stroke-dasharray="3 2"/>
+    <circle class="anim-ring" style="animation-direction:reverse" cx="192" cy="128" r="9" stroke="var(--mu)" stroke-opacity=".4" stroke-width="1.6" stroke-dasharray="4 3"/>
+    <circle class="anim-spark" cx="204" cy="48" r="3" fill="var(--pr)"/>
+  </svg>
+  <h1 id="tTitle">Ooops! Koneksi Terputus</h1>
+  <p id="tDesc">Sepertinya internet Anda sedang offline. Periksa Wi-Fi atau data seluler Anda, lalu coba muat ulang.</p>
+  <div class="acts">
+    <button class="btn" id="tRetry" type="button" onclick="location.reload()">Coba Lagi</button>
+  </div>
+</main>
+<script>
+try {
+  const raw = JSON.parse(localStorage.getItem('smartlog.v4.unified') || 'null');
+  if (raw && raw.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  else if ((!raw || raw.theme === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.setAttribute('data-theme', 'light');
+  if (raw && raw.cfg && raw.cfg.acc) document.documentElement.style.setProperty('--pr', raw.cfg.acc);
+  if (raw && raw.lang === 'en') {
+    document.getElementById('tTitle').textContent = 'Ooops! No Internet Connection';
+    document.getElementById('tDesc').textContent = 'It seems your internet is offline. Please check your Wi-Fi or mobile data and try again.';
+    document.getElementById('tRetry').textContent = 'Try Again';
+  }
+} catch (e) {}
+window.addEventListener('online', () => location.reload());
+</script>
+</body>
+</html>
