@@ -36,7 +36,7 @@
 body{margin:0;background:var(--bg);color:var(--tx);font:var(--fz)/1.45 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .2s,color .2s}
 button,input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
-.app{min-height:100vh;padding-bottom:84px}
+.app{min-height:100vh;min-height:100dvh;padding-bottom:84px}
 .side{display:none}
 .main{max-width:1440px;margin:0 auto;padding:0 16px 28px}
 
@@ -55,7 +55,6 @@ button,input,select,textarea{font:inherit;color:inherit}
   .top-status{flex-wrap:wrap}
 }
 .role-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:700;background:var(--p2);border:1px solid var(--ln);color:var(--pr);cursor:pointer}
-.role-pill.crew{background:rgba(240,160,30,.18);border-color:var(--wn);color:var(--wn)}
 .role-pill.client{background:rgba(59,111,240,.18);border-color:var(--bl);color:var(--bl)}
 .top-actions{display:flex;align-items:center;gap:8px}
 .srch{display:flex;align-items:center;gap:6px;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:0 10px;height:38px;width:142px;max-width:44vw}
@@ -247,7 +246,7 @@ table.dt tr:hover td{background:var(--p2)}
   .app{display:grid;grid-template-columns:var(--sidew) 1fr;padding-bottom:0}
   .tabbar,.mob-only{display:none!important}
   .desk-only{display:revert!important}
-  .side{display:flex;flex-direction:column;gap:4px;padding:20px 12px;background:var(--pn);border-right:1px solid var(--ln);position:sticky;top:0;height:100vh;overflow-y:auto;transition:width .2s}
+  .side{display:flex;flex-direction:column;gap:4px;padding:20px 12px;background:var(--pn);border-right:1px solid var(--ln);position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;transition:width .2s}
   .logo{font-size:20px;font-weight:800;display:flex;gap:9px;align-items:center;margin:0 4px 14px;color:var(--pr);justify-content:space-between}
   .lbl{font-size:11px;font-weight:700;color:var(--mu);margin:10px 8px 4px;text-transform:uppercase;letter-spacing:.06em}
 
@@ -760,10 +759,10 @@ html.theme-xfade .fab-svg path{transition:fill .36s cubic-bezier(.22,1,.36,1),st
 .cl-nav-pills button.on{background:var(--pr);color:var(--on)}
 .cl-hero{position:relative;overflow:hidden;border-radius:26px;padding:clamp(22px,4vw,42px);color:#fff;margin-bottom:22px;box-shadow:0 18px 44px rgba(0,0,0,.22)}
 .cl-hero-grid{display:grid;grid-template-columns:1.3fr .9fr;gap:20px;align-items:center}
-.cl-hero-eyebrow{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.16);backdrop-filter:blur(8px);font-size:11.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:12px}
+.cl-hero-eyebrow{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.16);backdrop-filter:blur(4px);font-size:11.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:12px}
 .cl-hero h2{margin:0 0 8px;font-size:clamp(22px,3.4vw,34px);line-height:1.15;letter-spacing:-.4px}
 .cl-hero-sub{margin:0;opacity:.9;font-size:clamp(13px,1.5vw,15px);max-width:54ch;line-height:1.55}
-.cl-glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(12px);border-radius:20px;padding:16px 18px}
+.cl-glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(6px);border-radius:20px;padding:16px 18px}
 .cl-stepper{background:var(--pn);border:1px solid var(--ln);border-radius:22px;padding:18px 20px;margin-bottom:22px;box-shadow:var(--sh)}
 .cl-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
 .cl-step{position:relative;padding:12px;border-radius:16px;background:var(--p2);border:1px solid var(--ln);transition:transform .18s,border-color .18s}
@@ -799,28 +798,28 @@ html.theme-xfade .fab-svg path{transition:fill .36s cubic-bezier(.22,1,.36,1),st
   .app{display:block!important;padding-left:72px!important;overflow-x:hidden}
   [data-role="client"] .app{padding-left:0!important}
   [data-role="client"] .side-bg{display:none!important}
-  .main{width:min(1760px,calc(100vw - 246px));max-width:none!important;margin:0 auto;transform:translateX(87px);transition:transform .34s cubic-bezier(.22,1,.36,1);will-change:transform}
+  .main{width:min(1760px,calc(100vw - 246px));max-width:none!important;margin:0 auto;transform:translateX(87px);transition:transform .28s cubic-bezier(.22,1,.36,1);will-change:transform}
   [data-collapsed="1"] .main{transform:translateX(0)}
   [data-role="client"] .main{width:100%;max-width:1140px!important;transform:none!important}
-  .side-bg{display:block;position:fixed;left:0;top:0;bottom:0;width:246px;background:var(--pn);border-right:1px solid var(--ln);z-index:44;pointer-events:none;transform:translateX(0);transition:transform .34s cubic-bezier(.22,1,.36,1);will-change:transform}
+  .side-bg{display:block;position:fixed;left:0;top:0;bottom:0;width:246px;background:var(--pn);border-right:1px solid var(--ln);z-index:44;pointer-events:none;transform:translateX(0);transition:transform .28s cubic-bezier(.22,1,.36,1);will-change:transform}
   [data-collapsed="1"] .side-bg{transform:translateX(-174px)}
-  .side{position:fixed;left:0;top:0;bottom:0;width:246px;height:100vh;padding:16px 12px;overflow-x:hidden;overflow-y:auto;z-index:45;background:transparent!important;border-right:0!important;transition:width 0s linear 0s}
-  [data-collapsed="1"] .side{width:72px;transition:width 0s linear .34s}
+  .side{position:fixed;left:0;top:0;bottom:0;width:246px;height:100vh;height:100dvh;padding:16px 12px;overflow-x:hidden;overflow-y:auto;z-index:45;background:transparent!important;border-right:0!important;transition:width 0s linear 0s}
+  [data-collapsed="1"] .side{width:72px;transition:width 0s linear .28s}
   .side .logo{display:flex;align-items:center;justify-content:flex-start;gap:12px;margin:0 0 14px;padding:0}
   .side-tog{flex:none;width:48px;height:40px;padding:0 14px;display:inline-flex;align-items:center;justify-content:flex-start;border:0;background:transparent;color:var(--tx);border-radius:12px;cursor:pointer;transition:background-color .18s}
   .side-tog:hover{background:var(--p2)}
-  .side .logo-brand{display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap;opacity:1;transform:translateX(0);transition:opacity .24s ease .06s,transform .32s cubic-bezier(.22,1,.36,1)}
-  .side .lbl{display:block;overflow:hidden;white-space:nowrap;padding:0 14px;opacity:1;transform:translateX(0);transition:opacity .22s ease .06s,transform .3s cubic-bezier(.22,1,.36,1)}
-  .side .ni{position:relative;width:222px;justify-content:flex-start;padding:10px 14px;gap:12px;white-space:nowrap;background:transparent!important;transition:color .18s}
-  .side .ni::before{content:'';position:absolute;inset:0;border-radius:12px;background:var(--pr);opacity:0;clip-path:inset(0 0 0 0 round 12px);z-index:-1;transition:clip-path .34s cubic-bezier(.22,1,.36,1),opacity .12s}
+  .side .logo-brand{display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap;opacity:1;transform:translateX(0);transition:opacity .18s ease .04s,transform .26s cubic-bezier(.22,1,.36,1)}
+  .side .lbl{display:block;overflow:hidden;white-space:nowrap;padding:0 14px;opacity:1;transform:translateX(0);transition:opacity .18s ease .04s,transform .26s cubic-bezier(.22,1,.36,1)}
+  .side .ni{position:relative;width:222px;justify-content:flex-start;padding:10px 14px;gap:12px;white-space:nowrap;background:transparent!important;transition:color .16s}
+  .side .ni::before{content:'';position:absolute;inset:0;border-radius:12px;background:var(--pr);opacity:0;clip-path:inset(0 0 0 0 round 12px);z-index:-1;transition:clip-path .28s cubic-bezier(.22,1,.36,1),opacity .12s;will-change:clip-path,opacity}
   .side .ni.on::before{opacity:1}
   .side .ni:not(.on):hover::before{background:var(--p2);opacity:1}
   [data-collapsed="1"] .side .ni::before{clip-path:inset(0 174px 0 0 round 12px)}
   .side .ni svg{width:20px;height:20px;flex:none}
-  .side .ni>span:not(.dot){display:inline-block;white-space:nowrap;opacity:1;transform:translateX(0);transition:opacity .22s ease .06s,transform .32s cubic-bezier(.22,1,.36,1)}
+  .side .ni>span:not(.dot){display:inline-block;white-space:nowrap;opacity:1;transform:translateX(0);transition:opacity .18s ease .04s,transform .26s cubic-bezier(.22,1,.36,1)}
   [data-collapsed="1"] .side .logo-brand,
   [data-collapsed="1"] .side .lbl,
-  [data-collapsed="1"] .side .ni>span:not(.dot){opacity:0;transform:translateX(-10px);pointer-events:none;transition:opacity .14s ease 0s,transform .22s ease 0s}
+  [data-collapsed="1"] .side .ni>span:not(.dot){opacity:0;transform:translateX(-8px);pointer-events:none;transition:opacity .09s ease 0s,transform .14s ease 0s}
   [data-collapsed="1"] .side .ni .dot{right:auto;left:32px}
 }
 [data-anim="none"] .app,[data-anim="none"] .main,[data-anim="none"] .side-bg,[data-anim="none"] .side,[data-anim="none"] .side *,[data-anim="none"] .side *::before{transition:none!important}
@@ -855,6 +854,17 @@ html.theme-xfade .fab-svg path{transition:fill .36s cubic-bezier(.22,1,.36,1),st
   .card input,.card select,.card textarea{margin-top:4px}
   .g2{gap:8px}
 }
+
+.sop-card{margin-top:12px;padding:14px;border-radius:12px;border:1px solid var(--bd);background:var(--bg2)}
+.sop-pills{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+.sop-pill{padding:5px 11px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid var(--bd);background:var(--bg);color:var(--tx);cursor:pointer}
+.sop-pill.on{background:var(--pr);border-color:var(--pr);color:#fff}
+.sop-item{padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);margin-bottom:10px}
+.sop-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.sop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}
+.sop-box{margin-top:10px;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.18)}
+.sop-ta{width:100%;min-height:84px;padding:9px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-family:inherit;font-size:12.5px;resize:vertical}
+@media(max-width:767px){.sop-ta{font-size:16px !important}}
 </style>
 </head>
 <body>
@@ -1354,7 +1364,7 @@ function defaultState() {
 }
 
 let S = defaultState();
-let V = 'home', LAST_V = '', CALC_TAB = 'mandiri', SET_TAB = 'profile', SET_MOB_OPEN = false, MASTER_TAB = 'layanan', ACTIVE_CLIENT_ID = '', CC_BOOK_ID = 'global', CL_CAR_CAT = 'ALL', CL_CAR_IDX = 0, CAT_FILTER = 'ALL', CAT_SORT = 'default', CAT_Q = '', EDIT_BOOKING_ID = null, EDIT_TASK_ID = null, TASK_FILTER = 'all', TASK_Q = '', CATAT_DIRTY = false, CATPKG_DIRTY = false, SUB_ANIM = false, MASTER_Q = '', MASTER_VIEW = 'compact', MASTER_OPEN = {};
+let V = 'home', LAST_V = '', CALC_TAB = 'mandiri', SET_TAB = 'profile', SET_MOB_OPEN = false, MASTER_TAB = 'layanan', ACTIVE_CLIENT_ID = '', CC_BOOK_ID = 'global', SOP_FILTER = 'all', CL_REV_OPEN = false, CL_BK_IDX = 0, CL_CAR_CAT = 'ALL', CL_CAR_IDX = 0, CAT_FILTER = 'ALL', CAT_SORT = 'default', CAT_Q = '', EDIT_BOOKING_ID = null, EDIT_TASK_ID = null, TASK_FILTER = 'all', TASK_Q = '', CATAT_DIRTY = false, CATPKG_DIRTY = false, SUB_ANIM = false, MASTER_Q = '', MASTER_VIEW = 'compact', MASTER_OPEN = {};
 const STD_CATS = ['Wedding', 'Lamaran & Prewed', 'Wisuda & Keluarga', 'Komersial & Produk', 'Event & Dokumentasi', 'Lainnya'];
 function normCat(raw) {
   const s = String(raw || '').trim();
@@ -1437,9 +1447,8 @@ function save(syncReason='') {
     if(syncReason) CloudAdapter.enqueue(syncReason);
   } catch (e) { logDiag('er','Storage',e.message); }
 }
-const isGuest = () => S.roleMode === 'crew' || S.roleMode === 'client' || S.roleMode === 'guest';
-const isCrew = () => S.roleMode === 'crew';
-const isClient = () => S.roleMode === 'client' || S.roleMode === 'guest';
+const isGuest = () => S.roleMode === 'client' || S.roleMode === 'guest';
+const isClient = () => isGuest();
 const t = k => (I18N[S.lang] || I18N.id)[k] || k;
 const safeVal = v => isGuest() ? '<span class="mu">—</span>' : v;
 
@@ -1624,6 +1633,11 @@ function addLog(type, title, detail, status='OK', extra={}) {
   S.logs.unshift({ id:uid(), ts:extra.ts||Date.now(), actor:extra.actor||'Dash', type, title, detail, status, jobId:extra.jobId||null });
 }
 
+function getSvcsForMode(mode) {
+  if (mode === 'Freelance') return S.katalogFreelance.map(x => x.name);
+  if (mode === 'Volume') return S.katalogVolume.map(x => x.name);
+  return S.katalogLayanan.map(x => x.name);
+}
 function addDaysStr(dateStr, days) {
   const d = new Date((String(dateStr||localDateStr()).slice(0,10)) + 'T00:00:00');
   if (isNaN(d.getTime())) return localDateStr();
@@ -1634,7 +1648,7 @@ function recordJob(data, opts={}) {
   const m = getSetupMetrics(), targetHr = data.mode==='Freelance'?m.tarifLayakJam:m.tarifJam;
   const estHours = +data.estHours||+data.hours||0, actHours = +data.hours||0;
   const estDc = +data.estCost||+data.cost||0, actDc = +data.cost||0;
-  const ohShare = data.mode==='Freelance'?(+data.ohShare||0):1, feeCut = data.mode==='Freelance'?0:S.cfg.feePayment;
+  const ohShare = data.mode==='Freelance'?(data.gearOwn&&String(data.gearOwn).startsWith('Penuh')?1:data.gearOwn&&String(data.gearOwn).startsWith('Sebagian')?0.35:(+data.ohShare||0)):1, feeCut = data.mode==='Freelance'?0:S.cfg.feePayment;
   const net = (+data.income||0)*(1-feeCut-S.cfg.pajak) - actDc - actHours*m.overheadJam*ohShare;
   const nj = actHours > 0 ? net / actHours : 0;
   const job = { id:uid(), ts:opts.ts||Date.now(), eventDate:data.eventDate||localDateStr(), title:data.title, client:data.client||'-', mode:data.mode, svc:data.svc, estHours, hours:actHours, estCost:estDc, cost:actDc, income:+data.income||0, ohShare, net, nj, targetSnapshot:targetHr, hppSnapshot:+data.hppSnapshot||(actDc+actHours*m.overheadJam*ohShare), tierUsed:data.tierUsed||'Manual', status:data.status||'Draft', note:data.note||'' };
@@ -1643,28 +1657,32 @@ function recordJob(data, opts={}) {
   if (!opts.skipAutoTasks) {
     const bkId = uid();
     const locVal = (data.loc || '').trim() || (S.vendor && S.vendor.addr) || '-';
-    S.bookings.unshift({ id:bkId, jobId:job.id, title:job.title, client:job.client, date:job.eventDate, time:data.time||'09:00', loc:locVal, status:job.status });
+    S.bookings.unshift({ id:bkId, jobId:job.id, title:job.title, client:job.client, date:job.eventDate, time:data.time||'09:00', loc:locVal, status:job.status, sop:inferSopDefaults(job.title, job.svc) });
     const isPaid = job.status === 'Dibayar', isDone = isPaid || job.status === 'Selesai';
     const isVol = job.mode === 'Volume' || S.katalogVolume.some(v => v.name === job.svc);
     const autoList = [];
     if (job.mode === 'Freelance') {
+      const incEdit = data.includeEdit === '1' || data.includeEdit === true;
       autoList.push(
-        { title:L('Konfirmasi Call-Sheet & Lokasi Vendor','Confirm Vendor Call-Sheet & Venue'), due:addDaysStr(job.eventDate,-1), priority:'high', done:isDone },
-        { title:L('Transfer / Upload File Mentah ke Vendor','Transfer / Upload RAWs to Vendor'), due:job.eventDate, priority:'high', done:isPaid }
+        { title:L('Konfirmasi Call-Sheet, Peran & Alat Vendor','Confirm Call-Sheet, Role & Vendor Gear'), due:addDaysStr(job.eventDate,-1), priority:'high', done:isDone },
+        { title:incEdit?L('Backup File Mentah & Editing (Sesuai Akad)','Backup RAW & Edit (Per Agreement)'):L('Serah Memory / Upload File Mentah ke Vendor','Hand Over SD Card / Upload RAWs to Vendor'), due:incEdit?addDaysStr(job.eventDate,2):job.eventDate, priority:'high', done:isPaid }
       );
       if (!isPaid) autoList.push({ title:L('Tagih & Cek Pelunasan Fee Vendor','Follow Up Vendor Fee Payment'), due:addDaysStr(job.eventDate,3), priority:'normal', done:false });
     } else if (isVol) {
+      const incPrint = data.includePrint !== '0' && data.includePrint !== false;
       autoList.push(
         { title:L('Siapkan Daftar Nama / Urutan Peserta','Prepare Participant Name / Slot List'), due:addDaysStr(job.eventDate,-1), priority:'high', done:isDone },
-        { title:L('Batch Culling & Rename Folder per Grup','Batch Cull & Rename Folders by Group'), due:addDaysStr(job.eventDate,1), priority:'normal', done:isPaid },
-        { title:L('Export & Distribusi Galeri Massal','Export & Distribute Bulk Gallery'), due:addDaysStr(job.eventDate,4), priority:'normal', done:isPaid }
+        { title:L('Pemotretan & Backup File per Grup','Shoot & Backup Files by Group'), due:job.eventDate, priority:'high', done:isDone },
+        { title:L('Batch Culling, Rename & Export','Batch Cull, Rename & Export'), due:addDaysStr(job.eventDate,1), priority:'normal', done:isPaid },
+        { title:incPrint?L('Cetak Foto, Packing & Serah Terima ke Klien','Print, Pack & Deliver to Client'):L('Distribusi Galeri Soft File ke Klien','Distribute Soft-File Gallery to Client'), due:addDaysStr(job.eventDate,4), priority:'normal', done:isPaid }
       );
     } else {
+      const hasCrew = data.hasCrew === '1' || data.hasCrew === true;
       if (job.status === 'Draft') autoList.push({ title:L('Follow-up DP & Konfirmasi Jadwal Klien','Follow Up Deposit & Client Confirmation'), due:addDaysStr(job.eventDate,-2), priority:'high', done:false });
       autoList.push(
-        { title:L('Konfirmasi Brief & Persiapan Gear','Confirm Brief & Gear Checklist'), due:addDaysStr(job.eventDate,-1), priority:'high', done:isDone },
-        { title:L('Culling & Backup File Mentah','Cull & Backup RAW Files'), due:job.eventDate, priority:'high', done:isPaid },
-        { title:L('Editing, Grading & Delivery ke Klien','Editing, Grading & Client Delivery'), due:addDaysStr(job.eventDate,3), priority:'normal', done:isPaid }
+        { title:L('Konfirmasi Brief, Lokasi & Persiapan Gear','Confirm Brief, Venue & Gear Checklist'), due:addDaysStr(job.eventDate,-1), priority:'high', done:isDone },
+        { title:hasCrew?L('Backup File Pribadi & Kumpulkan File Kru (2nd/WCC/Video)','Backup Own Files & Collect Crew Files'):L('Backup File Mentah di Device','Backup RAW Files on Device'), due:job.eventDate, priority:'high', done:isPaid },
+        { title:L('Editing, Grading & Upload Drive ke Klien','Editing, Grading & Upload Drive to Client'), due:addDaysStr(job.eventDate,3), priority:'normal', done:isPaid }
       );
     }
     autoList.reverse().forEach(t => S.tasks.unshift({ id:uid(), jobId:job.id, jobTitle:job.title, title:t.title, due:t.due, priority:t.priority, pic:'', done:t.done }));
@@ -1772,7 +1790,7 @@ function buildNavItemsHtml() {
   const mgmt = [
     isFeatOn('showSched') ? nav('sched','cal',t('navSched')) : '',
     (!isClient() && isFeatOn('showTasks')) ? nav('tasks','tasks',t('navTasks'), openTasks?`<span class="dot">${openTasks}</span>`:'') : '',
-    (!isCrew() && isFeatOn('showInv')) ? nav('inv','file',t('navInv')) : '',
+    isFeatOn('showInv') ? nav('inv','file',t('navInv')) : '',
     (!gMode && isFeatOn('showAi')) ? nav('ai','bot',t('navAi')) : '',
     (!gMode && isFeatOn('showSum')) ? nav('sum','chart',t('navSum')) : ''
   ].filter(Boolean);
@@ -1802,7 +1820,7 @@ function renderSide() {
 }
 function renderMobDrawer() {
   const dr = $('#mobDrawer'); if (!dr) return;
-  const gMode = isGuest(), crew = isCrew();
+  const gMode = isGuest();
   const alertsCount = gMode ? 0 : (getSystemAlertsAndSOPs().length + S.notifs.filter(n=>!n.read).length);
   const openTasks = S.tasks.filter(tk => !tk.done).length;
   const item = (v, icon, label, badge='') => `<button type="button" class="ni ${V===v?'on':''}" data-a="go" data-v="${v}">${ic(icon,17)}<span style="flex:1">${label}</span>${badge}</button>`;
@@ -1811,7 +1829,7 @@ function renderMobDrawer() {
 
   const rows = [
     (!tabHas.has('catalog') && isFeatOn('showCatalog')) ? item('catalog','tag',t('navCatalog')) : '',
-    (!crew && !tabHas.has('inv') && isFeatOn('showInv')) ? item('inv','file',t('navInv')) : '',
+    (!tabHas.has('inv') && isFeatOn('showInv')) ? item('inv','file',t('navInv')) : '',
     (!gMode && !tabHas.has('calc') && isFeatOn('showCalc')) ? item('calc','calc',t('navCalc')) : '',
     (!gMode && isFeatOn('showLog')) ? item('log','list',t('navLog')) : '',
     (!tabHas.has('sched') && isFeatOn('showSched')) ? item('sched','cal',t('navSched')) : '',
@@ -1871,19 +1889,12 @@ function syncMobCaret() {
   }
 }
 function getMobTabSlots() {
-  const gMode = isGuest(), crew = isCrew();
+  const gMode = isGuest();
   if (!gMode) {
     return {
       s2: isFeatOn('showCalc') ? ['calc','calc',L('Harga','Price')] : (isFeatOn('showCatalog') ? ['catalog','tag',L('Katalog','Catalog')] : null),
       s3: isFeatOn('showCatat') ? ['catat','plus',L('Catat','Log')] : (isFeatOn('showSched') ? ['sched','cal',L('Jadwal','Schedule')] : null),
       s4: isFeatOn('showInv') ? ['inv','file','Invoice'] : (isFeatOn('showSched') ? ['sched','cal',L('Jadwal','Schedule')] : null)
-    };
-  }
-  if (crew) {
-    return {
-      s2: isFeatOn('showCatalog') ? ['catalog','tag',L('Katalog','Catalog')] : null,
-      s3: isFeatOn('showSched') ? ['sched','cal',L('Jadwal','Schedule')] : null,
-      s4: isFeatOn('showTasks') ? ['tasks','tasks',L('Tugas','Tasks')] : null
     };
   }
   const cc = getClientCtrl();
@@ -1942,7 +1953,7 @@ function renderTop() {
   const gMode = isGuest();
   $('#top').innerHTML = `
     <div class="ttl">
-      <div class="eye"><span>${esc(S.vendor.name)}</span><button type="button" class="role-pill ${isCrew()?'crew':isClient()?'client':''}" data-a="openRoleModal">${ic(gMode?'lock':'eye',13)} ${isCrew()?L('Mode Kru','Crew Mode'):isClient()?L('Mode Client','Client Mode'):t('ownerMode')}</button></div>
+      <div class="eye"><span>${esc(S.vendor.name)}</span><button type="button" class="role-pill ${isClient()?'client':''}" data-a="openRoleModal">${ic(gMode?'lock':'eye',13)} ${isClient()?L('Mode Client','Client Mode'):t('ownerMode')}</button></div>
       <h1>${titles[V] || 'Smart Log'}</h1>
     </div>
     <div class="top-actions">
@@ -1958,14 +1969,14 @@ function renderGlobalSearchPop(qRaw) {
   const pop = $('#globalSearchPop'); if (!pop) return;
   const q = String(qRaw || '').trim().toLowerCase();
   if (!q) { pop.hidden = true; pop.innerHTML = ''; return; }
-  const owner = !isGuest(), crew = isCrew();
+  const owner = !isGuest();
   const sections = [];
 
   // 1. Katalog Paket (RBAC: Client/Crew see only showPublic !== false; Crew hides price)
   const catHits = S.katalogLayanan
     .filter(k => (owner || k.showPublic !== false) && ((k.name||'').toLowerCase().includes(q) || (k.category||'').toLowerCase().includes(q) || (k.deliverables||'').toLowerCase().includes(q)))
     .slice(0, 4)
-    .map(k => `<button type="button" class="srch-hit" data-a="goSearch" data-v="catalog:${esc(k.category||'ALL')}"><div><b>${esc(k.name)}</b><small>${esc(k.category||'Lainnya')}${crew?'':' · '+rp(k.publicPrice||0)}</small></div><span class="bdg s-mu">${L('Katalog','Catalog')}</span></button>`);
+    .map(k => `<button type="button" class="srch-hit" data-a="goSearch" data-v="catalog:${esc(k.category||'ALL')}"><div><b>${esc(k.name)}</b><small>${esc(k.category||'Lainnya')}${' · '+rp(k.publicPrice||0)}</small></div><span class="bdg s-mu">${L('Katalog','Catalog')}</span></button>`);
   if (catHits.length) sections.push(`<div class="srch-grp">${L('Katalog Paket','Service Catalog')}</div>${catHits.join('')}`);
 
   // 2. Jadwal / Agenda
@@ -1976,7 +1987,7 @@ function renderGlobalSearchPop(qRaw) {
   if (bkHits.length) sections.push(`<div class="srch-grp">${L('Jadwal & Booking','Schedule & Bookings')}</div>${bkHits.join('')}`);
 
   // 3. Tugas (Owner & Crew only)
-  if (owner || crew) {
+  if (owner) {
     const tkHits = S.tasks
       .filter(tk => (tk.title||'').toLowerCase().includes(q) || (tk.jobTitle||'').toLowerCase().includes(q))
       .slice(0, 4)
@@ -2076,6 +2087,257 @@ function renderClientCarousel() {
   </section>`;
 }
 
+
+/* 5-Phase Documentation Vendor SOP Engine (Hari Kerja + 1 Link Drive Utama + Kuota Dinamis) */
+function bizDaysBetween(msA, msB) {
+  if (!msA || !msB || msB <= msA) return 0;
+  const d = new Date(msA); d.setHours(0,0,0,0);
+  const end = new Date(msB); end.setHours(0,0,0,0);
+  let cnt = 0;
+  while (d.getTime() < end.getTime()) {
+    d.setDate(d.getDate() + 1);
+    const day = d.getDay();
+    if (day !== 0 && day !== 6) cnt++;
+  }
+  return cnt;
+}
+function addBizDays(ms, days) {
+  const d = new Date(ms || Date.now());
+  let rem = Math.max(0, Number(days) || 0);
+  while (rem > 0) {
+    d.setDate(d.getDate() + 1);
+    const day = d.getDay();
+    if (day !== 0 && day !== 6) rem--;
+  }
+  return d.getTime();
+}
+function parsePhotoNames(raw) {
+  return String(raw || '').split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+}
+function inferSopDefaults(title, svc) {
+  const s = `${title || ''} ${svc || ''}`.toLowerCase();
+  if (/raport|pas foto|cetak|print|ktp|ijazah/.test(s)) {
+    return { tipe_alur:'NO_SELECTION', mode_seleksi:'NO_SELECTION', kuota_min:0, kuota_max:1, kuota_addon_edit:0, rincian_cetak_addon:'Cetak 3x4 / 4x6 sesuai paket', custom_edit_days:7, custom_keep_days:14 };
+  }
+  if (/wedding|akad|resepsi/.test(s)) {
+    return { tipe_alur:'CLIENT_SELECT', mode_seleksi:'CLIENT_SELECT', kuota_min:60, kuota_max:80, kuota_addon_edit:0, rincian_cetak_addon:'', custom_edit_days:10, custom_keep_days:14 };
+  }
+  if (/engagement|lamaran|ngunduh/.test(s)) {
+    return { tipe_alur:'CLIENT_SELECT', mode_seleksi:'CLIENT_SELECT', kuota_min:40, kuota_max:60, kuota_addon_edit:0, rincian_cetak_addon:'', custom_edit_days:10, custom_keep_days:14 };
+  }
+  if (/wisuda|grad/.test(s)) {
+    return { tipe_alur:'CLIENT_SELECT', mode_seleksi:'CLIENT_SELECT', kuota_min:20, kuota_max:30, kuota_addon_edit:0, rincian_cetak_addon:'', custom_edit_days:7, custom_keep_days:14 };
+  }
+  return { tipe_alur:'CLIENT_SELECT', mode_seleksi:'CLIENT_SELECT', kuota_min:20, kuota_max:60, kuota_addon_edit:0, rincian_cetak_addon:'', custom_edit_days:10, custom_keep_days:14 };
+}
+function ensureSop(b) {
+  if (!b) return null;
+  if (!b.sop) b.sop = {};
+  const def = inferSopDefaults(b.title, b.svc);
+  const s = b.sop;
+  if (!s.tipe_alur) s.tipe_alur = def.tipe_alur;
+  if (!s.mode_seleksi) s.mode_seleksi = s.tipe_alur === 'NO_SELECTION' ? 'NO_SELECTION' : (s.tipe_alur === 'CUSTOM_FLOW' ? (s.mode_seleksi || 'CLIENT_SELECT') : 'CLIENT_SELECT');
+  if (s.kuota_min === undefined) s.kuota_min = def.kuota_min;
+  if (s.kuota_max === undefined) s.kuota_max = def.kuota_max;
+  if (s.kuota_addon_edit === undefined) s.kuota_addon_edit = def.kuota_addon_edit;
+  if (s.rincian_cetak_addon === undefined) s.rincian_cetak_addon = def.rincian_cetak_addon;
+  if (s.custom_edit_days === undefined) s.custom_edit_days = def.custom_edit_days;
+  if (s.custom_keep_days === undefined) s.custom_keep_days = def.custom_keep_days;
+  if (!s.link_gdrive_utama && b.dlUrl) s.link_gdrive_utama = b.dlUrl;
+  if (s.link_gdrive_utama && !b.dlUrl) b.dlUrl = s.link_gdrive_utama;
+  if (!s.waktu_acara_selesai && b.date) {
+    const dt = new Date(`${b.date}T${b.time || '09:00'}:00`);
+    if (!isNaN(dt.getTime())) s.waktu_acara_selesai = dt.getTime() + 3 * 3600000;
+  }
+  if (!Array.isArray(s.pilihan_foto)) s.pilihan_foto = [];
+  if (!Array.isArray(s.pilihan_addon_foto)) s.pilihan_addon_foto = [];
+  if (s.jumlah_revisi === undefined) s.jumlah_revisi = 0;
+  return s;
+}
+function computeSopState(b) {
+  const s = ensureSop(b);
+  const now = Date.now();
+  const isNoSel = s.mode_seleksi === 'NO_SELECTION';
+  const minQ = Math.max(0, Number(s.kuota_min) || 0);
+  const maxQ = Math.max(minQ, Number(s.kuota_max) || 0);
+  const addonQ = Math.max(0, Number(s.kuota_addon_edit) || 0);
+  const totalMaxQ = maxQ + addonQ;
+  const editMax = s.tipe_alur === 'CUSTOM_FLOW' ? (Number(s.custom_edit_days) || 10) : 10;
+  const keepMax = s.tipe_alur === 'CUSTOM_FLOW' ? (Number(s.custom_keep_days) || 14) : 14;
+
+  const hoursSinceEvent = s.waktu_acara_selesai ? Math.max(0, (now - s.waktu_acara_selesai) / 3600000) : 0;
+  const overdue30h = !s.waktu_link_diserahkan && s.waktu_acara_selesai && hoursSinceEvent > 30;
+  const remHours30 = s.waktu_acara_selesai ? Math.max(0, 30 - hoursSinceEvent) : 30;
+
+  let finalMs = s.waktu_final_selesai || 0;
+  let autoConfirmed = false;
+  if (!finalMs && s.waktu_edit_diunggah && !s.revisi_paused && (Number(s.jumlah_revisi) || 0) === 0) {
+    if (bizDaysBetween(s.waktu_edit_diunggah, now) > 2) {
+      finalMs = addBizDays(s.waktu_edit_diunggah, 2);
+      autoConfirmed = true;
+    }
+  }
+  const bizSel = s.waktu_link_diserahkan ? bizDaysBetween(s.waktu_link_diserahkan, now) : 0;
+  const editStart = isNoSel ? s.waktu_link_diserahkan : s.waktu_list_diterima;
+  const bizEdit = editStart ? bizDaysBetween(editStart, now) : 0;
+  const bizRevWindow = s.waktu_edit_diunggah ? bizDaysBetween(s.waktu_edit_diunggah, now) : 0;
+  const bizKeep = finalMs ? bizDaysBetween(finalMs, now) : 0;
+
+  const isDormant = !isNoSel && !!s.waktu_link_diserahkan && !s.waktu_list_diterima && !s.dormant_reactivated && bizSel > 30;
+  const isArchived = !!(finalMs && bizKeep > keepMax);
+
+  let phase = 1, badgeCls = 's-wn', badgeText = L('Fase 1: Upload Raw','Phase 1: Raw Upload');
+  if (isArchived) {
+    phase = 5; badgeCls = 's-mu'; badgeText = 'ARCHIVED';
+  } else if (finalMs) {
+    phase = 5; badgeCls = bizKeep >= (keepMax - 2) ? 's-wn' : 's-ok';
+    badgeText = `FINAL_COMPLETED · ${L('Retensi','Retention')} ${bizKeep}/${keepMax} ${L('HK','BD')}`;
+  } else if (s.revisi_paused) {
+    phase = 4; badgeCls = 's-wn'; badgeText = L('Fase 4: Pengerjaan Revisi (Timer Dijeda)','Phase 4: Revision In Progress (Paused)');
+  } else if (s.waktu_edit_diunggah) {
+    phase = 4; badgeCls = 's-ok'; badgeText = `${L('Fase 4: Konfirmasi & Revisi','Phase 4: Confirm & Revision')} (${bizRevWindow}/2 ${L('HK','BD')})`;
+  } else if (editStart) {
+    phase = 3; badgeCls = s.label_antrean === 'ANTREAN_PENYESUAIAN' ? 's-wn' : 's-ok';
+    badgeText = `${L('Fase 3: Editing','Phase 3: Editing')} (${bizEdit}/${editMax} ${L('HK','BD')})`;
+  } else if (s.waktu_link_diserahkan) {
+    phase = 2;
+    if (isDormant) { badgeCls = 's-er'; badgeText = 'DORMANT (>30 HK)'; }
+    else { badgeCls = bizSel > 7 ? 's-wn' : 's-ok'; badgeText = `${L('Fase 2: Pilih Foto','Phase 2: Select Photos')} (${bizSel}/7 ${L('HK','BD')})`; }
+  } else if (overdue30h) {
+    phase = 1; badgeCls = 's-er'; badgeText = 'OVERDUE >30J';
+  }
+
+  return {
+    s, phase, badgeCls, badgeText, isNoSel, minQ, maxQ, addonQ, totalMaxQ, editMax, keepMax,
+    hoursSinceEvent, remHours30, overdue30h, bizSel, bizEdit, bizRevWindow, bizKeep, finalMs, autoConfirmed,
+    isDormant, isArchived,
+    linkVisible: !!s.waktu_link_diserahkan && !isArchived && !!s.link_gdrive_utama,
+    canSelect: !isNoSel && !!s.waktu_link_diserahkan && !s.waktu_list_diterima && !isDormant && !isArchived,
+    canAddon: !isNoSel && !!s.waktu_list_diterima && addonQ > 0 && s.pilihan_addon_foto.length === 0 && !isArchived,
+    canRevise: !!s.waktu_edit_diunggah && !finalMs && !s.revisi_paused && (Number(s.jumlah_revisi) || 0) === 0 && bizRevWindow <= 2,
+    canApprove: !!s.waktu_edit_diunggah && !finalMs && !s.revisi_paused
+  };
+}
+async function sopClientAction(bookingId, subAction, extra = {}) {
+  const b = S.bookings.find(x => x.id === bookingId);
+  if (!b) return;
+  const st = computeSopState(b), s = st.s, now = Date.now();
+  if (subAction === 'submit_selection') {
+    const list = extra.photos || [];
+    if (list.length < st.minQ || list.length > st.totalMaxQ) {
+      pushStack(L('Kuota Tidak Sesuai','Invalid Quota'), L(`Pilih antara ${st.minQ} hingga ${st.totalMaxQ} nama foto.`,`Select between ${st.minQ} and ${st.totalMaxQ} photo names.`), 'wn');
+      return;
+    }
+    s.pilihan_foto = list;
+    s.waktu_list_diterima = now;
+    s.label_antrean = st.bizSel > 7 ? 'ANTREAN_PENYESUAIAN' : 'ANTREAN_NORMAL';
+    s.status_sop = 'EDITING';
+    b.stage = 3;
+  } else if (subAction === 'submit_addon') {
+    const list = extra.photos || [];
+    if (!list.length || list.length > st.addonQ) {
+      pushStack(L('Kuota Add-On','Add-On Quota'), L(`Masukkan 1–${st.addonQ} nama foto add-on.`,`Enter 1–${st.addonQ} add-on photo names.`), 'wn');
+      return;
+    }
+    s.pilihan_addon_foto = list;
+  } else if (subAction === 'submit_revision') {
+    s.jumlah_revisi = 1;
+    s.catatan_revisi = String(extra.note || '').trim().slice(0, 1000);
+    s.revisi_paused = true;
+    s.status_sop = 'REVISION_WORK';
+    CL_REV_OPEN = false;
+  } else if (subAction === 'approve_final') {
+    s.waktu_final_selesai = now;
+    s.revisi_paused = false;
+    s.status_sop = 'FINAL_COMPLETED';
+    b.stage = 4;
+  }
+  save('sop_client_' + subAction);
+  const gasUrl = Validate.url(S.cfg.gasUrl);
+  if (gasUrl && navigator.onLine) {
+    try {
+      const res = await fetch(gasUrl, { method:'POST', body: JSON.stringify({ action:'sop_client_action', role:'client', bookingId, subAction, appToken:S.cfg.appToken||'', ...extra }) });
+      const data = await res.json();
+      if (data && data.ok && data.sop) { b.sop = data.sop; save('sop_sync'); }
+    } catch (e) { logDiag('warn','SOP_SYNC',e.message); }
+  }
+  pushStack(L('Tersimpan','Saved'), L('Status proyek berhasil diperbarui.','Project status updated.'), 'ok');
+  render();
+}
+function renderSopAdminPanel(compact = false) {
+  const bks = S.bookings || [];
+  const enriched = bks.map(b => ({ b, st: computeSopState(b) }));
+  const counts = {
+    all: enriched.length,
+    overdue: enriched.filter(x => x.st.overdue30h).length,
+    editing: enriched.filter(x => x.st.phase === 3).length,
+    revision: enriched.filter(x => x.st.s.revisi_paused || x.st.phase === 4).length,
+    dormant: enriched.filter(x => x.st.isDormant).length,
+    archived: enriched.filter(x => x.st.isArchived).length
+  };
+  const filtered = enriched.filter(x => {
+    if (SOP_FILTER === 'overdue') return x.st.overdue30h;
+    if (SOP_FILTER === 'editing') return x.st.phase === 3;
+    if (SOP_FILTER === 'revision') return x.st.s.revisi_paused || x.st.phase === 4;
+    if (SOP_FILTER === 'dormant') return x.st.isDormant;
+    if (SOP_FILTER === 'archived') return x.st.isArchived;
+    return true;
+  });
+  const list = compact ? filtered.slice(0, 5) : filtered;
+  const pills = [
+    ['all', `${L('Semua','All')} (${counts.all})`],
+    ['overdue', `${L('Overdue >30J','Overdue >30h')} (${counts.overdue})`],
+    ['editing', `${L('Editing','Editing')} (${counts.editing})`],
+    ['revision', `${L('Konfirmasi/Revisi','Confirm/Rev')} (${counts.revision})`],
+    ['dormant', `${L('Dormant','Dormant')} (${counts.dormant})`],
+    ['archived', `${L('Siap Hapus Drive','Ready to Delete')} (${counts.archived})`]
+  ];
+  return `<div class="card" style="${compact?'margin:0':''}">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div><h3 style="margin:0">${ic('tasks',16)} ${L('Antrean Produksi & SOP Studio','Studio SOP & Production Queue')}</h3><small class="mu">${L('1 Link Drive Utama · Hitungan Hari Kerja (Senin–Jumat) · Kuota Dinamis','1 Primary Drive Link · Business Days (Mon–Fri) · Dynamic Quota')}</small></div>
+      ${counts.overdue ? `<span class="bdg s-er">${counts.overdue} ${L('Terlambat >30 Jam','Overdue >30h')}</span>` : `<span class="bdg s-ok">${L('Antrean Terkendali','Queue Healthy')}</span>`}
+    </div>
+    <div class="sop-pills">${pills.map(([id,lb])=>`<button type="button" class="sop-pill ${SOP_FILTER===id?'on':''}" data-a="sopFilter" data-v="${id}">${lb}</button>`).join('')}</div>
+    ${list.length ? list.map(({b, st}) => {
+      const s = st.s;
+      return `<div class="sop-item">
+        <div class="sop-head">
+          <div><b>${esc(b.title)}</b> <small class="mu">· ${esc(b.client||'-')} · ${b.date||''}</small><br><small class="mu">${s.label_antrean ? `<span class="bdg ${s.label_antrean==='ANTREAN_PENYESUAIAN'?'s-wn':'s-ok'}" style="font-size:10.5px">${esc(s.label_antrean)}</span> ` : ''}${L('Hak Edit','Edit Quota')}: ${st.minQ}–${st.maxQ}${st.addonQ?` (+${st.addonQ} Add-on)`:''}${s.rincian_cetak_addon?` · ${L('Cetak','Print')}: ${esc(s.rincian_cetak_addon)}`:''}</small></div>
+          <span class="bdg ${st.badgeCls}">${esc(st.badgeText)}</span>
+        </div>
+        <div class="g2" style="gap:8px">
+          <label style="font-size:11.5px">${L('Link Google Drive Utama (Raw + Folder "Edited")','Primary Google Drive Link (Raw + "Edited" Folder)')}
+            <div style="display:flex;gap:6px;margin-top:3px">
+              <input type="url" id="sop_url_${esc(b.id)}" value="${esc(s.link_gdrive_utama||'')}" placeholder="https://drive.google.com/..." style="flex:1">
+              <button type="button" class="btn sm" data-a="sopConfirmLink" data-v="${esc(b.id)}">${s.waktu_link_diserahkan ? L('Update Link','Update') : L('Konfirmasi Link','Confirm Link')}</button>
+            </div>
+          </label>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end">
+            ${s.waktu_link_diserahkan && (!s.waktu_edit_diunggah || s.revisi_paused) ? `<button type="button" class="btn sm" data-a="sopConfirmEdit" data-v="${esc(b.id)}">${s.revisi_paused ? L('Konfirmasi Revisi Selesai','Confirm Revision Uploaded') : L('Konfirmasi Hasil Edit Diunggah','Confirm Edited Uploaded')}</button>` : ''}
+            ${st.isDormant ? `<button type="button" class="btn sm ghost" data-a="sopReactivate" data-v="${esc(b.id)}">${L('Reaktivasi Klien','Reactivate')}</button>` : ''}
+            ${s.waktu_edit_diunggah && !st.finalMs && !s.revisi_paused ? `<button type="button" class="btn sm ghost" data-a="sopConfirmFinal" data-v="${esc(b.id)}">${L('Finalisasi Manual','Mark Final')}</button>` : ''}
+            ${s.pilihan_foto.length ? `<button type="button" class="btn sm ghost" data-a="sopCopyPhotos" data-v="${esc(b.id)}">${L('Salin List Foto','Copy Photo List')} (${s.pilihan_foto.length + s.pilihan_addon_foto.length})</button>` : ''}
+          </div>
+        </div>
+        ${s.catatan_revisi ? `<div class="pv wn" style="margin:8px 0 0;font-size:12px"><b>${L('Catatan Revisi Client','Client Revision Note')}:</b> ${esc(s.catatan_revisi)}</div>` : ''}
+        ${!compact ? `<div class="sop-grid">
+          <label style="font-size:11px">${L('Tipe Alur','Flow Type')}<select data-sop-id="${esc(b.id)}" data-sop-field="tipe_alur">
+            <option value="CLIENT_SELECT" ${s.tipe_alur==='CLIENT_SELECT'?'selected':''}>CLIENT_SELECT</option>
+            <option value="NO_SELECTION" ${s.tipe_alur==='NO_SELECTION'?'selected':''}>NO_SELECTION</option>
+            <option value="CUSTOM_FLOW" ${s.tipe_alur==='CUSTOM_FLOW'?'selected':''}>CUSTOM_FLOW</option>
+          </select></label>
+          <label style="font-size:11px">${L('Kuota Min','Min Quota')}<input type="number" min="0" data-sop-id="${esc(b.id)}" data-sop-field="kuota_min" value="${st.minQ}"></label>
+          <label style="font-size:11px">${L('Kuota Max','Max Quota')}<input type="number" min="1" data-sop-id="${esc(b.id)}" data-sop-field="kuota_max" value="${st.maxQ}"></label>
+          <label style="font-size:11px">${L('Add-On Edit','Add-On Edit')}<input type="number" min="0" data-sop-id="${esc(b.id)}" data-sop-field="kuota_addon_edit" value="${st.addonQ}"></label>
+          <label style="font-size:11px">${L('Rincian Cetak / Add-On','Print / Add-On Details')}<input type="text" data-sop-id="${esc(b.id)}" data-sop-field="rincian_cetak_addon" value="${esc(s.rincian_cetak_addon||'')}" placeholder="3x4 (4 lbr), 4x6 (2 lbr)"></label>
+          ${s.tipe_alur==='CUSTOM_FLOW' ? `<label style="font-size:11px">${L('Durasi Edit (HK)','Edit Days (BD)')}<input type="number" min="1" data-sop-id="${esc(b.id)}" data-sop-field="custom_edit_days" value="${st.editMax}"></label>
+          <label style="font-size:11px">${L('Masa Simpan (HK)','Keep Days (BD)')}<input type="number" min="1" data-sop-id="${esc(b.id)}" data-sop-field="custom_keep_days" value="${st.keepMax}"></label>` : ''}
+        </div>` : ''}
+      </div>`;
+    }).join('') : `<p class="mu" style="margin:6px 0">${L('Tidak ada proyek pada filter antrean ini.','No projects match this queue filter.')}</p>`}
+  </div>`;
+}
+
 function renderHome() {
   if (isClient()) {
     const c = S.cfg, v = S.vendor, cc = getClientCtrl(), ovAlpha = Math.min(0.85, Math.max(0.1, +c.heroOverlay || 0.45));
@@ -2086,30 +2348,75 @@ function renderHome() {
 
     const rawBks = ACTIVE_CLIENT_ID ? S.bookings.filter(b => String(b.client||'').toLowerCase().includes(ACTIVE_CLIENT_ID.toLowerCase()) || String(b.title||'').toLowerCase().includes(ACTIVE_CLIENT_ID.toLowerCase())) : S.bookings;
     const nextBks = rawBks.slice(0, 4);
-    const actBk = nextBks[0] || null;
+    const clIdx = Math.min(Math.max(0, CL_BK_IDX), Math.max(0, nextBks.length - 1));
+    const actBk = nextBks[clIdx] || null;
+    const clTabs = nextBks.length > 1 ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${nextBks.map((b,bi)=>`<button type="button" class="sop-pill ${bi===clIdx?'on':''}" data-a="clBkIdx" data-v="${bi}">${esc(b.title)}</button>`).join('')}</div>` : '';
     const tot = calcInvTotals();
     const effLock = (actBk && actBk.lockDl) ? actBk.lockDl : (cc.lockDownload || 'auto');
     const isPaid = (actBk && typeof actBk.paid === 'boolean') ? actBk.paid : ((tot.total > 0 && tot.due <= 0) || (actBk && (actBk.status === 'Selesai' || actBk.status === 'Dibayar')));
     const dlUrl = Validate.url((actBk && actBk.dlUrl) ? actBk.dlUrl : (cc.deliveryUrl || ''));
     const stage = Math.min(4, Math.max(1, +(actBk && actBk.stage ? actBk.stage : cc.sessionStage) || 2));
 
+    const sopSt = actBk ? computeSopState(actBk) : null;
+    const sopS = sopSt ? sopSt.s : null;
     let dlBlock = '';
     if (effLock === 'locked') {
-      dlBlock = `<div class="pv wn" style="margin:10px 0 0;font-size:12.5px">🔒 ${L('Akses unduhan hasil akhir sedang dikunci oleh Admin studio.','Final file download is currently locked by Studio Admin.')}</div>`;
-    } else if (effLock === 'auto') {
-      if (isPaid && dlUrl) {
-        dlBlock = `<a class="btn sm" style="margin-top:10px;width:100%" href="${esc(dlUrl)}" target="_blank" rel="noopener">${ic('dl',14)} ${L('Unduh Hasil Akhir (Google Drive)','Download Final Files')}</a>`;
-      } else if (!isPaid) {
-        dlBlock = `<div class="pv wn" style="margin:10px 0 0;font-size:12.5px">🔒 ${L('Tombol unduh hasil akhir terbuka otomatis setelah pelunasan dikonfirmasi.','Download unlocks automatically once final payment is settled.')}</div>`;
+      dlBlock = `<div class="pv wn" style="margin:10px 0 0;font-size:12.5px">🔒 ${L('Akses unduhan & folder Google Drive sedang dikunci oleh Admin studio.','Google Drive access is currently locked by Studio Admin.')}</div>`;
+    } else if (effLock === 'auto' && !isPaid) {
+      dlBlock = `<div class="pv wn" style="margin:10px 0 0;font-size:12.5px">🔒 ${L('Akses Google Drive terbuka otomatis setelah pelunasan dikonfirmasi.','Google Drive unlocks automatically once final payment is settled.')}</div>`;
+    } else if (sopSt && sopS) {
+      const printBadge = sopS.rincian_cetak_addon ? `<div class="pv" style="margin:8px 0 0;font-size:12px">🖨️ <b>${L('Hak Cetak & Add-On','Print & Add-On Rights')}:</b> ${esc(sopS.rincian_cetak_addon)}</div>` : '';
+      let driveBtn = '';
+      if (sopSt.isArchived) {
+        driveBtn = `<div class="pv wn" style="margin:8px 0 0;font-size:12px">📦 ${L('Masa penyimpanan Google Drive (14 hari kerja) telah berakhir dan link telah diarsipkan.','Google Drive retention period (14 business days) has ended and the link is archived.')}</div>`;
+      } else if (sopSt.linkVisible) {
+        driveBtn = `<a class="btn sm" style="margin-top:8px;width:100%" href="${esc(sopS.link_gdrive_utama)}" target="_blank" rel="noopener">${ic('dl',14)} ${L('Buka Google Drive Utama (Raw & Folder "Edited")','Open Primary Google Drive (Raw & "Edited")')}</a>`;
       } else {
-        dlBlock = `<div class="pv" style="margin:10px 0 0;font-size:12.5px">⏳ ${L('Pembayaran selesai. Link unduhan sedang disiapkan oleh studio.','Payment settled. Studio is preparing your download link.')}</div>`;
+        const hrs = Math.floor(sopSt.remHours30), mins = Math.round((sopSt.remHours30 - hrs) * 60);
+        driveBtn = `<div class="pv" style="margin:8px 0 0;font-size:12.5px">⏳ ${sopSt.overdue30h ? L('Tim kami sedang memfinalisasi unggahan file mentah ke Google Drive Anda.','Our team is finalizing the raw file upload to your Google Drive.') : L(`Estimasi file mentah siap diunggah dalam ${hrs} jam ${mins} menit.`,`Estimated raw file upload ready in ${hrs}h ${mins}m.`)}</div>`;
       }
+
+      let sopInteractive = '';
+      if (sopSt.isDormant) {
+        sopInteractive = `<div class="pv wn" style="margin:8px 0 0;font-size:12px">⏸️ ${L('Proyek berstatus DORMANT karena melewati 30 hari kerja tanpa pemilihan foto. Hubungi studio untuk reaktivasi antrean.','Project is DORMANT (>30 business days without selection). Contact studio to reactivate.')}</div>`;
+      } else if (sopSt.canSelect) {
+        const lateNote = sopSt.bizSel > 7 ? `<label style="display:flex;align-items:flex-start;gap:7px;font-size:11.5px;margin:8px 0;cursor:pointer"><input type="checkbox" id="sopSelAck"> <span>${L('Batas 7 hari kerja telah terlewati. Saya menyetujui jadwal editing akan menyesuaikan antrean terbaru yang tersedia (ANTREAN_PENYESUAIAN).','7 business days passed. I agree editing will follow the next available queue (ANTREAN_PENYESUAIAN).')}</span></label>` : '';
+        sopInteractive = `<div class="sop-box" data-min="${sopSt.minQ}" data-max="${sopSt.totalMaxQ}" data-late="${sopSt.bizSel > 7 ? 1 : 0}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px"><b style="font-size:12.5px">${L('Pilih Nama File Foto','Select Photo Filenames')}</b><span id="sopSelStat" class="bdg s-wn" style="font-size:11px">0 / ${sopSt.minQ}–${sopSt.totalMaxQ}</span></div>
+          <textarea id="sopSelTxt" class="sop-ta" placeholder="${L('Tempel daftar nama file foto (pisahkan dengan enter atau koma), contoh: IMG_0102.JPG, IMG_0108.JPG','Paste photo filenames (newline or comma separated)...')}"></textarea>
+          ${lateNote}
+          <button type="button" id="sopSelBtn" class="btn sm" style="width:100%;margin-top:6px" data-a="sopClientSubmitSel" data-v="${esc(actBk.id)}" disabled>${L('Kirim Pilihan Foto','Submit Photo Selection')}</button>
+        </div>`;
+      } else if (sopSt.canAddon) {
+        sopInteractive = `<div class="sop-box" data-addon-max="${sopSt.addonQ}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px"><b style="font-size:12.5px">${L('Form Susulan Add-On Editing','Follow-Up Add-On Selection')}</b><span id="sopAddonStat" class="bdg s-wn" style="font-size:11px">0 / ${sopSt.addonQ}</span></div>
+          <textarea id="sopAddonTxt" class="sop-ta" placeholder="${L(`Masukkan maksimal ${sopSt.addonQ} nama file foto add-on...`,`Enter up to ${sopSt.addonQ} add-on filenames...`)}"></textarea>
+          <button type="button" id="sopAddonBtn" class="btn sm" style="width:100%;margin-top:6px" data-a="sopClientSubmitAddon" data-v="${esc(actBk.id)}" disabled>${L('Kirim Pilihan Add-On','Submit Add-On Selection')}</button>
+        </div>`;
+      } else if (sopSt.phase === 3) {
+        sopInteractive = `<div class="pv" style="margin:8px 0 0;font-size:12.5px">🎨 <b>${L('Sedang Diedit','Editing in Progress')}:</b> ${L(`Hari kerja ke-${sopSt.bizEdit} dari estimasi 2–${sopSt.editMax} hari kerja.`,`Business day ${sopSt.bizEdit} of 2–${sopSt.editMax} business days.`)} ${sopS.label_antrean==='ANTREAN_PENYESUAIAN'?`(${L('Antrean Penyesuaian','Adjusted Queue')})`:''}</div>`;
+      } else if (sopSt.phase === 4) {
+        if (sopS.revisi_paused) {
+          sopInteractive = `<div class="pv wn" style="margin:8px 0 0;font-size:12px">🛠️ ${L('Revisi minor (1x) sedang dikerjakan. Timer penyimpanan 14 hari dijeda hingga hasil revisi diunggah ke folder "Edited".','Minor revision (1x) in progress. 14-day retention timer is paused.')}</div>`;
+        } else {
+          sopInteractive = `<div class="sop-box">
+            <div style="font-size:12px;margin-bottom:8px">✨ ${L('Hasil edit sudah tersedia di folder "Edited". Silakan tinjau dalam 1–2 hari kerja.','Edited photos are in the "Edited" folder. Please review within 1–2 business days.')}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn sm" style="flex:1" data-a="sopClientApprove" data-v="${esc(actBk.id)}">${L('Setujui Hasil Akhir','Approve Final Result')}</button>
+              ${sopSt.canRevise ? `<button type="button" class="btn sm ghost" style="flex:1" data-a="sopClientToggleRev">${L('Ajukan Revisi Minor (1x)','Request Minor Revision (1x)')}</button>` : ''}
+            </div>
+            ${CL_REV_OPEN && sopSt.canRevise ? `<div style="margin-top:8px"><textarea id="sopRevNote" class="sop-ta" style="min-height:64px" placeholder="${L('Tuliskan catatan revisi minor Anda secara jelas...','Describe your minor revision notes clearly...')}"></textarea><button type="button" class="btn sm" style="width:100%;margin-top:6px" data-a="sopClientSubmitRev" data-v="${esc(actBk.id)}">${L('Kirim Catatan Revisi (1x)','Submit Revision Note (1x)')}</button></div>` : ''}
+          </div>`;
+        }
+      } else if (sopSt.phase === 5 && !sopSt.isArchived) {
+        const remKeep = Math.max(0, sopSt.keepMax - sopSt.bizKeep);
+        sopInteractive = `<div class="pv ${sopSt.bizKeep >= (sopSt.keepMax - 2) ? 'wn' : ''}" style="margin:8px 0 0;font-size:12px">${sopSt.bizKeep >= (sopSt.keepMax - 2) ? '⚠️' : '💾'} ${L(`Hasil final selesai. Sisa masa simpan Google Drive: ${remKeep} hari kerja (dari ${sopSt.keepMax} HK). Segera unduh & backup file Anda.`,`Finalized. Google Drive retention left: ${remKeep} of ${sopSt.keepMax} business days. Please download & backup.`)}</div>`;
+      }
+      dlBlock = `<div style="margin-top:8px"><span class="bdg ${sopSt.badgeCls}" style="font-size:11px">${esc(sopSt.badgeText)}</span></div>${printBadge}${driveBtn}${sopInteractive}`;
+    } else if (dlUrl) {
+      dlBlock = `<a class="btn sm" style="margin-top:10px;width:100%" href="${esc(dlUrl)}" target="_blank" rel="noopener">${ic('dl',14)} ${L('Unduh Hasil Akhir (Google Drive)','Download Final Files')}</a>`;
     } else {
-      if (dlUrl) {
-        dlBlock = `<a class="btn sm" style="margin-top:10px;width:100%" href="${esc(dlUrl)}" target="_blank" rel="noopener">${ic('dl',14)} ${L('Unduh Hasil Akhir (Google Drive)','Download Final Files')}</a>`;
-      } else {
-        dlBlock = `<div class="pv" style="margin:10px 0 0;font-size:12.5px">⏳ ${L('Akses terbuka, menunggu Admin melampirkan link Google Drive.','Unlocked, waiting for Admin to attach the download link.')}</div>`;
-      }
+      dlBlock = `<div class="pv" style="margin:10px 0 0;font-size:12.5px">⏳ ${L('Menunggu Admin melampirkan link Google Drive utama.','Waiting for Admin to attach the primary Google Drive link.')}</div>`;
     }
 
     const stages = [
@@ -2134,8 +2441,8 @@ function renderHome() {
           </div>
           <div class="cl-glass">
             <div style="font-size:11px;text-transform:uppercase;letter-spacing:.7px;opacity:.8;margin-bottom:6px">${L('Ringkasan Sesi Anda','Your Session Snapshot')}</div>
-            <div style="font-size:16px;font-weight:800;margin-bottom:4px">${nextBks[0] ? esc(nextBks[0].title) : L('Belum Ada Sesi Terjadwal','No Upcoming Session')}</div>
-            <div style="font-size:12.5px;opacity:.9">${nextBks[0] ? `${fmtInvDate(nextBks[0].date)} · ${nextBks[0].time||'09:00'} · ${esc(nextBks[0].status)}` : L('Pilih paket di Katalog untuk mulai menjadwalkan sesi.','Select a package in Catalog to book your session.')}</div>
+            ${clTabs}<div style="font-size:16px;font-weight:800;margin-bottom:4px">${actBk ? esc(actBk.title) : L('Belum Ada Sesi Terjadwal','No Upcoming Session')}</div>
+            <div style="font-size:12.5px;opacity:.9">${actBk ? `${fmtInvDate(actBk.date)} · ${actBk.time||'09:00'} · ${esc(actBk.status)}` : L('Pilih paket di Katalog untuk mulai menjadwalkan sesi.','Select a package in Catalog to book your session.')}</div>
             ${dlBlock}
           </div>
         </div>
@@ -2201,6 +2508,7 @@ function renderHome() {
           ${(!isGuest() && c.showKpi !== false) ? `<div class="kpi-stack"><div class="kpi-mini"><div class="st-top"><small class="mu">${t('kpiNj')} ${hp('nj')}</small><span class="bdg ${avgNj>=m.tarifJam?'s-ok':'s-wn'}">${isGuest()?'—':(avgNj>=m.tarifJam?L('Sehat','Healthy'):L('Perlu Naik','Low'))}</span></div><b>${safeVal(rp(avgNj))}</b><small class="mu">${isGuest()?'—':`${L('Patokan','Target')}: ${rp(m.tarifJam)}/${L('jam','hr')}`}</small></div><div class="kpi-mini"><div class="st-top"><small class="mu">${t('kpiJobs')}</small><span class="bdg ${low?'s-wn':'s-ok'}">${low} ${L('di bawah target','below target')}</span></div><b>${S.jobs.length} ${L('Job','Jobs')} <span class="mu" style="font-size:13px;font-weight:600">(${drafts.length} Draft)</span></b><small class="mu">${openTasks.length} ${L('tugas aktif','open tasks')}</small></div></div>` : ''}
         </div>` : ''}
         ${!isGuest() ? `<div class="cols-stretch"><div class="card" style="margin:0;display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">${L('Target Bulanan','Monthly Goals')}</h3><small class="mu">${L('Progress bulan ini','Monthly progress')}</small></div><div class="ring-row">${ring(revPct,'var(--pr)',L('Omzet','Revenue'),rp(rev),`${L('Target','Goal')} ${rp(c.goalRevenue)}`)}${ring(jobPct,'var(--ok)',L('Jumlah Job','Jobs'),`${S.jobs.length} / ${c.goalJobs}`,`${Math.max(0,c.goalJobs-S.jobs.length)} ${L('job lagi','left')}`)}</div></div><div class="card" style="margin:0;display:flex;flex-direction:column;justify-content:space-between"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">${ic('alert',16)} ${L('Audit Bisnis','Business Audit')}</h3><span class="bdg ${alerts.length?'s-wn':'s-ok'}">${alerts.length} ${L('Temuan','Alerts')}</span></div><div class="rb" style="margin:10px 0">${alerts.length?`<b>${esc(alerts[0].title)}</b><small style="margin-top:3px">${esc(alerts[0].remedy)}</small>`:`<b class="ok">${L('Semua metrik sehat!','All metrics healthy!')}</b>`}</div><button type="button" class="btn sm ghost" style="width:100%" data-a="go" data-v="notif">${L('Tinjau Audit & SOP','Review Audit & SOP')} &rarr;</button></div></div>` : ''}
+        ${!isGuest() && !isClient() ? renderSopAdminPanel(true) : ''}
         ${isGuest()?`<div class="card" style="margin:0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0">${ic('tag',17)} ${L('Paket Layanan Studio','Studio Packages')}</h3><button type="button" class="btn sm ghost" data-a="go" data-v="catalog">${L('Lihat Semua','View All')}</button></div><ul>${S.katalogLayanan.slice(0,4).map(k=>`<li class="row"><div class="rb"><b>${esc(k.name)}</b><small>${esc(k.deliverables||'')}</small></div><span class="bdg s-ok">${rp(k.publicPrice)}</span></li>`).join('')}</ul></div>`:`<div class="card" style="margin:0"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0">${ic('list',17)} ${L('Ringkasan Job Terbaru','Recent Jobs Summary')}</h3><button type="button" class="btn sm ghost" data-a="go" data-v="log">${L('Semua Log','All Logs')}</button></div>${LOG_LOADING?`<div class="diag-skel"></div><div class="diag-skel"></div><div class="diag-skel"></div><div class="diag-skel"></div>`:`<div class="tbl-wrap"><table class="dt"><thead><tr><th>Job</th><th>${L('Jam','Hrs')}</th>${isGuest()?'':`<th>${L('Nilai','Amount')}</th>`}<th>Status</th></tr></thead><tbody>${S.jobs.slice(0,4).map(j=>`<tr><td><b>${esc(j.title)}</b><br><small class="mu">${esc(j.svc)}</small></td><td class="num">${j.hours}</td>${isGuest()?'':`<td class="num">${rp(j.income)}</td>`}<td><button type="button" class="bdg s-${j.status==='Dibayar'?'ok':j.status==='Selesai'?'mu':'wn'}" style="background:none;cursor:pointer" data-a="cycleStatus" data-v="${j.id}">${esc(j.status)}</button></td></tr>`).join('')||`<tr><td colspan="4" class="mu">${L('Belum ada job.','No jobs yet.')}</td></tr>`}</tbody></table></div>`}</div>`}
       </div>
       <div class="dash-right">
@@ -2239,7 +2547,7 @@ function isPkgFeatured(svc, analytics) {
 }
 
 function renderCatalog() {
-  const m = getSetupMetrics(), owner = !isGuest(), crew = isCrew();
+  const m = getSetupMetrics(), owner = !isGuest();
   const analytics = getCatalogAnalytics();
   const baseList = S.katalogLayanan.map((svc, idx) => {
     const res = computeMandiri({ svc:svc.name, client:'Personal', mods:[], dc:{useStd:true} }, m);
@@ -2265,7 +2573,7 @@ function renderCatalog() {
   return `
     <div class="cat-head">
       <h2>${L('Katalog Paket & Pricelist','Service Packages & Pricing')}</h2>
-      <p class="mu" style="margin:0;font-size:13.5px">${crew ? L('Panduan cakupan teknis & deliverables per paket untuk tim lapangan (nominal harga dikunci).','Technical deliverables & shoot duration guide for crew (pricing hidden).') : owner ? L('Kelola kategori, paket publik/internal, sorotan Terlaris otomatis/manual, patokan pasar, & ekspor pricelist WhatsApp.','Manage categories, public/internal visibility, auto/manual Popular highlight, market benchmarks, & WhatsApp pricelist.') : L('Pilih paket pemotretan yang paling sesuai dengan kebutuhan acaramu.','Choose the photography package that best fits your event.')}</p>
+      <p class="mu" style="margin:0;font-size:13.5px">${owner ? L('Kelola kategori, paket publik/internal, sorotan Terlaris otomatis/manual, patokan pasar, & ekspor pricelist WhatsApp.','Manage categories, public/internal visibility, auto/manual Popular highlight, market benchmarks, & WhatsApp pricelist.') : L('Pilih paket pemotretan yang paling sesuai dengan kebutuhan acaramu.','Choose the photography package that best fits your event.')}</p>
     </div>
     ${owner ? `<div class="mob-btn-2" style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;justify-content:center">
       <button type="button" class="btn sm" data-a="addCatPkg">${ic('plus',14)} ${L('Tambah Paket Katalog','Add Catalog Package')}</button>
@@ -2305,11 +2613,10 @@ function renderCatalog() {
                   <span class="pkg-badge">${featBadge}</span>
                   ${owner?`<span class="bdg ${isPub?'s-ok':'s-mu'}" style="font-size:10.5px">${isPub?L('Publik','Public'):L('Internal','Hidden')}</span>`:''}
                 </div>
-                <div class="pkg-price">${crew ? `${svc.shoot} ${L('Jam Liputan','Hrs Shoot')}` : `${rp(pub)} <small>/ ${L('paket','pkg')}</small>`}</div>
+                <div class="pkg-price">${rp(pub)} <small>/ ${L('paket','pkg')}</small></div>
               </div>
               <h3 style="margin:0 0 4px;font-size:16px">${esc(svc.name)}</h3>
-              ${crew ? `<small class="mu">${svc.fin} ${L('foto final','final photos')} · ${L('Estimasi edit','Est. edit')} ${svc.editMin} ${L('mnt/foto','min/pic')}</small>` : ''}
-              ${!crew ? `<button type="button" class="btn sm ${isFeat?'':'dark'}" style="width:100%;border-radius:99px;margin:10px 0 4px" data-a="useCatalogInInv" data-v="${esc(svc.name)}:${pub}">${L('Pilih Paket → Buat Invoice','Select → Create Invoice')}</button>` : ''}
+              <button type="button" class="btn sm ${isFeat?'':'dark'}" style="width:100%;border-radius:99px;margin:10px 0 4px" data-a="useCatalogInInv" data-v="${esc(svc.name)}:${pub}">${L('Pilih Paket → Buat Invoice','Select → Create Invoice')}</button>
               <ul class="pkg-list">${feats.map(ft=>`<li>${ic('check',15)}<span>${esc(ft)}</span></li>`).join('')}</ul>
             </div>
             ${owner ? `
@@ -2563,26 +2870,53 @@ function patchCalcResult() { saveCalcSim();
 
 /* Catat + Templates */
 function renderCatat() {
-  const d = S.draft || { title:'', client:'', mode:'Mandiri', svc:S.katalogLayanan[0].name, eventDate:localDateStr(), estHours:'', hours:'', estCost:'', cost:'', income:'', status:'Draft', note:'' };
+  const d = S.draft || { title:'', client:'', mode:'Mandiri', svc:S.katalogLayanan[0]?.name||'', eventDate:localDateStr(), estHours:'', hours:'', estCost:'', cost:'', income:'', status:'Draft', note:'', gearOwn:'Tidak (alat vendor)', includeEdit:'0', hasCrew:'0', includePrint:'1' };
+  const mode = d.mode || 'Mandiri';
   const numVal = v => (v === '' || v === null || v === undefined) ? '' : v;
   const rpVal = v => (v === '' || v === null || v === undefined || v === 0) ? '' : fmtNum(v);
-  const allSvcs = [...S.katalogLayanan.map(x=>x.name), ...S.katalogVolume.map(x=>x.name), ...S.katalogFreelance.map(x=>x.name)];
+  const modeSvcs = getSvcsForMode(mode);
+  const svcOpts = modeSvcs.includes(d.svc) ? modeSvcs : [d.svc, ...modeSvcs].filter(Boolean);
+  const cliLbl = mode === 'Freelance' ? L('Vendor Pemberi Job','Hiring Vendor') : mode === 'Volume' ? L('Instansi / Klien','School / Client') : L('Klien','Client');
+  const cliPh = mode === 'Freelance' ? L('Contoh: Angga Visual Studio','e.g. Partner Studio') : mode === 'Volume' ? L('Contoh: TK Pertiwi / Angkatan 2026','e.g. School / Org Name') : L('Contoh: Budi & Sari','e.g. Alex & Mia');
   return `
     <div class="cols">
       <form class="card" id="jobForm" autocomplete="off">
         <h3>${L('Catat Pekerjaan & Template Cepat','Log Job & Quick Templates')}</h3>
         <div class="pills" style="margin:0 0 10px">${S.templates.map(tp=>`<button type="button" class="pill" data-a="applyTpl" data-v="${tp.id}">Template: ${esc(tp.name)}</button>`).join('')}</div>
-        <div class="g2"><label>Nama Job<input name="title" required value="${esc(d.title)}" placeholder="${L('Contoh: Foto Lamaran Budi & Sari','e.g. Engagement Shoot Alex & Mia')}"></label><label>Klien / Vendor<input name="client" value="${esc(d.client)}" placeholder="${L('Contoh: Budi & Sari','e.g. Alex & Mia')}"></label></div>
-        <div class="g3"><label>Tanggal Acara<input name="eventDate" type="date" value="${esc(d.eventDate||localDateStr())}"></label><label>Mode<select name="mode"><option ${d.mode==='Mandiri'?'selected':''}>Mandiri</option><option ${d.mode==='Freelance'?'selected':''}>Freelance</option><option ${d.mode==='Volume'?'selected':''}>Volume</option></select></label><label>Layanan<select name="svc">${allSvcs.map(s=>`<option ${s===d.svc?'selected':''}>${esc(s)}</option>`).join('')}</select></label></div>
-        <div class="g2"><label>Jam Estimasi<input name="estHours" type="number" step="0.5" value="${numVal(d.estHours)}" placeholder="${L('Contoh: 11.5','e.g. 11.5')}"></label><label>Jam Aktual<input name="hours" type="number" step="0.5" value="${numVal(d.hours)}" placeholder="${L('Contoh: 11.5','e.g. 11.5')}"></label></div>
-        <div class="g2"><label>Biaya Langsung Est. (Rp)<input name="estCost" class="rp-inp" type="text" inputmode="numeric" value="${rpVal(d.estCost)}" placeholder="${L('Contoh: 250.000','e.g. 250,000')}"></label><label>Biaya Langsung Aktual (Rp)<input name="cost" class="rp-inp" type="text" inputmode="numeric" value="${rpVal(d.cost)}" placeholder="${L('Contoh: 250.000','e.g. 250,000')}"></label></div>
-        <div class="g2"><label>Pendapatan Disepakati (Rp)<input name="income" class="rp-inp" type="text" inputmode="numeric" value="${rpVal(d.income)}" placeholder="${L('Contoh: 1.500.000','e.g. 1,500,000')}"></label><label>Status<select name="status"><option ${d.status==='Draft'?'selected':''}>Draft</option><option ${d.status==='Selesai'?'selected':''}>Selesai</option><option ${d.status==='Dibayar'?'selected':''}>Dibayar</option></select></label></div>
-        <label>Catatan<input name="note" value="${esc(d.note||'')}" placeholder="${L('Contoh: Lokasi outdoor, kirim 50 foto edit...','e.g. Outdoor venue, 50 edited photos...')}"></label>
+        <div class="g2"><label>${L('Nama Job','Job Title')}<input name="title" required value="${esc(d.title)}" placeholder="${L('Contoh: Foto Lamaran Budi & Sari','e.g. Engagement Shoot Alex & Mia')}"></label><label><span id="jf_cli_lbl">${cliLbl}</span><input id="jf_cli_inp" name="client" value="${esc(d.client)}" placeholder="${cliPh}"></label></div>
+        <div class="g3"><label>${L('Tanggal Acara','Event Date')}<input name="eventDate" type="date" value="${esc(d.eventDate||localDateStr())}"></label><label>Mode<select id="jf_mode" name="mode"><option value="Mandiri" ${mode==='Mandiri'?'selected':''}>${L('Mandiri (Vendor Pribadi)','Mandiri (Own Studio)')}</option><option value="Freelance" ${mode==='Freelance'?'selected':''}>${L('Freelance (Ikut Vendor Lain)','Freelance (For Vendor)')}</option><option value="Volume" ${mode==='Volume'?'selected':''}>${L('Volume (Massal Pribadi)','Volume (Own Bulk)')}</option></select></label><label>${L('Layanan / Peran','Service / Role')}<select id="jf_svc" name="svc">${svcOpts.map(s=>`<option ${s===d.svc?'selected':''}>${esc(s)}</option>`).join('')}</select></label></div>
+        <div id="jf_mode_opts">
+          ${mode==='Freelance'?`<div class="g2"><label>${L('Kepemilikan Alat','Gear Used')}<select name="gearOwn"><option value="Tidak (alat vendor)" ${(d.gearOwn||'').startsWith('Tidak')?'selected':''}>${L('Alat Vendor (0% susut)','Vendor Gear (0% depr)')}</option><option value="Sebagian (HP/flash pribadi)" ${(d.gearOwn||'').startsWith('Sebagian')?'selected':''}>${L('Sebagian (HP/Flash pribadi)','Partial (Own phone/flash)')}</option><option value="Penuh (alat sendiri)" ${(d.gearOwn||'').startsWith('Penuh')?'selected':''}>${L('Alat Sendiri Penuh','Full Own Gear')}</option></select></label><label>${L('Cakupan Kerja (Akad)','Scope (Agreement)')}<select name="includeEdit"><option value="0" ${d.includeEdit!=='1'?'selected':''}>${L('Tanpa Edit (Serah Memory/Mentah)','No Edit (Hand Over RAWs)')}</option><option value="1" ${d.includeEdit==='1'?'selected':''}>${L('Termasuk Edit (Sesuai Akad)','Includes Editing (Agreed)')}</option></select></label></div>`
+          :mode==='Volume'?`<label>${L('Cakupan Produksi','Production Scope')}<select name="includePrint"><option value="1" ${d.includePrint!=='0'?'selected':''}>${L('Foto Sendiri, Cetak & Serah Klien','Shoot, Print & Deliver to Client')}</option><option value="0" ${d.includePrint==='0'?'selected':''}>${L('Foto Sendiri & Soft File Saja','Shoot & Soft Files Only')}</option></select></label>`
+          :`<label>${L('Tim Pelaksana (Backup, Edit & Drive di Saya)','Execution Crew (Own Backup, Edit & Drive)')}<select name="hasCrew"><option value="0" ${d.hasCrew!=='1'?'selected':''}>${L('Kerjakan Sendiri (Solo)','Solo Execution')}</option><option value="1" ${d.hasCrew==='1'?'selected':''}>${L('Pakai Kru Freelance (2nd / Asisten / WCC / Video)','With Hired Freelance Crew')}</option></select></label>`}
+        </div>
+        <div class="g2"><label>${L('Jam Estimasi','Est. Hours')}<input name="estHours" type="number" step="0.5" value="${numVal(d.estHours)}" placeholder="${L('Contoh: 11.5','e.g. 11.5')}"></label><label>${L('Jam Aktual','Actual Hours')}<input name="hours" type="number" step="0.5" value="${numVal(d.hours)}" placeholder="${L('Contoh: 11.5','e.g. 11.5')}"></label></div>
+        <div class="g2"><label>${L('Biaya Langsung Est. (Rp)','Est. Direct Cost (Rp)')}<input name="estCost" class="rp-inp" type="text" inputmode="numeric" value="${rpVal(d.estCost)}" placeholder="${L('Contoh: 250.000','e.g. 250,000')}"></label><label>${L('Biaya Langsung Aktual (Rp)','Actual Direct Cost (Rp)')}<input name="cost" class="rp-inp" type="text" inputmode="numeric" value="${rpVal(d.cost)}" placeholder="${L('Contoh: 250.000','e.g. 250,000')}"></label></div>
+        <div class="g2"><label>${L('Pendapatan Disepakati (Rp)','Agreed Revenue (Rp)')}<input name="income" class="rp-inp" type="text" inputmode="numeric" value="${rpVal(d.income)}" placeholder="${L('Contoh: 1.500.000','e.g. 1,500,000')}"></label><label>Status<select name="status"><option ${d.status==='Draft'?'selected':''}>Draft</option><option ${d.status==='Selesai'?'selected':''}>Selesai</option><option ${d.status==='Dibayar'?'selected':''}>Dibayar</option></select></label></div>
+        <label>${L('Catatan','Notes')}<input name="note" value="${esc(d.note||'')}" placeholder="${L('Contoh: Lokasi outdoor, serah SD card ke vendor / kirim Drive...','e.g. Outdoor venue, hand over RAWs / send Drive...')}"></label>
         <div class="pv" id="pv"></div>
-        <button type="submit" class="btn" style="width:100%">${ic('plus',16)} Simpan Job, Jadwal &amp; Task</button>
+        <button type="submit" class="btn" style="width:100%">${ic('plus',16)} ${L('Simpan Job, Jadwal & Task','Save Job, Schedule & Tasks')}</button>
       </form>
-      <div class="card"><h3>Log Terbaru</h3><ul>${S.logs.slice(0,6).map(l=>`<li class="row"><div class="rb"><b>${esc(l.title)}</b><small>${isGuest()?esc(l.type):esc(l.detail)}</small></div><span class="bdg s-mu">${esc(l.status)}</span></li>`).join('')}</ul></div>
+      <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><h3 style="margin:0">${L('Log Terbaru','Recent Logs')}</h3>${S.logs.length?`<button type="button" class="btn sm ghost" data-a="go" data-v="log">${L('Semua Log','All Logs')}</button>`:''}</div>${S.logs.length ? `<ul>${S.logs.slice(0,6).map(l=>`<li class="row"><div class="rb"><b>${esc(l.title)}</b><small>${isGuest()?esc(l.type):esc(l.detail)}</small></div><span class="bdg s-mu">${esc(l.status)}</span></li>`).join('')}</ul>` : emptyState('list', L('Belum Ada Log Pekerjaan','No Job Logs Yet'), L('Job yang Anda simpan di formulir akan otomatis muncul di sini dan di Riwayat Log.','Saved jobs appear here and in Job History automatically.'))}</div>
     </div>`;
+}
+
+function syncCatatModeUI() {
+  const f = $('#jobForm'), md = $('#jf_mode')?.value || 'Mandiri';
+  if (!f) return;
+  const svcSel = $('#jf_svc'), cliLbl = $('#jf_cli_lbl'), cliInp = $('#jf_cli_inp'), box = $('#jf_mode_opts');
+  const svcs = getSvcsForMode(md);
+  if (svcSel) svcSel.innerHTML = svcs.map(s => `<option>${esc(s)}</option>`).join('');
+  if (cliLbl) cliLbl.textContent = md === 'Freelance' ? L('Vendor Pemberi Job','Hiring Vendor') : md === 'Volume' ? L('Instansi / Klien','School / Client') : L('Klien','Client');
+  if (cliInp) cliInp.placeholder = md === 'Freelance' ? L('Contoh: Angga Visual Studio','e.g. Partner Studio') : md === 'Volume' ? L('Contoh: TK Pertiwi / Angkatan 2026','e.g. School / Org Name') : L('Contoh: Budi & Sari','e.g. Alex & Mia');
+  if (box) {
+    box.innerHTML = md==='Freelance'
+      ? `<div class="g2"><label>${L('Kepemilikan Alat','Gear Used')}<select name="gearOwn"><option value="Tidak (alat vendor)">${L('Alat Vendor (0% susut)','Vendor Gear (0% depr)')}</option><option value="Sebagian (HP/flash pribadi)">${L('Sebagian (HP/Flash pribadi)','Partial (Own phone/flash)')}</option><option value="Penuh (alat sendiri)">${L('Alat Sendiri Penuh','Full Own Gear')}</option></select></label><label>${L('Cakupan Kerja (Akad)','Scope (Agreement)')}<select name="includeEdit"><option value="0">${L('Tanpa Edit (Serah Memory/Mentah)','No Edit (Hand Over RAWs)')}</option><option value="1">${L('Termasuk Edit (Sesuai Akad)','Includes Editing (Agreed)')}</option></select></label></div>`
+      : md==='Volume'
+      ? `<label>${L('Cakupan Produksi','Production Scope')}<select name="includePrint"><option value="1">${L('Foto Sendiri, Cetak & Serah Klien','Shoot, Print & Deliver to Client')}</option><option value="0">${L('Foto Sendiri & Soft File Saja','Shoot & Soft Files Only')}</option></select></label>`
+      : `<label>${L('Tim Pelaksana (Backup, Edit & Drive di Saya)','Execution Crew (Own Backup, Edit & Drive)')}<select name="hasCrew"><option value="0">${L('Kerjakan Sendiri (Solo)','Solo Execution')}</option><option value="1">${L('Pakai Kru Freelance (2nd / Asisten / WCC / Video)','With Hired Freelance Crew')}</option></select></label>`;
+  }
+  patchCatatPreview(false);
 }
 
 function hasCatatInput(f) {
@@ -2597,7 +2931,8 @@ function patchCatatPreview(fromUser) {
   if (isGuest()) { pv.innerHTML = `<span class="mu">${t('maskedNotice')}</span>`; return; }
   const m = getSetupMetrics(), h = +fd.hours||0, cost = parseRp(fd.cost), inc = parseRp(fd.income);
   if (h === 0 && cost === 0 && inc === 0) { pv.innerHTML = `<span class="mu">${L('Isi jam, biaya, atau pendapatan untuk melihat estimasi laba real-time.','Fill hours, costs, or revenue to preview real-time net profit.')}</span>`; return; }
-  const net = inc*(1-(fd.mode==='Freelance'?0:S.cfg.feePayment)-S.cfg.pajak) - cost - (fd.mode==='Freelance'?0:h*m.overheadJam);
+  const ohShare = fd.mode==='Freelance' ? (fd.gearOwn&&fd.gearOwn.startsWith('Penuh')?1:fd.gearOwn&&fd.gearOwn.startsWith('Sebagian')?0.35:0) : 1;
+  const net = inc*(1-(fd.mode==='Freelance'?0:S.cfg.feePayment)-S.cfg.pajak) - cost - h*m.overheadJam*ohShare;
   const nj = h>0?net/h:0, target = fd.mode==='Freelance'?m.tarifLayakJam:m.tarifJam;
   pv.innerHTML = `Laba Bersih: <b>${rp(net)}</b> · Laba/Jam: <b>${rp(nj)}/jam</b> · <b class="${nj>=target?'ok':'er'}">${nj>=target?'Di atas':'Di bawah'} target ${rp(target)}/jam</b>`;
 }
@@ -3198,7 +3533,12 @@ async function sendAiQuery(qText) {
     AI_MSGS.push({ role:'bot', typing:true, text:L('Mengetik...','Typing...') });
     render();
     try {
-      const ctx = `Studio=${S.vendor.name}, Jobs=${S.jobs.length}, Omzet=${rp(S.jobs.reduce((a,b)=>a+b.income,0))}, Laba=${rp(S.jobs.reduce((a,b)=>a+b.net,0))}, Paket=[${S.katalogLayanan.map(k=>k.name+':'+k.publicPrice).join('; ')}], Freelance=[${S.katalogFreelance.map(f=>f.name).join(', ')}]`;
+      const sopSummary = isClient()
+        ? (ACTIVE_CLIENT_ID ? S.bookings.filter(b => String(b.client||'').toLowerCase().includes(ACTIVE_CLIENT_ID.toLowerCase()) || String(b.title||'').toLowerCase().includes(ACTIVE_CLIENT_ID.toLowerCase())) : S.bookings.slice(0,2)).map(b => { const st = computeSopState(b); return `${b.title}: ${st.badgeText}${st.s.label_antrean?' ('+st.s.label_antrean+')':''}, Kuota=${st.minQ}-${st.totalMaxQ}${st.s.rincian_cetak_addon?', Cetak='+st.s.rincian_cetak_addon:''}`; }).join(' | ')
+        : `SOP_Proyek=${S.bookings.length}, Overdue30j=${S.bookings.filter(b=>computeSopState(b).overdue30h).length}, SiapHapusDrive=${S.bookings.filter(b=>computeSopState(b).isArchived).length}`;
+      const ctx = isClient()
+        ? `Studio=${S.vendor.name}, Paket=[${S.katalogLayanan.filter(k=>k.showPublic!==false).map(k=>k.name+':'+k.publicPrice).join('; ')}], Status_SOP=[${sopSummary}]`
+        : `Studio=${S.vendor.name}, Jobs=${S.jobs.length}, Omzet=${rp(S.jobs.reduce((a,b)=>a+b.income,0))}, Laba=${rp(S.jobs.reduce((a,b)=>a+b.net,0))}, Paket=[${S.katalogLayanan.map(k=>k.name+':'+k.publicPrice).join('; ')}], Freelance=[${S.katalogFreelance.map(f=>f.name).join(', ')}], ${sopSummary}`;
       const res = await fetch(gasUrl, { method:'POST', body:JSON.stringify({ action:'ai_chat', context:ctx, question:qText }) });
       const data = await res.json();
       if (data && data.ok && data.reply) { AI_MSGS[AI_MSGS.length-1].typing = false; AI_MSGS[AI_MSGS.length-1].text = data.reply; render(); const box=$('.ai-box'); if(box)box.scrollTop=box.scrollHeight; return; }
@@ -3283,7 +3623,7 @@ function renderSummary() {
   const totRev = sum(J,j=>j.income), totNet = sum(J,j=>j.net), totCost = sum(J,j=>j.cost), totHr = sum(J,j=>j.hours);
   const marginPct = totRev > 0 ? Math.min(100, Math.max(0, Math.round((totNet / totRev) * 100))) : 0;
   const avgNj = totHr > 0 ? totNet / totHr : 0, avgTicket = J.length ? totRev / J.length : 0;
-  const mJ = J.filter(j=>j.mode==='Mandiri'), fJ = J.filter(j=>j.mode==='Freelance'), dJ = J.filter(j=>j.status==='Draft');
+  const mJ = J.filter(j=>j.mode==='Mandiri'||j.mode==='Volume'), fJ = J.filter(j=>j.mode==='Freelance'), dJ = J.filter(j=>j.status==='Draft');
   const r = 68, semi = Math.PI * r, dashOff = semi - (marginPct / 100) * semi;
   const bySvc = {}; J.forEach(j => { if(!bySvc[j.svc]) bySvc[j.svc]={rev:0,net:0,cnt:0}; bySvc[j.svc].rev+=j.income; bySvc[j.svc].net+=j.net; bySvc[j.svc].cnt++; });
   const svcList = Object.entries(bySvc).sort((a,b)=>b[1].rev-a[1].rev);
@@ -3334,14 +3674,6 @@ function renderNotif() {
 
 let HELP_Q = '';
 function renderHelp() {
-  if (isCrew()) {
-    return `<div class="help-wrap"><div class="guide-box">${L('<b>Pusat Bantuan Mode Kru:</b> Fokus pada cakupan teknis pemotretan, jadwal lapangan, dan penyelesaian tugas pasca-produksi.','<b>Crew Mode Help Center:</b> Focused on technical shoot scope, field schedule, and post-production tasks.')}</div>
-      <div class="card"><h3>${L('Panduan Kerja Tim & Kru','Crew Workflow Guide')}</h3>
-        <div class="srow"><div><b>1. ${L('Cek Spesifikasi Paket Teknis','Check Technical Package Specs')}</b><small class="mu">${L('Lihat durasi liputan, target jumlah foto final, dan estimasi waktu edit pada menu Katalog Paket (nominal harga dikunci untuk menjaga privasi studio).','View shoot duration, final photo count, and edit estimates in Service Catalog (pricing is locked).')}</small></div><button type="button" class="btn sm ghost" data-a="go" data-v="catalog">${L('Buka Katalog','Open Catalog')}</button></div>
-        <div class="srow"><div><b>2. ${L('Pantau Jadwal & Sinkron Google Calendar','Track Schedule & Google Calendar')}</b><small class="mu">${L('Pilih tanggal pada kalender untuk melihat lokasi & jam liputan, lalu klik + Google Cal bila perlu menyimpan pengingat ke kalender pribadimu.','Pick a date to check location & shoot time, then click + Google Cal to save manually.')}</small></div><button type="button" class="btn sm ghost" data-a="go" data-v="sched">${L('Buka Jadwal','Open Schedule')}</button></div>
-        <div class="srow"><div><b>3. ${L('Tandai Tugas Pasca-Shooting','Complete Post-Shoot Tasks')}</b><small class="mu">${L('Centang tugas Backup RAW, Seleksi, Editing, dan Kirim File begitu pekerjaan lapangan selesai.','Check off Backup RAW, Culling, Editing, and Delivery tasks as you finish.')}</small></div><button type="button" class="btn sm ghost" data-a="go" data-v="tasks">${L('Buka Tugas','Open Tasks')}</button></div>
-      </div></div>`;
-  }
   if (isClient()) {
     return `<div class="help-wrap"><div class="guide-box">${L('<b>Pusat Bantuan Portal Klien:</b> Panduan singkat memilih paket, mengecek jadwal tersedia, dan mengunduh invoice resmi.','<b>Client Portal Help Center:</b> Quick guide to browse packages, check schedules, and download official invoices.')}</div>
       <div class="card"><h3>${L('Panduan Klien','Client Guide')}</h3>
@@ -3488,6 +3820,7 @@ function renderSettings() {
           <div class="srow"><span>${L('Tampilkan Bantuan Klien','Show Client Concierge')}</span><label class="tg"><input type="checkbox" data-cc-chk="showConcierge" ${c.clientCtrl?.showConcierge!==false?'checked':''}><i></i></label></div>
         </div>
       </div>
+      ${renderSopAdminPanel(false)}
       <div class="card">
         <h3>${L('Galeri Portofolio Client (Carousel)','Client Portfolio Gallery (Carousel)')} (${(S.portfolio||[]).length})</h3>
         ${(S.portfolio||[]).map((pf,pi)=>`<div class="srow"><div style="flex:1;min-width:180px"><b>${esc(pf.title)}</b> <span class="bdg s-mu" style="font-size:10.5px">${esc(pf.category)}</span><br><small class="mu">${esc(pf.caption||'')}</small></div><button type="button" class="ib" style="width:32px;height:32px" data-a="delPortfolio" data-v="${pi}" aria-label="${L('Hapus','Delete')}">${ic('trash',14)}</button></div>`).join('')}
@@ -3619,19 +3952,19 @@ function renderSettings() {
           <button type="button" class="btn" style="width:100%" data-a="addMod">${ic('plus',15)} ${L('Tambah Add-on','Add Modifier')}</button>
         </div></div>`;
     } else {
-      const allSvcs = [...S.katalogLayanan.map(k=>k.name), ...S.katalogFreelance.map(k=>k.name)];
       const rows = S.templates.map((tp,i)=>({tp,i})).filter(({tp})=>!mq||(tp.name+' '+(tp.svc||'')).toLowerCase().includes(mq));
-      mb = `<p class="mu" style="font-size:12.5px;margin:0 0 12px">${L('Tombol cepat pengisian form di halaman <b>Catat Job</b>. Setiap template otomatis mengisi Mode, Layanan, Estimasi Jam, Biaya, & Harga Jual dalam 1 klik.','Quick-fill presets on <b>Log Job</b>. Auto-populates Mode, Service, Est. Hours, Cost, & Income in 1 click.')}</p>
+      mb = `<p class="mu" style="font-size:12.5px;margin:0 0 12px">${L('Tombol cepat pengisian form di halaman <b>Catat Job</b>. Layanan otomatis menyesuaikan Mode (Mandiri / Freelance / Volume).','Quick-fill presets on <b>Log Job</b>. Services filter automatically by Mode (Mandiri / Freelance / Volume).')}</p>
         <div class="${isCmp?'mst-list':'mst-grid'}">${rows.map(({tp,i})=>{
-          const opts = allSvcs.includes(tp.svc) ? allSvcs : [tp.svc, ...allSvcs].filter(Boolean);
-          const sub = `<span class="bdg s-mu">${tp.mode==='Mandiri'?L('Mandiri','Direct'):'Freelance'}</span> <span>${esc(tp.svc||'-')}</span> · <span>${tp.estHours} ${L('jam','hrs')}</span> · <b>${rp(tp.income)}</b>`;
+          const modeSvcs = getSvcsForMode(tp.mode||'Mandiri');
+          const opts = modeSvcs.includes(tp.svc) ? modeSvcs : [tp.svc, ...modeSvcs].filter(Boolean);
+          const sub = `<span class="bdg s-mu">${tp.mode==='Mandiri'?L('Mandiri','Direct'):tp.mode==='Volume'?'Volume':'Freelance'}</span> <span>${esc(tp.svc||'-')}</span> · <span>${tp.estHours} ${L('jam','hrs')}</span> · <b>${rp(tp.income)}</b>`;
           const acts = `<button type="button" class="btn sm ghost" style="min-height:34px;padding:0 10px" data-a="useTplCatat" data-v="${tp.id}">${L('Pakai','Use')}</button><button type="button" class="ib" style="width:34px;height:34px" data-a="delTpl" data-v="${i}" title="${L('Hapus','Delete')}">${ic('trash',14)}</button>`;
-          const body = `<label>${L('Nama Template','Template Name')}<input value="${esc(tp.name)}" data-mtpl="name:${i}"></label><div class="g2" style="gap:8px"><label>Mode<select data-mtpl="mode:${i}"><option value="Mandiri" ${tp.mode==='Mandiri'?'selected':''}>${L('Mandiri','Direct')}</option><option value="Freelance" ${tp.mode==='Freelance'?'selected':''}>Freelance</option></select></label><label>${L('Layanan Terhubung','Linked Service')}<select data-mtpl="svc:${i}">${opts.map(sn=>`<option ${sn===tp.svc?'selected':''}>${esc(sn)}</option>`).join('')}</select></label></div><div class="g3" style="gap:8px"><label>${L('Est. Jam','Est. Hrs')}<input type="number" min="0.5" step="0.5" value="${tp.estHours}" data-mtpl="estHours:${i}"></label><label>${L('Est. Biaya','Est. Cost')}<input class="rp-inp" type="text" inputmode="numeric" value="${fmtNum(tp.estCost||0)}" data-mtpl-rp="estCost:${i}"></label><label>${L('Harga / Omzet','Income')}<input class="rp-inp" type="text" inputmode="numeric" value="${fmtNum(tp.income)}" data-mtpl-rp="income:${i}"></label></div>`;
+          const body = `<label>${L('Nama Template','Template Name')}<input value="${esc(tp.name)}" data-mtpl="name:${i}"></label><div class="g2" style="gap:8px"><label>Mode<select data-mtpl="mode:${i}"><option value="Mandiri" ${tp.mode==='Mandiri'?'selected':''}>${L('Mandiri','Direct')}</option><option value="Freelance" ${tp.mode==='Freelance'?'selected':''}>Freelance</option><option value="Volume" ${tp.mode==='Volume'?'selected':''}>Volume</option></select></label><label>${L('Layanan Terhubung','Linked Service')}<select data-mtpl="svc:${i}">${opts.map(sn=>`<option ${sn===tp.svc?'selected':''}>${esc(sn)}</option>`).join('')}</select></label></div><div class="g3" style="gap:8px"><label>${L('Est. Jam','Est. Hrs')}<input type="number" min="0.5" step="0.5" value="${tp.estHours}" data-mtpl="estHours:${i}"></label><label>${L('Est. Biaya','Est. Cost')}<input class="rp-inp" type="text" inputmode="numeric" value="${fmtNum(tp.estCost||0)}" data-mtpl-rp="estCost:${i}"></label><label>${L('Harga / Omzet','Income')}<input class="rp-inp" type="text" inputmode="numeric" value="${fmtNum(tp.income)}" data-mtpl-rp="income:${i}"></label></div>`;
           return wrapItem('tpl', i, esc(tp.name), sub, acts, body);
         }).join('')||`<p class="mu">${L('Tidak ada template cocok.','No matching templates.')}</p>`}</div>
         <div class="mst-add"><b style="font-size:13px;display:block;margin-bottom:8px">${L('+ Tambah Template Cepat Baru','+ Add New Quick Template')}</b><div class="g4" style="align-items:end">
           <label style="margin:0">${L('Nama Template','Template Name')}<input id="newTplName" placeholder="${L('Contoh: Wisuda 2 Jam','e.g. 2-Hr Graduation')}" style="margin:4px 0 0"></label>
-          <label style="margin:0">Mode<select id="newTplMode" style="margin:4px 0 0"><option value="Mandiri">${L('Mandiri','Direct')}</option><option value="Freelance">Freelance</option></select></label>
+          <label style="margin:0">Mode<select id="newTplMode" style="margin:4px 0 0"><option value="Mandiri">${L('Mandiri','Direct')}</option><option value="Freelance">Freelance</option><option value="Volume">Volume</option></select></label>
           <label style="margin:0">${L('Harga / Omzet (Rp)','Income (Rp)')}<input id="newTplInc" class="rp-inp" type="text" inputmode="numeric" placeholder="750.000" style="margin:4px 0 0"></label>
           <button type="button" class="btn" style="width:100%" data-a="addTpl">${ic('plus',15)} ${L('Tambah Template','Add Template')}</button>
         </div></div>`;
@@ -3826,7 +4159,6 @@ function showRoleModal() {
   const m = $('#pinModal'); if (!m) return; m.hidden = false;
   m.innerHTML = `<div class="modal-card"><h3 style="margin:0 0 8px">${L('Pilih Mode Akses (RBAC)','Select Access Mode (RBAC)')}</h3><p class="mu" style="font-size:12.5px;margin:0 0 12px">${L('Simulasikan tampilan Client/Kru atau kembali ke Mode Owner. Cache tampilan dibersihkan otomatis saat berpindah mode.','Preview Client/Crew view or return to Owner Mode. UI state is cleared on switch.')}</p><div style="display:flex;flex-direction:column;gap:8px">
     <button type="button" class="btn sm ${S.roleMode==='owner'?'':'ghost'}" data-a="switchRole" data-v="owner">${ic('eye',15)} ${L('Mode Owner (Akses Penuh)','Owner Mode (Full Access)')}</button>
-    <button type="button" class="btn sm ${isCrew()?'':'ghost'}" style="border-color:var(--wn);color:var(--wn)" data-a="switchRole" data-v="crew">${ic('tasks',15)} ${L('Lihat sebagai Kru (Jadwal & Tugas)','Preview as Crew (Schedule & Tasks)')}</button>
     <button type="button" class="btn sm ${isClient()?'':'ghost'}" style="border-color:var(--bl);color:var(--bl)" data-a="switchRole" data-v="client">${ic('tag',15)} ${L('Lihat sebagai Client (Katalog & Invoice)','Preview as Client (Catalog & Invoice)')}</button>
   </div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="btn sm ghost" data-a="closePin">${L('Tutup','Close')}</button></div></div>`;
 }
@@ -3907,7 +4239,6 @@ function render() {
   const OWNER_ONLY = new Set(['settings','sum','ai','calc','catat','log','notif']);
   if (isGuest() && OWNER_ONLY.has(V)) V = 'home';
   if (isClient()) { const cc = getClientCtrl(); if (V === 'tasks') V = 'home'; if (V === 'inv' && !cc.showBilling) V = 'home'; if (V === 'help' && !cc.showConcierge) V = 'home'; }
-  if (isCrew() && V === 'inv') V = 'home';
   renderSide(); renderTabbar(); renderTop();
   const views = { home:renderHome, calc:renderCalc, catalog:renderCatalog, catat:renderCatat, log:renderLogView, sum:renderSummary, sched:renderSchedule, tasks:renderTasks, inv:renderInvoice, ai:renderAssistant, notif:renderNotif, help:renderHelp, settings:renderSettings };
   const vEl=$('#view'), chg=V!==LAST_V; LAST_V=V; if(chg){vEl.classList.remove('anim-enter');void vEl.offsetWidth;} if(views[V]){ vEl.innerHTML=views[V](); } else { vEl.innerHTML=renderHome(); show404Overlay(); } if(SUB_ANIM){ SUB_ANIM=false; const tgt=vEl.querySelector('.set-panel,.cols,.cat-grid,.diag-list')||vEl; tgt.classList.remove('sub-anim'); void tgt.offsetWidth; tgt.classList.add('sub-anim'); } if(chg)vEl.classList.add('anim-enter'); if(V==='calc')patchCalcResult(); if(V==='catat')patchCatatPreview(); if(V==='sum')initCharts(); hydrateTableLabels(); updateSaveBadge(false); updateConnBadge();
@@ -3966,7 +4297,7 @@ document.addEventListener('click', e => {
   else if (a === 'doConfirm') { $('#confirmModal').hidden=true; if(CONFIRM_CB){const fn=CONFIRM_CB;CONFIRM_CB=null;fn();} }
   else if (a === 'copyAiIdx') { const m=AI_MSGS[+v]; if(m) copyTextSafe(m.text, L('Pesan asisten disalin','Assistant reply copied')); }
   else if (a === 'copyAiLast') { const last=[...AI_MSGS].reverse().find(m=>m.role==='bot'); if(last) copyTextSafe(last.text, L('Jawaban terakhir disalin','Last reply copied')); }
-  else if (a === 'copyGasCode') { copyTextSafe("/**\n * Smart Log & Studio Suite V2 \u2014 Backend Google Apps Script (Code.gs) with 2-Layer RBAC\n * Arsitektur: GitHub Pages (index.html) <-> doPost(e) / doGet(e) <-> Google Sheets + Gemini AI\n *\n * CARA PASANG:\n * 1. Tempel kode ini ke Code.gs di Google Apps Script.\n * 2. Project Settings -> Script Properties:\n *    - GEMINI_API_KEY : &lt;API Key Gemini Anda&gt;\n *    - OWNER_PIN      : <PIN rahasia Owner, opsional, samakan dengan PIN di Pengaturan web>\n * 3. Jalankan setupDatabase() sekali -> Deploy as Web App (Anyone).\n */\n\nconst DB_SHEET = 'SmartLog_DB';\nconst JOBS_SHEET = 'Jobs_Log';\nconst PROMPT_SHEET = 'AI_System_Prompt';\n\nfunction setupDatabase() {\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  if (!ss.getSheetByName(DB_SHEET)) {\n    const sh = ss.insertSheet(DB_SHEET);\n    sh.getRange('A1:C1').setValues([['State_JSON', 'Updated_At', 'Version']]);\n    sh.getRange('A2:C2').setValues([['{}', new Date(), 'V2']]);\n  }\n  if (!ss.getSheetByName(JOBS_SHEET)) {\n    const jsh = ss.insertSheet(JOBS_SHEET);\n    jsh.appendRow(['Tanggal', 'Nama Job', 'Klien', 'Mode', 'Layanan', 'Jam Aktual', 'Biaya Langsung', 'Omzet', 'Laba Bersih', 'Status']);\n  }\n  if (!ss.getSheetByName(PROMPT_SHEET)) {\n    const psh = ss.insertSheet(PROMPT_SHEET);\n    psh.getRange('A1:B1').setValues([['Parameter', 'Isi (Edit sesuai profil usaha Anda)']]);\n    psh.getRange('A2:B3').setValues([\n      ['System_Instruction', 'Kamu adalah Smart Assistant resmi studio fotografi. Jawab ramah, ringkas, berbasis data riil pada database, dan bantu hitung harga aman tanpa rugi.'],\n      ['Catatan_Tambahan', 'Selalu gunakan mata uang Rupiah (Rp) dan tawarkan opsi DP 30-50% saat klien ingin booking.']\n    ]);\n  }\n}\n\nfunction jsonOut(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction normalizeRole(role) {\n  const r = String(role || 'client').toLowerCase();\n  if (r === 'admin' || r === 'owner') return 'owner';\n  if (r === 'kru' || r === 'crew') return 'crew';\n  return 'client';\n}\n\nfunction verifyAppToken(payload) {\n  const serverTok = PropertiesService.getScriptProperties().getProperty('APP_TOKEN') || '';\n  if (!serverTok) return true; // Backwards-compatible jika APP_TOKEN belum diset di Script Properties\n  return String(payload.appToken || '') === String(serverTok);\n}\n\nfunction verifyOwner(payload) {\n  const serverPin = PropertiesService.getScriptProperties().getProperty('OWNER_PIN') || '';\n  if (normalizeRole(payload.role) !== 'owner') return false;\n  if (serverPin && String(payload.ownerPin || '') !== String(serverPin)) return false;\n  return true;\n}\n\nfunction filterStateByRole(state, role, clientId) {\n  role = normalizeRole(role);\n  if (role === 'owner') return state;\n  const safeVendor = { name: state.vendor?.name || '', email: state.vendor?.email || '', ig: state.vendor?.ig || '', addr: state.vendor?.addr || '', logoText: state.vendor?.logoText || '', bank: role === 'client' ? (state.vendor?.bank || '') : '' };\n  const safeCatalog = (state.katalogLayanan || []).filter(k => k.showPublic !== false).map(k => ({ id: k.id, category: k.category || 'Lainnya', name: k.name, shoot: k.shoot, fin: k.fin, publicPrice: k.publicPrice, deliverables: k.deliverables }));\n  if (role === 'crew') {\n    return {\n      vendor: safeVendor,\n      cfg: {\n        brandName: (state.cfg && state.cfg.brandName) || 'Smart Log',\n        brandIcon: (state.cfg && state.cfg.brandIcon) || 'cam',\n        brandLogo: (state.cfg && state.cfg.brandLogo) || ''\n      },\n      katalogLayanan: safeCatalog,\n      bookings: state.bookings || [],\n      tasks: state.tasks || []\n    };\n  }\n  // role === 'client': wajib cocokkan clientId agar daftar booking klien lain tidak bocor\n  const cid = String(clientId || '').trim().toLowerCase();\n  const bookings = cid ? (state.bookings || []).filter(b => String(b.client || '').toLowerCase().includes(cid) || String(b.title || '').toLowerCase().includes(cid)) : [];\n  return {\n    vendor: safeVendor,\n    cfg: {\n      brandName: (state.cfg && state.cfg.brandName) || 'Smart Log',\n      brandIcon: (state.cfg && state.cfg.brandIcon) || 'cam',\n      brandLogo: (state.cfg && state.cfg.brandLogo) || '',\n      clientCtrl: (state.cfg && state.cfg.clientCtrl) || { showProgress:true, showBilling:true, lockDownload:'auto', showPortfolio:true, showConcierge:true, sessionStage:2, deliveryUrl:'' }\n    },\n    portfolio: Array.isArray(state.portfolio) ? state.portfolio : [],\n    katalogLayanan: safeCatalog,\n    bookings: bookings.map(b => {\n      const lk = b.lockDl || (state.cfg && state.cfg.clientCtrl && state.cfg.clientCtrl.lockDownload) || 'auto';\n      const pd = !!(b.paid || b.status === 'Selesai' || b.status === 'Dibayar');\n      const allowUrl = lk === 'unlocked' || (lk === 'auto' && pd);\n      return { id: b.id, client: b.client || '', title: b.title, date: b.date, time: b.time, status: b.status, stage: b.stage || 0, lockDl: lk, paid: pd, dlUrl: allowUrl ? (b.dlUrl || '') : '' };\n    })\n  };\n}\n\nfunction doGet(e) {\n  return jsonOut({\n    ok: true,\n    status: 'Smart Log API Active',\n    message: 'Akses langsung via browser (GET) dinonaktifkan demi keamanan data.'\n  });\n}\n\nfunction readDbJson_(ss) {\n  const sh = ss.getSheetByName(DB_SHEET);\n  if (!sh) return '{}';\n  const lastRow = Math.max(2, sh.getLastRow());\n  const vals = sh.getRange(2, 1, lastRow - 1, 1).getValues().map(r => String(r[0] || '')).filter(Boolean);\n  return vals.join('') || '{}';\n}\n\nfunction writeDbJson_(ss, jsonStr) {\n  const sh = ss.getSheetByName(DB_SHEET);\n  if (!sh) return;\n  const CHUNK = 45000;\n  const parts = [];\n  for (let i = 0; i < jsonStr.length; i += CHUNK) parts.push(jsonStr.slice(i, i + CHUNK));\n  if (!parts.length) parts.push('{}');\n  const prevLast = Math.max(2, sh.getLastRow());\n  if (prevLast > 2) sh.getRange(2, 1, prevLast - 1, 3).clearContent();\n  const rows = parts.map((chunk, idx) => [chunk, idx === 0 ? new Date() : '', idx === 0 ? ('V2 (' + parts.length + ' chunk)') : ('chunk_' + (idx + 1))]);\n  sh.getRange(2, 1, rows.length, 3).setValues(rows);\n  return parts.length;\n}\n\nfunction checkRateLimit_() {\n  try {\n    const cache = CacheService.getScriptCache();\n    const cur = Number(cache.get('sl_rate_60s') || '0') + 1;\n    cache.put('sl_rate_60s', String(cur), 60);\n    return cur;\n  } catch (err) {\n    return 0;\n  }\n}\n\nfunction runDeepSelfCheck(ss, payload, rateCount) {\n  const t0 = Date.now();\n  const checks = [];\n  let fallbackMode = false;\n\n  // --- Lapisan 2: Integritas Database (Google Sheets Health) ---\n  const tDb = Date.now();\n  const requiredSheets = [\n    { name: DB_SHEET, headers: ['State_JSON', 'Updated_At', 'Version'] },\n    { name: JOBS_SHEET, headers: ['Tanggal', 'Nama Job', 'Klien', 'Mode', 'Layanan', 'Jam Aktual', 'Biaya Langsung', 'Omzet', 'Laba Bersih', 'Status'] },\n    { name: PROMPT_SHEET, headers: ['Parameter', 'Isi (Edit sesuai profil usaha Anda)'] }\n  ];\n  const missingTabs = [];\n  const badHeaders = [];\n  let totalRows = 0;\n  let totalCells = 0;\n\n  requiredSheets.forEach(spec => {\n    const sh = ss.getSheetByName(spec.name);\n    if (!sh) {\n      missingTabs.push(spec.name);\n      return;\n    }\n    const hdr = sh.getRange(1, 1, 1, spec.headers.length).getValues()[0].map(v => String(v || '').trim());\n    const mismatch = spec.headers.some((h, idx) => hdr[idx] !== h);\n    if (mismatch) badHeaders.push(spec.name);\n  });\n\n  ss.getSheets().forEach(sh => {\n    const r = sh.getLastRow();\n    const c = Math.max(1, sh.getLastColumn());\n    totalRows += r;\n    totalCells += r * c;\n  });\n\n  if (missingTabs.length) {\n    checks.push({ id: 'db_tabs', layer: 'L2 \u00b7 Database', lvl: 'er', src: 'Sheets', msg: 'Tab Sheet wajib hilang: ' + missingTabs.join(', '), detail: 'Tab yang hilang dapat memutus sinkronisasi.', ms: Date.now() - tDb, fixId: 'heal_sheets' });\n  } else if (badHeaders.length) {\n    checks.push({ id: 'db_hdr', layer: 'L2 \u00b7 Database', lvl: 'warn', src: 'Sheets', msg: 'Header kolom bergeser/berubah di: ' + badHeaders.join(', '), detail: 'Perlu pemulihan header baris ke-1.', ms: Date.now() - tDb, fixId: 'heal_sheets' });\n  } else {\n    checks.push({ id: 'db_tabs', layer: 'L2 \u00b7 Database', lvl: 'ok', src: 'Sheets', msg: 'Struktur tab & header Google Sheets utuh (3/3)', detail: 'SmartLog_DB, Jobs_Log, AI_System_Prompt terverifikasi.', ms: Date.now() - tDb });\n  }\n\n  const capPct = (totalCells / 10000000) * 100;\n  if (totalRows > 8000 || capPct > 60) {\n    checks.push({ id: 'db_cap', layer: 'L2 \u00b7 Database', lvl: 'warn', src: 'Capacity', msg: 'Kapasitas Sheets mulai padat (' + totalRows + ' baris, ' + capPct.toFixed(2) + '% sel)', detail: 'Pertimbangkan arsip job lama agar query tetap cepat.', ms: 1 });\n  } else {\n    const dbLen = readDbJson_(ss).length;\n    checks.push({ id: 'db_cap', layer: 'L2 \u00b7 Database', lvl: 'ok', src: 'Capacity', msg: 'Kapasitas Sheets sehat (' + totalRows + ' baris \u00b7 DB ' + dbLen + ' karakter, auto-chunk aktif)', detail: 'Total ' + totalCells + ' sel (batas 10 juta sel). Penyimpanan JSON otomatis dipecah per 45.000 karakter jika membesar.', ms: 1 });\n  }\n\n  // LockService Deadlock Check\n  const tLock = Date.now();\n  const lock = LockService.getScriptLock();\n  if (lock.tryLock(1500)) {\n    lock.releaseLock();\n    checks.push({ id: 'db_lock', layer: 'L2 \u00b7 Database', lvl: 'ok', src: 'LockService', msg: 'Antrean tulis LockService normal (bebas deadlock)', detail: 'ScriptLock berhasil diperoleh dalam ' + (Date.now() - tLock) + 'ms.', ms: Date.now() - tLock });\n  } else {\n    checks.push({ id: 'db_lock', layer: 'L2 \u00b7 Database', lvl: 'er', src: 'LockService', msg: 'LockService sibuk / potensi deadlock antrean tulis', detail: 'Gagal mendapatkan ScriptLock dalam 1500ms.', ms: Date.now() - tLock });\n  }\n\n  // --- Lapisan 3: Keamanan & RBAC Audit ---\n  const tSec = Date.now();\n  const serverPin = PropertiesService.getScriptProperties().getProperty('OWNER_PIN') || '';\n  const rbacClientBlocked = !verifyOwner({ role: 'client', ownerPin: payload.ownerPin || '' });\n  const rbacCrewBlocked = !verifyOwner({ role: 'crew', ownerPin: payload.ownerPin || '' });\n  let leakFound = false;\n  try {\n    const raw = readDbJson_(ss);\n    const parsed = JSON.parse(raw);\n    const clientView = filterStateByRole(parsed, 'client', '');\n    if (clientView.jobs || clientView.ownerPin || (clientView.cfg && clientView.cfg.geminiKey)) leakFound = true;\n  } catch (e) {\n    checks.push({ id: 'db_json', layer: 'L2 \u00b7 Database', lvl: 'er', src: 'DB_JSON', msg: 'Data JSON di SmartLog_DB korup / tidak valid', detail: e.message, ms: 1, fixId: 'heal_sheets' });\n  }\n\n  if (rbacClientBlocked && rbacCrewBlocked && !leakFound) {\n    checks.push({ id: 'sec_rbac', layer: 'L3 \u00b7 Security', lvl: serverPin ? 'ok' : 'warn', src: 'RBAC', msg: serverPin ? 'Simulasi tembak RBAC & PIN Server aman' : 'RBAC aman, namun OWNER_PIN di Script Properties masih kosong', detail: serverPin ? 'Token Client/Crew ditolak pada aksi Admin dan data finansial tersaring.' : 'Disarankan mengisi OWNER_PIN di Project Settings -> Script Properties.', ms: Date.now() - tSec });\n  } else {\n    checks.push({ id: 'sec_rbac', layer: 'L3 \u00b7 Security', lvl: 'er', src: 'RBAC', msg: 'Anomali isolasi RBAC terdeteksi', detail: 'Simulasi akses Client/Crew atau filterStateByRole mendeteksi kebocoran.', ms: Date.now() - tSec });\n  }\n\n  if (rateCount > 45) {\n    checks.push({ id: 'sec_rate', layer: 'L3 \u00b7 Security', lvl: 'warn', src: 'RateLimit', msg: 'Lonjakan permintaan terdeteksi (' + rateCount + ' req/menit)', detail: 'Potensi spamming atau loop sinkronisasi.', ms: 1, fixId: 'reset_rate_cache' });\n  } else {\n    checks.push({ id: 'sec_rate', layer: 'L3 \u00b7 Security', lvl: 'ok', src: 'RateLimit', msg: 'Trafik doPost normal (' + rateCount + ' req/menit)', detail: 'Tidak ada indikasi spam atau flooding.', ms: 1 });\n  }\n\n  // --- Lapisan 4: AI & Kuota API (Gemini API Resilience) ---\n  const tAi = Date.now();\n  const apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') || '';\n  if (!apiKey) {\n    fallbackMode = true;\n    checks.push({ id: 'ai_key', layer: 'L4 \u00b7 Gemini AI', lvl: 'warn', src: 'GeminiAPI', msg: 'GEMINI_API_KEY belum diisi di Apps Script (Mode Fallback FAQ aktif)', detail: 'Smart Assistant tetap berjalan memakai basis data lokal & FAQ.', ms: Date.now() - tAi, fixId: 'enable_ai_fallback' });\n  } else {\n    try {\n      const pingUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash?key=' + encodeURIComponent(apiKey);\n      const res = UrlFetchApp.fetch(pingUrl, { method: 'get', muteHttpExceptions: true });\n      const code = res.getResponseCode();\n      const aiMs = Date.now() - tAi;\n      if (code === 200) {\n        checks.push({ id: 'ai_ping', layer: 'L4 \u00b7 Gemini AI', lvl: 'ok', src: 'GeminiAPI', msg: 'Gemini API aktif & valid (HTTP 200)', detail: 'Model gemini-2.5-flash merespons dalam ' + aiMs + 'ms.', ms: aiMs });\n      } else if (code === 429 || code === 503) {\n        fallbackMode = true;\n        checks.push({ id: 'ai_ping', layer: 'L4 \u00b7 Gemini AI', lvl: 'warn', src: 'GeminiAPI', msg: 'Kuota Gemini API Habis / Limit (HTTP ' + code + ') \u2014 Fallback Mode Aktif', detail: 'Asisten dialihkan sementara ke FAQ statis. Hubungi Admin untuk cek kuota API Key.', ms: aiMs, fixId: 'contact_admin' });\n      } else {\n        fallbackMode = true;\n        checks.push({ id: 'ai_ping', layer: 'L4 \u00b7 Gemini AI', lvl: 'er', src: 'GeminiAPI', msg: 'Gemini API ditolak (HTTP ' + code + ')', detail: res.getContentText().slice(0, 220), ms: aiMs, fixId: 'enable_ai_fallback' });\n      }\n    } catch (err) {\n      fallbackMode = true;\n      checks.push({ id: 'ai_ping', layer: 'L4 \u00b7 Gemini AI', lvl: 'er', src: 'GeminiAPI', msg: 'Gagal menghubungi Gemini API', detail: err.message, ms: Date.now() - tAi, fixId: 'enable_ai_fallback' });\n    }\n  }\n\n  return { ok: true, action: 'deep_self_check', serverMs: Date.now() - t0, checks: checks, fallbackMode: fallbackMode, totalRows: totalRows, totalCells: totalCells };\n}\n\nfunction autoHealSystem(ss, fixId) {\n  const repaired = [];\n  if (fixId === 'heal_sheets' || fixId === 'all') {\n    setupDatabase();\n    const specs = [\n      { name: DB_SHEET, headers: ['State_JSON', 'Updated_At', 'Version'] },\n      { name: JOBS_SHEET, headers: ['Tanggal', 'Nama Job', 'Klien', 'Mode', 'Layanan', 'Jam Aktual', 'Biaya Langsung', 'Omzet', 'Laba Bersih', 'Status'] },\n      { name: PROMPT_SHEET, headers: ['Parameter', 'Isi (Edit sesuai profil usaha Anda)'] }\n    ];\n    specs.forEach(sp => {\n      const sh = ss.getSheetByName(sp.name);\n      if (sh) {\n        const hdr = sh.getRange(1, 1, 1, sp.headers.length).getValues()[0].map(v => String(v || '').trim());\n        if (sp.headers.some((h, idx) => hdr[idx] !== h)) {\n          sh.getRange(1, 1, 1, sp.headers.length).setValues([sp.headers]);\n          repaired.push('Header ' + sp.name);\n        }\n      }\n    });\n    const dbSh = ss.getSheetByName(DB_SHEET);\n    if (dbSh) {\n      const raw = dbSh.getRange('A2').getValue() || '';\n      try { JSON.parse(raw); } catch (e) { dbSh.getRange('A2:C2').setValues([['{}', new Date(), 'V2']]); repaired.push('Reset JSON korup'); }\n    }\n    repaired.push('Struktur Sheet');\n  }\n  if (fixId === 'reset_rate_cache' || fixId === 'all') {\n    try { CacheService.getScriptCache().remove('sl_rate_60s'); repaired.push('Rate limit cache'); } catch (e) {}\n  }\n  if (fixId === 'enable_ai_fallback') {\n    repaired.push('AI Fallback Mode');\n  }\n  return { ok: true, action: 'auto_heal', repaired: repaired, fallbackMode: fixId === 'enable_ai_fallback' };\n}\n\nfunction doPost(e) {\n  setupDatabase();\n  const rateCount = checkRateLimit_();\n  try {\n    const payload = JSON.parse(e.postData.contents || '{}');\n    if (!verifyAppToken(payload)) {\n      return jsonOut({ ok: false, status: 'error', message: 'Akses ditolak: appToken tidak valid.' });\n    }\n    const action = payload.action || 'sync_push';\n    const role = normalizeRole(payload.role || 'client');\n\n    // Blokir semua aksi mutasi/keuangan sensitif jika bukan Owner terverifikasi\n    const ownerActions = ['sync_push', 'sync_pull_owner', 'create_gcal_event', 'deep_self_check', 'auto_heal', 'DELETE_LOG', 'GET_FINANCE', 'UPDATE_PROMPT'];\n    if (ownerActions.indexOf(action) !== -1 && !verifyOwner(payload)) {\n      return jsonOut({ ok: false, status: 'error', message: 'Akses ditolak: hanya Mode Owner terverifikasi yang diizinkan.' });\n    }\n\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n\n    // 1. Pull terfilter di sisi server (Mencegah kebocoran baris Google Sheets)\n    if (action === 'sync_pull' || action === 'sync_pull_owner') {\n      const raw = readDbJson_(ss);\n      const parsed = JSON.parse(raw);\n      const srvDt = ss.getSheetByName(DB_SHEET).getRange('B2').getValue();\n      const srvMs = srvDt instanceof Date ? srvDt.getTime() : Date.now();\n      return jsonOut({ ok: true, serverUpdatedAt: srvMs, state: filterStateByRole(parsed, role, payload.clientId || '') });\n    }\n\n    // 2. Push penuh (Hanya Owner, dilindungi LockService agar tidak bentrok)\n    if (action === 'sync_push') {\n      const lock = LockService.getScriptLock();\n      if (!lock.tryLock(5000)) {\n        return jsonOut({ ok: false, status: 'busy', message: 'Server sedang menulis data lain, coba sesaat lagi.' });\n      }\n      try {\n        const state = JSON.parse(JSON.stringify(payload.state || payload));\n        // Poin 10: Pastikan ownerPin & appToken tidak ikut tersimpan sebagai teks polos di SmartLog_DB\n        delete state.ownerPin;\n        if (state.cfg) delete state.cfg.appToken;\n        // Deteksi konflik versi antar-perangkat\n        const dbSh = ss.getSheetByName(DB_SHEET);\n        const srvDt = dbSh ? dbSh.getRange('B2').getValue() : null;\n        const srvMs = srvDt instanceof Date ? srvDt.getTime() : 0;\n        const baseMs = Number(payload.baseUpdatedAt || 0);\n        if (!payload.forceOverwrite && baseMs > 0 && srvMs > baseMs + 3000) {\n          return jsonOut({ ok: false, status: 'conflict', serverUpdatedAt: srvMs, message: 'Data di Google Sheets lebih baru dari perangkat ini. Tarik data terlebih dahulu agar tidak menimpa.' });\n        }\n        writeDbJson_(ss, JSON.stringify(state));\n        if (Array.isArray(state.jobs)) {\n          const jsh = ss.getSheetByName(JOBS_SHEET);\n          jsh.clearContents();\n          jsh.appendRow(['Tanggal', 'Nama Job', 'Klien', 'Mode', 'Layanan', 'Jam Aktual', 'Biaya Langsung', 'Omzet', 'Laba Bersih', 'Status']);\n          state.jobs.forEach(j => {\n            jsh.appendRow([j.eventDate, j.title, j.client, j.mode, j.svc, j.hours, j.cost, j.income, Math.round(j.net || 0), j.status]);\n          });\n        }\n        return jsonOut({ ok: true, action: 'sync_push', updatedAt: new Date().toISOString() });\n      } finally {\n        lock.releaseLock();\n      }\n    }\n\n    // 3. Endpoint AI Chat dengan RBAC Role Context\n    if (action === 'ai_chat') {\n      const apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');\n      if (!apiKey) return jsonOut({ ok: false, error: 'GEMINI_API_KEY belum diisi di Script Properties Apps Script.' });\n\n      const sysPrompt = ss.getSheetByName(PROMPT_SHEET).getRange('B2').getValue() || '';\n      const extraNote = ss.getSheetByName(PROMPT_SHEET).getRange('B3').getValue() || '';\n      const roleRule = role === 'client' ? 'MODE CLIENT: Jawab sebagai CS ramah. DILARANG membocorkan HPP, modal, profit, atau data klien lain.'\n        : role === 'crew' ? 'MODE KRU: Jawab sebagai Co-Pilot teknis jadwal & tugas. DILARANG membocorkan omzet, profit, atau gaji kru lain.'\n        : 'MODE OWNER: Jawab sebagai analis bisnis penuh.';\n\n      const fullPrompt = `${sysPrompt}\\n${extraNote}\\n${roleRule}\\n\\nKonteks:\\n${payload.context || ''}\\n\\nPertanyaan:\\n${payload.question || ''}`;\n      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);\n      const res = UrlFetchApp.fetch(url, {\n        method: 'post', contentType: 'application/json',\n        payload: JSON.stringify({ contents: [{ parts: [{ text: fullPrompt }] }] }),\n        muteHttpExceptions: true\n      });\n      const data = JSON.parse(res.getContentText());\n      const reply = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0].text;\n      if (!reply) return jsonOut({ ok: false, error: (data.error && data.error.message) || 'Tidak ada respon dari Gemini API.' });\n      return jsonOut({ ok: true, reply: reply });\n    }\n\n    // 3b. Deep Self-Check & Auto-Heal\n    if (action === 'deep_self_check') {\n      return jsonOut(runDeepSelfCheck(ss, payload, rateCount));\n    }\n    if (action === 'auto_heal') {\n      return jsonOut(autoHealSystem(ss, payload.fixId || 'all'));\n    }\n\n    // 4. Tambah Acara ke Google Calendar (HANYA dipanggil setelah konfirmasi klik manual di UI)\n    if (action === 'create_gcal_event') {\n      const b = payload.booking || {};\n      if (!b.title || !b.date) return jsonOut({ ok: false, error: 'Data jadwal tidak lengkap.' });\n      const parts = String(b.time || '09:00').split(':');\n      const start = new Date(b.date + 'T' + String(parts[0] || '09').padStart(2, '0') + ':' + String(parts[1] || '00').padStart(2, '0') + ':00');\n      const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);\n      const ev = CalendarApp.getDefaultCalendar().createEvent(b.title, start, end, {\n        location: b.loc || '',\n        description: 'Klien: ' + (b.client || '-') + '\\nStatus: ' + (b.status || 'Booked') + '\\n(Dikirim manual dari Smart Log Studio)'\n      });\n      return jsonOut({ ok: true, action: 'create_gcal_event', eventId: ev.getId() });\n    }\n\n    return jsonOut({ ok: false, error: 'Unknown action: ' + action });\n  } catch (err) {\n    return jsonOut({ ok: false, error: err.message });\n  }\n}\n", L('Code.gs Terbaru Disalin!','Latest Code.gs Copied!')); }
+  else if (a === 'copyGasCode') { copyTextSafe("/**\n * Smart Log & Studio Suite V2 \u2014 Backend Google Apps Script (Code.gs) with 2-Layer RBAC\n * Arsitektur: GitHub Pages (index.html) <-> doPost(e) / doGet(e) <-> Google Sheets + Gemini AI\n *\n * CARA PASANG:\n * 1. Tempel kode ini ke Code.gs di Google Apps Script.\n * 2. Project Settings -> Script Properties:\n *    - GEMINI_API_KEY : &lt;API Key Gemini Anda&gt;\n *    - OWNER_PIN      : <PIN rahasia Owner, opsional, samakan dengan PIN di Pengaturan web>\n * 3. Jalankan setupDatabase() sekali -> Deploy as Web App (Anyone).\n */\n\nconst DB_SHEET = 'SmartLog_DB';\nconst JOBS_SHEET = 'Jobs_Log';\nconst PROMPT_SHEET = 'AI_System_Prompt';\n\nfunction setupDatabase() {\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  if (!ss.getSheetByName(DB_SHEET)) {\n    const sh = ss.insertSheet(DB_SHEET);\n    sh.getRange('A1:C1').setValues([['State_JSON', 'Updated_At', 'Version']]);\n    sh.getRange('A2:C2').setValues([['{}', new Date(), 'V2']]);\n  }\n  if (!ss.getSheetByName(JOBS_SHEET)) {\n    const jsh = ss.insertSheet(JOBS_SHEET);\n    jsh.appendRow(['Tanggal', 'Nama Job', 'Klien', 'Mode', 'Layanan', 'Jam Aktual', 'Biaya Langsung', 'Omzet', 'Laba Bersih', 'Status']);\n  }\n  if (!ss.getSheetByName(PROMPT_SHEET)) {\n    const psh = ss.insertSheet(PROMPT_SHEET);\n    psh.getRange('A1:B1').setValues([['Parameter', 'Isi (Edit sesuai profil usaha Anda)']]);\n    psh.getRange('A2:B3').setValues([\n      ['System_Instruction', 'Kamu adalah Smart Assistant resmi studio fotografi. Jawab ramah, ringkas, berbasis data riil pada database, dan bantu hitung harga aman tanpa rugi.'],\n      ['Catatan_Tambahan', 'Selalu gunakan mata uang Rupiah (Rp) dan tawarkan opsi DP 30-50% saat klien ingin booking.']\n    ]);\n  }\n}\n\nfunction jsonOut(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction normalizeRole(role) {\n  const r = String(role || 'client').toLowerCase();\n  return (r === 'admin' || r === 'owner') ? 'owner' : 'client';\n}\n\nfunction verifyAppToken(payload) {\n  const serverTok = PropertiesService.getScriptProperties().getProperty('APP_TOKEN') || '';\n  if (!serverTok) return true; // Backwards-compatible jika APP_TOKEN belum diset di Script Properties\n  return String(payload.appToken || '') === String(serverTok);\n}\n\nfunction verifyOwner(payload) {\n  const serverPin = PropertiesService.getScriptProperties().getProperty('OWNER_PIN') || '';\n  if (normalizeRole(payload.role) !== 'owner') return false;\n  if (serverPin && String(payload.ownerPin || '') !== String(serverPin)) return false;\n  return true;\n}\n\nfunction bizDaysBetween_(msA, msB) {\n  if (!msA || !msB || msB <= msA) return 0;\n  const d = new Date(msA);\n  d.setHours(0, 0, 0, 0);\n  const end = new Date(msB);\n  end.setHours(0, 0, 0, 0);\n  let cnt = 0;\n  while (d.getTime() < end.getTime()) {\n    d.setDate(d.getDate() + 1);\n    const day = d.getDay();\n    if (day !== 0 && day !== 6) cnt++;\n  }\n  return cnt;\n}\n\nfunction addBizDays_(ms, days) {\n  const d = new Date(ms || Date.now());\n  let rem = Math.max(0, Number(days) || 0);\n  while (rem > 0) {\n    d.setDate(d.getDate() + 1);\n    const day = d.getDay();\n    if (day !== 0 && day !== 6) rem--;\n  }\n  return d.getTime();\n}\n\nfunction sanitizeSopForClient_(b) {\n  if (!b || !b.sop) return null;\n  const s = JSON.parse(JSON.stringify(b.sop));\n  const now = Date.now();\n  let finalMs = s.waktu_final_selesai || 0;\n  if (!finalMs && s.waktu_edit_diunggah && !s.revisi_paused && (s.jumlah_revisi || 0) === 0) {\n    if (bizDaysBetween_(s.waktu_edit_diunggah, now) > 2) finalMs = addBizDays_(s.waktu_edit_diunggah, 2);\n  }\n  const keepMax = s.tipe_alur === 'CUSTOM_FLOW' ? (Number(s.custom_keep_days) || 14) : 14;\n  const archived = !!(finalMs && bizDaysBetween_(finalMs, now) > keepMax);\n  if (!s.waktu_link_diserahkan || archived) s.link_gdrive_utama = '';\n  return s;\n}\n\nfunction filterStateByRole(state, role, clientId) {\n  role = normalizeRole(role);\n  if (role === 'owner') return state;\n  const safeVendor = { name: state.vendor?.name || '', email: state.vendor?.email || '', ig: state.vendor?.ig || '', addr: state.vendor?.addr || '', logoText: state.vendor?.logoText || '', bank: role === 'client' ? (state.vendor?.bank || '') : '' };\n  const safeCatalog = (state.katalogLayanan || []).filter(k => k.showPublic !== false).map(k => ({ id: k.id, category: k.category || 'Lainnya', name: k.name, shoot: k.shoot, fin: k.fin, publicPrice: k.publicPrice, deliverables: k.deliverables }));\n  // role === 'client': wajib cocokkan clientId agar daftar booking klien lain tidak bocor\n  const cid = String(clientId || '').trim().toLowerCase();\n  const bookings = cid ? (state.bookings || []).filter(b => String(b.client || '').toLowerCase().includes(cid) || String(b.title || '').toLowerCase().includes(cid)) : [];\n  return {\n    vendor: safeVendor,\n    cfg: {\n      brandName: (state.cfg && state.cfg.brandName) || 'Smart Log',\n      brandIcon: (state.cfg && state.cfg.brandIcon) || 'cam',\n      brandLogo: (state.cfg && state.cfg.brandLogo) || '',\n      clientCtrl: (state.cfg && state.cfg.clientCtrl) || { showProgress:true, showBilling:true, lockDownload:'auto', showPortfolio:true, showConcierge:true, sessionStage:2, deliveryUrl:'' }\n    },\n    portfolio: Array.isArray(state.portfolio) ? state.portfolio : [],\n    katalogLayanan: safeCatalog,\n    bookings: bookings.map(b => {\n      const lk = b.lockDl || (state.cfg && state.cfg.clientCtrl && state.cfg.clientCtrl.lockDownload) || 'auto';\n      const pd = !!(b.paid || b.status === 'Selesai' || b.status === 'Dibayar');\n      const allowUrl = lk === 'unlocked' || (lk === 'auto' && pd);\n      const safeSop = sanitizeSopForClient_(b);\n      return { id: b.id, client: b.client || '', title: b.title, date: b.date, time: b.time, status: b.status, stage: b.stage || 0, lockDl: lk, paid: pd, dlUrl: allowUrl ? (b.dlUrl || '') : '', sop: safeSop };\n    })\n  };\n}\n\nfunction doGet(e) {\n  return jsonOut({\n    ok: true,\n    status: 'Smart Log API Active',\n    message: 'Akses langsung via browser (GET) dinonaktifkan demi keamanan data.'\n  });\n}\n\nfunction readDbJson_(ss) {\n  const sh = ss.getSheetByName(DB_SHEET);\n  if (!sh) return '{}';\n  const lastRow = Math.max(2, sh.getLastRow());\n  const vals = sh.getRange(2, 1, lastRow - 1, 1).getValues().map(r => String(r[0] || '')).filter(Boolean);\n  return vals.join('') || '{}';\n}\n\nfunction writeDbJson_(ss, jsonStr) {\n  const sh = ss.getSheetByName(DB_SHEET);\n  if (!sh) return;\n  const CHUNK = 45000;\n  const parts = [];\n  for (let i = 0; i < jsonStr.length; i += CHUNK) parts.push(jsonStr.slice(i, i + CHUNK));\n  if (!parts.length) parts.push('{}');\n  const prevLast = Math.max(2, sh.getLastRow());\n  if (prevLast > 2) sh.getRange(2, 1, prevLast - 1, 3).clearContent();\n  const rows = parts.map((chunk, idx) => [chunk, idx === 0 ? new Date() : '', idx === 0 ? ('V2 (' + parts.length + ' chunk)') : ('chunk_' + (idx + 1))]);\n  sh.getRange(2, 1, rows.length, 3).setValues(rows);\n  return parts.length;\n}\n\nfunction checkRateLimit_() {\n  try {\n    const cache = CacheService.getScriptCache();\n    const cur = Number(cache.get('sl_rate_60s') || '0') + 1;\n    cache.put('sl_rate_60s', String(cur), 60);\n    return cur;\n  } catch (err) {\n    return 0;\n  }\n}\n\nfunction runDeepSelfCheck(ss, payload, rateCount) {\n  const t0 = Date.now();\n  const checks = [];\n  let fallbackMode = false;\n\n  // --- Lapisan 2: Integritas Database (Google Sheets Health) ---\n  const tDb = Date.now();\n  const requiredSheets = [\n    { name: DB_SHEET, headers: ['State_JSON', 'Updated_At', 'Version'] },\n    { name: JOBS_SHEET, headers: ['Tanggal', 'Nama Job', 'Klien', 'Mode', 'Layanan', 'Jam Aktual', 'Biaya Langsung', 'Omzet', 'Laba Bersih', 'Status'] },\n    { name: PROMPT_SHEET, headers: ['Parameter', 'Isi (Edit sesuai profil usaha Anda)'] }\n  ];\n  const missingTabs = [];\n  const badHeaders = [];\n  let totalRows = 0;\n  let totalCells = 0;\n\n  requiredSheets.forEach(spec => {\n    const sh = ss.getSheetByName(spec.name);\n    if (!sh) {\n      missingTabs.push(spec.name);\n      return;\n    }\n    const hdr = sh.getRange(1, 1, 1, spec.headers.length).getValues()[0].map(v => String(v || '').trim());\n    const mismatch = spec.headers.some((h, idx) => hdr[idx] !== h);\n    if (mismatch) badHeaders.push(spec.name);\n  });\n\n  ss.getSheets().forEach(sh => {\n    const r = sh.getLastRow();\n    const c = Math.max(1, sh.getLastColumn());\n    totalRows += r;\n    totalCells += r * c;\n  });\n\n  if (missingTabs.length) {\n    checks.push({ id: 'db_tabs', layer: 'L2 \u00b7 Database', lvl: 'er', src: 'Sheets', msg: 'Tab Sheet wajib hilang: ' + missingTabs.join(', '), detail: 'Tab yang hilang dapat memutus sinkronisasi.', ms: Date.now() - tDb, fixId: 'heal_sheets' });\n  } else if (badHeaders.length) {\n    checks.push({ id: 'db_hdr', layer: 'L2 \u00b7 Database', lvl: 'warn', src: 'Sheets', msg: 'Header kolom bergeser/berubah di: ' + badHeaders.join(', '), detail: 'Perlu pemulihan header baris ke-1.', ms: Date.now() - tDb, fixId: 'heal_sheets' });\n  } else {\n    checks.push({ id: 'db_tabs', layer: 'L2 \u00b7 Database', lvl: 'ok', src: 'Sheets', msg: 'Struktur tab & header Google Sheets utuh (3/3)', detail: 'SmartLog_DB, Jobs_Log, AI_System_Prompt terverifikasi.', ms: Date.now() - tDb });\n  }\n\n  const capPct = (totalCells / 10000000) * 100;\n  if (totalRows > 8000 || capPct > 60) {\n    checks.push({ id: 'db_cap', layer: 'L2 \u00b7 Database', lvl: 'warn', src: 'Capacity', msg: 'Kapasitas Sheets mulai padat (' + totalRows + ' baris, ' + capPct.toFixed(2) + '% sel)', detail: 'Pertimbangkan arsip job lama agar query tetap cepat.', ms: 1 });\n  } else {\n    const dbLen = readDbJson_(ss).length;\n    checks.push({ id: 'db_cap', layer: 'L2 \u00b7 Database', lvl: 'ok', src: 'Capacity', msg: 'Kapasitas Sheets sehat (' + totalRows + ' baris \u00b7 DB ' + dbLen + ' karakter, auto-chunk aktif)', detail: 'Total ' + totalCells + ' sel (batas 10 juta sel). Penyimpanan JSON otomatis dipecah per 45.000 karakter jika membesar.', ms: 1 });\n  }\n\n  // LockService Deadlock Check\n  const tLock = Date.now();\n  const lock = LockService.getScriptLock();\n  if (lock.tryLock(1500)) {\n    lock.releaseLock();\n    checks.push({ id: 'db_lock', layer: 'L2 \u00b7 Database', lvl: 'ok', src: 'LockService', msg: 'Antrean tulis LockService normal (bebas deadlock)', detail: 'ScriptLock berhasil diperoleh dalam ' + (Date.now() - tLock) + 'ms.', ms: Date.now() - tLock });\n  } else {\n    checks.push({ id: 'db_lock', layer: 'L2 \u00b7 Database', lvl: 'er', src: 'LockService', msg: 'LockService sibuk / potensi deadlock antrean tulis', detail: 'Gagal mendapatkan ScriptLock dalam 1500ms.', ms: Date.now() - tLock });\n  }\n\n  // --- Lapisan 3: Keamanan & RBAC Audit ---\n  const tSec = Date.now();\n  const serverPin = PropertiesService.getScriptProperties().getProperty('OWNER_PIN') || '';\n  const rbacClientBlocked = !verifyOwner({ role: 'client', ownerPin: payload.ownerPin || '' });\n  let leakFound = false;\n  try {\n    const raw = readDbJson_(ss);\n    const parsed = JSON.parse(raw);\n    const clientView = filterStateByRole(parsed, 'client', '');\n    if (clientView.jobs || clientView.ownerPin || (clientView.cfg && clientView.cfg.geminiKey)) leakFound = true;\n  } catch (e) {\n    checks.push({ id: 'db_json', layer: 'L2 \u00b7 Database', lvl: 'er', src: 'DB_JSON', msg: 'Data JSON di SmartLog_DB korup / tidak valid', detail: e.message, ms: 1, fixId: 'heal_sheets' });\n  }\n\n  if (rbacClientBlocked && !leakFound) {\n    checks.push({ id: 'sec_rbac', layer: 'L3 \u00b7 Security', lvl: serverPin ? 'ok' : 'warn', src: 'RBAC', msg: serverPin ? 'Simulasi tembak RBAC & PIN Server aman' : 'RBAC aman, namun OWNER_PIN di Script Properties masih kosong', detail: serverPin ? 'Token Client ditolak pada aksi Admin dan data finansial tersaring.' : 'Disarankan mengisi OWNER_PIN di Project Settings -> Script Properties.', ms: Date.now() - tSec });\n  } else {\n    checks.push({ id: 'sec_rbac', layer: 'L3 \u00b7 Security', lvl: 'er', src: 'RBAC', msg: 'Anomali isolasi RBAC terdeteksi', detail: 'Simulasi akses Client atau filterStateByRole mendeteksi kebocoran.', ms: Date.now() - tSec });\n  }\n\n  if (rateCount > 45) {\n    checks.push({ id: 'sec_rate', layer: 'L3 \u00b7 Security', lvl: 'warn', src: 'RateLimit', msg: 'Lonjakan permintaan terdeteksi (' + rateCount + ' req/menit)', detail: 'Potensi spamming atau loop sinkronisasi.', ms: 1, fixId: 'reset_rate_cache' });\n  } else {\n    checks.push({ id: 'sec_rate', layer: 'L3 \u00b7 Security', lvl: 'ok', src: 'RateLimit', msg: 'Trafik doPost normal (' + rateCount + ' req/menit)', detail: 'Tidak ada indikasi spam atau flooding.', ms: 1 });\n  }\n\n  // --- Lapisan 4: AI & Kuota API (Gemini API Resilience) ---\n  const tAi = Date.now();\n  const apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') || '';\n  if (!apiKey) {\n    fallbackMode = true;\n    checks.push({ id: 'ai_key', layer: 'L4 \u00b7 Gemini AI', lvl: 'warn', src: 'GeminiAPI', msg: 'GEMINI_API_KEY belum diisi di Apps Script (Mode Fallback FAQ aktif)', detail: 'Smart Assistant tetap berjalan memakai basis data lokal & FAQ.', ms: Date.now() - tAi, fixId: 'enable_ai_fallback' });\n  } else {\n    try {\n      const pingUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash?key=' + encodeURIComponent(apiKey);\n      const res = UrlFetchApp.fetch(pingUrl, { method: 'get', muteHttpExceptions: true });\n      const code = res.getResponseCode();\n      const aiMs = Date.now() - tAi;\n      if (code === 200) {\n        checks.push({ id: 'ai_ping', layer: 'L4 \u00b7 Gemini AI', lvl: 'ok', src: 'GeminiAPI', msg: 'Gemini API aktif & valid (HTTP 200)', detail: 'Model gemini-2.5-flash merespons dalam ' + aiMs + 'ms.', ms: aiMs });\n      } else if (code === 429 || code === 503) {\n        fallbackMode = true;\n        checks.push({ id: 'ai_ping', layer: 'L4 \u00b7 Gemini AI', lvl: 'warn', src: 'GeminiAPI', msg: 'Kuota Gemini API Habis / Limit (HTTP ' + code + ') \u2014 Fallback Mode Aktif', detail: 'Asisten dialihkan sementara ke FAQ statis. Hubungi Admin untuk cek kuota API Key.', ms: aiMs, fixId: 'contact_admin' });\n      } else {\n        fallbackMode = true;\n        checks.push({ id: 'ai_ping', layer: 'L4 \u00b7 Gemini AI', lvl: 'er', src: 'GeminiAPI', msg: 'Gemini API ditolak (HTTP ' + code + ')', detail: res.getContentText().slice(0, 220), ms: aiMs, fixId: 'enable_ai_fallback' });\n      }\n    } catch (err) {\n      fallbackMode = true;\n      checks.push({ id: 'ai_ping', layer: 'L4 \u00b7 Gemini AI', lvl: 'er', src: 'GeminiAPI', msg: 'Gagal menghubungi Gemini API', detail: err.message, ms: Date.now() - tAi, fixId: 'enable_ai_fallback' });\n    }\n  }\n\n  return { ok: true, action: 'deep_self_check', serverMs: Date.now() - t0, checks: checks, fallbackMode: fallbackMode, totalRows: totalRows, totalCells: totalCells };\n}\n\nfunction autoHealSystem(ss, fixId) {\n  const repaired = [];\n  if (fixId === 'heal_sheets' || fixId === 'all') {\n    setupDatabase();\n    const specs = [\n      { name: DB_SHEET, headers: ['State_JSON', 'Updated_At', 'Version'] },\n      { name: JOBS_SHEET, headers: ['Tanggal', 'Nama Job', 'Klien', 'Mode', 'Layanan', 'Jam Aktual', 'Biaya Langsung', 'Omzet', 'Laba Bersih', 'Status'] },\n      { name: PROMPT_SHEET, headers: ['Parameter', 'Isi (Edit sesuai profil usaha Anda)'] }\n    ];\n    specs.forEach(sp => {\n      const sh = ss.getSheetByName(sp.name);\n      if (sh) {\n        const hdr = sh.getRange(1, 1, 1, sp.headers.length).getValues()[0].map(v => String(v || '').trim());\n        if (sp.headers.some((h, idx) => hdr[idx] !== h)) {\n          sh.getRange(1, 1, 1, sp.headers.length).setValues([sp.headers]);\n          repaired.push('Header ' + sp.name);\n        }\n      }\n    });\n    const dbSh = ss.getSheetByName(DB_SHEET);\n    if (dbSh) {\n      const raw = dbSh.getRange('A2').getValue() || '';\n      try { JSON.parse(raw); } catch (e) { dbSh.getRange('A2:C2').setValues([['{}', new Date(), 'V2']]); repaired.push('Reset JSON korup'); }\n    }\n    repaired.push('Struktur Sheet');\n  }\n  if (fixId === 'reset_rate_cache' || fixId === 'all') {\n    try { CacheService.getScriptCache().remove('sl_rate_60s'); repaired.push('Rate limit cache'); } catch (e) {}\n  }\n  if (fixId === 'enable_ai_fallback') {\n    repaired.push('AI Fallback Mode');\n  }\n  return { ok: true, action: 'auto_heal', repaired: repaired, fallbackMode: fixId === 'enable_ai_fallback' };\n}\n\nfunction doPost(e) {\n  setupDatabase();\n  const rateCount = checkRateLimit_();\n  try {\n    const payload = JSON.parse(e.postData.contents || '{}');\n    if (!verifyAppToken(payload)) {\n      return jsonOut({ ok: false, status: 'error', message: 'Akses ditolak: appToken tidak valid.' });\n    }\n    const action = payload.action || 'sync_push';\n    const role = normalizeRole(payload.role || 'client');\n\n    // Blokir semua aksi mutasi/keuangan sensitif jika bukan Owner terverifikasi\n    const ownerActions = ['sync_push', 'sync_pull_owner', 'create_gcal_event', 'deep_self_check', 'auto_heal', 'DELETE_LOG', 'GET_FINANCE', 'UPDATE_PROMPT'];\n    if (ownerActions.indexOf(action) !== -1 && !verifyOwner(payload)) {\n      return jsonOut({ ok: false, status: 'error', message: 'Akses ditolak: hanya Mode Owner terverifikasi yang diizinkan.' });\n    }\n\n    const ss = SpreadsheetApp.getActiveSpreadsheet();\n\n    // 1. Pull terfilter di sisi server (Mencegah kebocoran baris Google Sheets)\n    if (action === 'sync_pull' || action === 'sync_pull_owner') {\n      const raw = readDbJson_(ss);\n      const parsed = JSON.parse(raw);\n      const srvDt = ss.getSheetByName(DB_SHEET).getRange('B2').getValue();\n      const srvMs = srvDt instanceof Date ? srvDt.getTime() : Date.now();\n      return jsonOut({ ok: true, serverUpdatedAt: srvMs, state: filterStateByRole(parsed, role, payload.clientId || '') });\n    }\n\n    // 2. Push penuh (Hanya Owner, dilindungi LockService agar tidak bentrok)\n    if (action === 'sync_push') {\n      const lock = LockService.getScriptLock();\n      if (!lock.tryLock(5000)) {\n        return jsonOut({ ok: false, status: 'busy', message: 'Server sedang menulis data lain, coba sesaat lagi.' });\n      }\n      try {\n        const state = JSON.parse(JSON.stringify(payload.state || payload));\n        // Poin 10: Pastikan ownerPin & appToken tidak ikut tersimpan sebagai teks polos di SmartLog_DB\n        delete state.ownerPin;\n        if (state.cfg) delete state.cfg.appToken;\n        // Deteksi konflik versi antar-perangkat\n        const dbSh = ss.getSheetByName(DB_SHEET);\n        const srvDt = dbSh ? dbSh.getRange('B2').getValue() : null;\n        const srvMs = srvDt instanceof Date ? srvDt.getTime() : 0;\n        const baseMs = Number(payload.baseUpdatedAt || 0);\n        if (!payload.forceOverwrite && baseMs > 0 && srvMs > baseMs + 3000) {\n          return jsonOut({ ok: false, status: 'conflict', serverUpdatedAt: srvMs, message: 'Data di Google Sheets lebih baru dari perangkat ini. Tarik data terlebih dahulu agar tidak menimpa.' });\n        }\n        writeDbJson_(ss, JSON.stringify(state));\n        if (Array.isArray(state.jobs)) {\n          const jsh = ss.getSheetByName(JOBS_SHEET);\n          jsh.clearContents();\n          jsh.appendRow(['Tanggal', 'Nama Job', 'Klien', 'Mode', 'Layanan', 'Jam Aktual', 'Biaya Langsung', 'Omzet', 'Laba Bersih', 'Status']);\n          state.jobs.forEach(j => {\n            jsh.appendRow([j.eventDate, j.title, j.client, j.mode, j.svc, j.hours, j.cost, j.income, Math.round(j.net || 0), j.status]);\n          });\n        }\n        return jsonOut({ ok: true, action: 'sync_push', updatedAt: new Date().toISOString() });\n      } finally {\n        lock.releaseLock();\n      }\n    }\n\n    // 2b. Aksi SOP Client (Submit Pilihan Foto, Add-on Susulan, Revisi 1x, Setujui Hasil)\n    if (action === 'sop_client_action') {\n      const lock = LockService.getScriptLock();\n      if (!lock.tryLock(5000)) return jsonOut({ ok: false, status: 'busy', message: 'Server sibuk, coba sesaat lagi.' });\n      try {\n        const raw = readDbJson_(ss);\n        const state = JSON.parse(raw || '{}');\n        const bookings = Array.isArray(state.bookings) ? state.bookings : [];\n        const b = bookings.find(x => x.id === payload.bookingId);\n        if (!b) return jsonOut({ ok: false, error: 'Proyek booking tidak ditemukan.' });\n        b.sop = b.sop || {};\n        const s = b.sop;\n        const sub = payload.subAction || '';\n        const now = Date.now();\n        if (sub === 'submit_selection') {\n          if (s.mode_seleksi === 'NO_SELECTION') return jsonOut({ ok: false, error: 'Paket ini tidak memerlukan seleksi foto.' });\n          if (s.waktu_list_diterima) return jsonOut({ ok: false, error: 'Pilihan utama sudah terkunci.' });\n          const list = Array.isArray(payload.photos) ? payload.photos.map(x => String(x||'').trim()).filter(Boolean) : [];\n          const minQ = Number(s.kuota_min) || 1;\n          const maxQ = (Number(s.kuota_max) || 60) + (Number(s.kuota_addon_edit) || 0);\n          if (list.length < minQ || list.length > maxQ) return jsonOut({ ok: false, error: 'Jumlah foto di luar batas kuota (' + minQ + '\u2013' + maxQ + ').' });\n          const days = s.waktu_link_diserahkan ? bizDaysBetween_(s.waktu_link_diserahkan, now) : 0;\n          s.pilihan_foto = list;\n          s.waktu_list_diterima = now;\n          s.label_antrean = days > 7 ? 'ANTREAN_PENYESUAIAN' : 'ANTREAN_NORMAL';\n          s.status_sop = 'EDITING';\n        } else if (sub === 'submit_addon') {\n          const addonMax = Number(s.kuota_addon_edit) || 0;\n          if (!s.waktu_list_diterima || addonMax <= 0) return jsonOut({ ok: false, error: 'Add-on susulan tidak tersedia.' });\n          const list = Array.isArray(payload.photos) ? payload.photos.map(x => String(x||'').trim()).filter(Boolean) : [];\n          if (!list.length || list.length > addonMax) return jsonOut({ ok: false, error: 'Jumlah add-on harus 1\u2013' + addonMax + ' foto.' });\n          s.pilihan_addon_foto = list;\n        } else if (sub === 'submit_revision') {\n          if ((Number(s.jumlah_revisi) || 0) >= 1) return jsonOut({ ok: false, error: 'Kuota revisi minor (1x) sudah digunakan.' });\n          if (s.waktu_edit_diunggah && bizDaysBetween_(s.waktu_edit_diunggah, now) > 2) return jsonOut({ ok: false, error: 'Masa pengajuan revisi (2 hari kerja) sudah berakhir.' });\n          s.jumlah_revisi = 1;\n          s.catatan_revisi = String(payload.note || '').trim().slice(0, 1000);\n          s.revisi_paused = true;\n          s.status_sop = 'REVISION_WORK';\n        } else if (sub === 'approve_final') {\n          if (!s.waktu_final_selesai) s.waktu_final_selesai = now;\n          s.revisi_paused = false;\n          s.status_sop = 'FINAL_COMPLETED';\n        } else {\n          return jsonOut({ ok: false, error: 'Aksi SOP tidak dikenal.' });\n        }\n        writeDbJson_(ss, JSON.stringify(state));\n        return jsonOut({ ok: true, sop: sanitizeSopForClient_(b) });\n      } finally {\n        lock.releaseLock();\n      }\n    }\n\n    // 3. Endpoint AI Chat dengan RBAC Role Context\n    if (action === 'ai_chat') {\n      const apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');\n      if (!apiKey) return jsonOut({ ok: false, error: 'GEMINI_API_KEY belum diisi di Script Properties Apps Script.' });\n\n      const sysPrompt = ss.getSheetByName(PROMPT_SHEET).getRange('B2').getValue() || '';\n      const extraNote = ss.getSheetByName(PROMPT_SHEET).getRange('B3').getValue() || '';\n      const roleRule = role === 'client'\n        ? 'MODE CLIENT: Jawab sebagai CS ramah. DILARANG membocorkan HPP, modal, profit, atau data klien lain.'\n        : 'MODE OWNER: Jawab sebagai analis bisnis penuh.';\n\n      const fullPrompt = `${sysPrompt}\\n${extraNote}\\n${roleRule}\\n\\nKonteks:\\n${payload.context || ''}\\n\\nPertanyaan:\\n${payload.question || ''}`;\n      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);\n      const res = UrlFetchApp.fetch(url, {\n        method: 'post', contentType: 'application/json',\n        payload: JSON.stringify({ contents: [{ parts: [{ text: fullPrompt }] }] }),\n        muteHttpExceptions: true\n      });\n      const data = JSON.parse(res.getContentText());\n      const reply = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0].text;\n      if (!reply) return jsonOut({ ok: false, error: (data.error && data.error.message) || 'Tidak ada respon dari Gemini API.' });\n      return jsonOut({ ok: true, reply: reply });\n    }\n\n    // 3b. Deep Self-Check & Auto-Heal\n    if (action === 'deep_self_check') {\n      return jsonOut(runDeepSelfCheck(ss, payload, rateCount));\n    }\n    if (action === 'auto_heal') {\n      return jsonOut(autoHealSystem(ss, payload.fixId || 'all'));\n    }\n\n    // 4. Tambah Acara ke Google Calendar (HANYA dipanggil setelah konfirmasi klik manual di UI)\n    if (action === 'create_gcal_event') {\n      const b = payload.booking || {};\n      if (!b.title || !b.date) return jsonOut({ ok: false, error: 'Data jadwal tidak lengkap.' });\n      const parts = String(b.time || '09:00').split(':');\n      const start = new Date(b.date + 'T' + String(parts[0] || '09').padStart(2, '0') + ':' + String(parts[1] || '00').padStart(2, '0') + ':00');\n      const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);\n      const ev = CalendarApp.getDefaultCalendar().createEvent(b.title, start, end, {\n        location: b.loc || '',\n        description: 'Klien: ' + (b.client || '-') + '\\nStatus: ' + (b.status || 'Booked') + '\\n(Dikirim manual dari Smart Log Studio)'\n      });\n      return jsonOut({ ok: true, action: 'create_gcal_event', eventId: ev.getId() });\n    }\n\n    return jsonOut({ ok: false, error: 'Unknown action: ' + action });\n  } catch (err) {\n    return jsonOut({ ok: false, error: err.message });\n  }\n}\n", L('Kode Code.gs Disalin','Code.gs Copied')); }
   else if (a === 'syncGasPush') { if(!navigator.onLine) return showOfflineOverlay(); if(!S.cfg.gasUrl && !S.cfg.webhookUrl) return pushStack(L('URL Cloud Kosong','Cloud URL Empty'),'','warn'); CloudAdapter.enqueue('manual_push'); pushStack(L('Mengirim ke Cloud...','Pushing to Cloud...'),'','info',2200); }
   else if (a === 'syncGasPull') {
     if(!navigator.onLine) return showOfflineOverlay(); if(!S.cfg.gasUrl) return pushStack('URL Kosong','','warn');
@@ -3998,7 +4329,7 @@ document.addEventListener('click', e => {
   else if (a === 'addKv') { const nm=($('#newKvName').value||'').trim(); if(!nm)return; if(S.katalogVolume.some(x=>x.name.toLowerCase()===nm.toLowerCase())) return pushStack(L('Nama Sudah Ada','Duplicate Name'),nm,'warn'); S.katalogVolume.push({id:uid(),name:nm,fixHr:3,speed:Math.max(1,+$('#newKvSpeed')?.value||15),rawPer:3,editMinPer:2,revPct:0.15,delivHr:1,printCost:parseRp($('#newKvPrint')?.value)||5000,packCost:1000,dcFix:150000}); save('add_kv'); render(); }
   else if (a === 'addKf') { const nm=($('#newKfName').value||'').trim(); if(!nm)return; if(S.katalogFreelance.some(x=>x.name.toLowerCase()===nm.toLowerCase())) return pushStack(L('Nama Sudah Ada','Duplicate Name'),nm,'warn'); S.katalogFreelance.push({id:uid(),name:nm,attend:Math.max(0.5,+$('#newKfAttend')?.value||6),trip:1,wait:0.5,edit:0,gearOwn:'Tidak (alat vendor)',km:25,usual:parseRp($('#newKfUsual')?.value)||150000}); save('add_kf'); render(); }
   else if (a === 'addMod') { const nm=($('#newModName').value||'').trim(); if(!nm)return; if(S.modifiers.some(x=>x.name.toLowerCase()===nm.toLowerCase())) return pushStack(L('Nama Sudah Ada','Duplicate Name'),nm,'warn'); const tp=$('#newModType')?.value||'Rp', val=Math.max(0,+$('#newModVal')?.value||(tp==='%'?0.1:100000)); if(tp==='%'&&val>2) return pushStack(L('Nilai % Harus Desimal','% Must Be Decimal'),L('Contoh: 0.15 untuk 15%','Example: 0.15 for 15%'),'warn'); S.modifiers.push({id:uid(),name:nm,type:tp,val,internalCost:0}); save('add_mod'); render(); }
-  else if (a === 'addTpl') { const nm=($('#newTplName').value||'').trim(); if(!nm)return; if(S.templates.some(x=>x.name.toLowerCase()===nm.toLowerCase())) return pushStack(L('Nama Sudah Ada','Duplicate Name'),nm,'warn'); const md=$('#newTplMode')?.value||'Mandiri'; S.templates.push({id:uid(),name:nm,mode:md,svc:(md==='Freelance'?S.katalogFreelance[0]?.name:S.katalogLayanan[0]?.name)||'',estHours:6,estCost:100000,income:parseRp($('#newTplInc')?.value)||750000}); save('add_tpl'); render(); }
+  else if (a === 'addTpl') { const nm=($('#newTplName').value||'').trim(); if(!nm)return; if(S.templates.some(x=>x.name.toLowerCase()===nm.toLowerCase())) return pushStack(L('Nama Sudah Ada','Duplicate Name'),nm,'warn'); const md=$('#newTplMode')?.value||'Mandiri'; S.templates.push({id:uid(),name:nm,mode:md,svc:getSvcsForMode(md)[0]||'',estHours:6,estCost:100000,income:parseRp($('#newTplInc')?.value)||750000}); save('add_tpl'); render(); }
   else if (a === 'toggleCollapse') { S.cfg.collapsed = S.cfg.collapsed==='1'?'':'1'; document.documentElement.dataset.collapsed = S.cfg.collapsed; const chk = document.querySelector('[data-cfg-chk="collapsed"]'); if(chk) chk.checked = S.cfg.collapsed==='1'; clearTimeout(window._colSaveTmr); window._colSaveTmr = setTimeout(() => save(), 320); }
   else if (a === 'calcTab') { SUB_ANIM = true; CALC_TAB = v; render(); }
   else if (a === 'setTab') { SUB_ANIM = true; SET_TAB = v; SET_MOB_OPEN = true; render(); }
@@ -4204,7 +4535,7 @@ document.addEventListener('click', e => {
   else if (a === 'sendCalcToCatat') {
     const m = getSetupMetrics();
     if (v==='mandiri') { const r=computeMandiri(C_JOB,m); S.draft={title:C_JOB.title,client:C_JOB.client,mode:'Mandiri',svc:C_JOB.svc,estHours:+r.totalHours.toFixed(1),hours:+r.totalHours.toFixed(1),estCost:Math.round(r.dcHpp),cost:Math.round(r.dcHpp),income:C_JOB.planPrice||r.tiers[1].finalPrice,status:'Draft'}; }
-    else if (v==='freelance') { const r=computeFreelance(C_FREE,m); S.draft={title:C_FREE.title,client:'Vendor',mode:'Freelance',svc:C_FREE.role,estHours:r.totalHours,hours:r.totalHours,estCost:Math.round(r.dc),cost:Math.round(r.dc),income:C_FREE.offer,status:'Draft'}; }
+    else if (v==='freelance') { const r=computeFreelance(C_FREE,m); S.draft={title:C_FREE.title,client:'',mode:'Freelance',svc:C_FREE.role,gearOwn:C_FREE.gearOwn,ohShare:r.ohShare,includeEdit:r.edit>0?'1':'0',estHours:r.totalHours,hours:r.totalHours,estCost:Math.round(r.dc),cost:Math.round(r.dc),income:C_FREE.offer,status:'Draft'}; }
     else { const r=computeVolume(C_VOL,m); S.draft={title:C_VOL.title,client:C_VOL.client,mode:'Volume',svc:C_VOL.svc,estHours:+r.totalHours.toFixed(1),hours:+r.totalHours.toFixed(1),estCost:Math.round(r.dcTotal),cost:Math.round(r.dcTotal),income:C_VOL.planPerPerson*C_VOL.n,status:'Draft'}; }
     V='catat'; save(); render();
   }
@@ -4327,6 +4658,70 @@ document.addEventListener('click', e => {
   else if (a === 'resetAll') { showConfirm(L('Reset Semua Data ke Bawaan?','Reset All Data to Default?'), L('Seluruh Job, Katalog, Alat, dan Pengaturan lokal akan dikembalikan ke data awal.','All local Jobs, Catalogs, Gear, and Settings will be reset to factory defaults.'), ()=>{ S=defaultState(); seedInitialData(); render(); pushStack(L('Data Direset ke Awal','Data Reset to Defaults'),'','ok'); }); }
   else if (a === 'emptyTrash') { showConfirm(L('Kosongkan Semua Trash?','Empty All Trash?'), L(`${S.trash.length} item di Trash akan dihapus permanen.`,`${S.trash.length} item(s) in Trash will be permanently deleted.`), ()=>{ S.trash=[]; save('empty_trash'); render(); pushStack(L('Trash Dikosongkan','Trash Emptied'),'','ok'); }); }
   else if (a === 'toggleTokenVis') { const ti = $('#appTokenInp'); if (ti) ti.type = ti.type === 'password' ? 'text' : 'password'; }
+  else if (a === 'sopFilter') { SOP_FILTER = v || 'all'; render(); }
+  else if (a === 'clBkIdx') { CL_BK_IDX = +v || 0; CL_REV_OPEN = false; render(); }
+  else if (a === 'sopConfirmLink') {
+    const b = S.bookings.find(x => x.id === v), inp = document.getElementById('sop_url_' + v);
+    if (!b || !inp) return;
+    const raw = (inp.value || '').trim();
+    if (!Validate.url(raw)) { pushStack(L('URL Tidak Valid','Invalid URL'), L('Masukkan link Google Drive https:// yang valid.','Enter a valid https:// Google Drive link.'), 'er'); return; }
+    const s = ensureSop(b);
+    s.link_gdrive_utama = raw; b.dlUrl = raw;
+    if (!s.waktu_link_diserahkan) s.waktu_link_diserahkan = Date.now();
+    if (s.mode_seleksi === 'NO_SELECTION' && !s.waktu_edit_diunggah) { s.status_sop = 'EDITING'; b.stage = 3; }
+    else if (!s.waktu_list_diterima) { s.status_sop = 'AWAITING_SELECTION'; b.stage = 2; }
+    save('sop_confirm_link'); render();
+    pushStack(L('Link Drive Dikonfirmasi','Drive Link Confirmed'), L('Portal Client telah dibuka untuk tahap berikutnya.','Client Portal unlocked for the next phase.'), 'ok');
+  }
+  else if (a === 'sopConfirmEdit') {
+    const b = S.bookings.find(x => x.id === v); if (!b) return;
+    const s = ensureSop(b);
+    s.waktu_edit_diunggah = Date.now();
+    s.revisi_paused = false;
+    s.status_sop = 'AWAITING_APPROVAL';
+    b.stage = 4;
+    save('sop_confirm_edit'); render();
+    pushStack(L('Hasil Edit Dikonfirmasi','Edited Upload Confirmed'), L('Masa konfirmasi & revisi client (1–2 hari kerja) dimulai.','Client review window (1–2 business days) started.'), 'ok');
+  }
+  else if (a === 'sopConfirmFinal') {
+    const b = S.bookings.find(x => x.id === v); if (!b) return;
+    const s = ensureSop(b);
+    s.waktu_final_selesai = Date.now();
+    s.revisi_paused = false;
+    s.status_sop = 'FINAL_COMPLETED';
+    b.stage = 4;
+    save('sop_confirm_final'); render();
+  }
+  else if (a === 'sopReactivate') {
+    const b = S.bookings.find(x => x.id === v); if (!b) return;
+    const s = ensureSop(b);
+    s.dormant_reactivated = true;
+    s.waktu_link_diserahkan = Date.now();
+    save('sop_reactivate'); render();
+  }
+  else if (a === 'sopCopyPhotos') {
+    const b = S.bookings.find(x => x.id === v); if (!b) return;
+    const s = ensureSop(b);
+    const all = [...(s.pilihan_foto||[]), ...(s.pilihan_addon_foto||[])];
+    copyTextSafe(all.join('\n'), L('Daftar Foto Disalin','Photo List Copied'));
+  }
+  else if (a === 'sopClientSubmitSel') {
+    const ta = document.getElementById('sopSelTxt');
+    const list = parsePhotoNames(ta ? ta.value : '');
+    sopClientAction(v, 'submit_selection', { photos: list });
+  }
+  else if (a === 'sopClientSubmitAddon') {
+    const ta = document.getElementById('sopAddonTxt');
+    const list = parsePhotoNames(ta ? ta.value : '');
+    sopClientAction(v, 'submit_addon', { photos: list });
+  }
+  else if (a === 'sopClientToggleRev') { CL_REV_OPEN = !CL_REV_OPEN; render(); }
+  else if (a === 'sopClientSubmitRev') {
+    const ta = document.getElementById('sopRevNote'), note = ta ? ta.value.trim() : '';
+    if (!note) { pushStack(L('Catatan Kosong','Empty Note'), L('Tuliskan detail revisi minor terlebih dahulu.','Please enter your revision details first.'), 'wn'); return; }
+    sopClientAction(v, 'submit_revision', { note });
+  }
+  else if (a === 'sopClientApprove') { sopClientAction(v, 'approve_final'); }
   else if (a === 'copyClientLink') {
     const base = (location.origin && location.origin !== 'null') ? (location.origin + location.pathname) : 'https://hellokhafproject-blip.github.io/smart-log/';
     copyTextSafe(`${base}?role=client&client=${encodeURIComponent(v||'')}`, L('Link Portal Klien Disalin','Client Portal Link Copied'));
@@ -4338,6 +4733,7 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('input', e => {
+  if (e.target && (e.target.id === 'sopSelTxt' || e.target.id === 'sopAddonTxt')) { e.target.dispatchEvent(new Event('change', { bubbles:true })); return; }
   const el = e.target, id = el.id;
   if (id && id.startsWith('cp_')) CATPKG_DIRTY = true;
   if (el.hasAttribute && el.hasAttribute('required')) {
@@ -4348,10 +4744,10 @@ document.addEventListener('input', e => {
       if (!em && el.parentElement) { em = document.createElement('small'); em.className = 'err-msg'; em.textContent = L('Kolom ini wajib diisi','This field is required'); el.parentElement.appendChild(em); }
     } else if (em) em.remove();
   }
-  if (el.classList.contains('rp-inp')) { const raw = parseRp(el.value); el.value = raw ? fmtNum(raw) : (el.closest('#jobForm') ? '' : '0'); }
+  if (el.classList.contains('rp-inp')) { const digits = String(el.value||'').replace(/[^0-9]/g,''); const raw = parseRp(el.value); el.value = !digits ? (el.closest('#jobForm') ? '' : '0') : (raw ? fmtNum(raw) : '0'); }
   if (el.closest('#jobForm')) { patchCatatPreview(true); return; }
   if (id === 'topSearch') { LOG_FILTER.q = el.value; LOG_FILTER.page = 1; renderGlobalSearchPop(el.value); if (V==='log') { const vEl=$('#view'); if(vEl) vEl.innerHTML=renderLogView(); } return; }
-  if (id === 'logQ') { LOG_FILTER.q = el.value; LOG_FILTER.page = 1; if (V==='log') render(); return; }
+  if (id === 'logQ') { LOG_FILTER.q = el.value; LOG_FILTER.page = 1; const pos = el.selectionStart; if (V==='log') { render(); const lq = $('#logQ'); if (lq) { lq.focus(); try{ lq.setSelectionRange(pos, pos); }catch(e){} } } return; }
   if (id === 'taskSearch') { TASK_Q = el.value; const pos = el.selectionStart; render(); const ts = $('#taskSearch'); if (ts) { ts.focus(); try { ts.setSelectionRange(pos, pos); } catch(ex){} } return; }
   if (id === 'catSearch') { CAT_Q = el.value; if (V==='catalog') { render(); const cs=$('#catSearch'); if(cs){ cs.focus(); cs.setSelectionRange(cs.value.length, cs.value.length); } } return; }
   if (id === 'masterSearch') { MASTER_Q = el.value; if (V==='settings'&&SET_TAB==='master') { render(); const ms=$('#masterSearch'); if(ms){ ms.focus(); ms.setSelectionRange(ms.value.length, ms.value.length); } } return; }
@@ -4444,6 +4840,44 @@ document.addEventListener('change', e => {
   if (el.id==='sumStart') { SUM_START=el.value; render(); return; }
   if (el.id==='sumEnd') { SUM_END=el.value; render(); return; }
   if (el.id==='catSortSel') { SUB_ANIM=true; CAT_SORT=el.value; render(); return; }
+  if (el.id === 'sopSelTxt' || el.id === 'sopSelAck') {
+    const box = document.querySelector('.sop-box[data-min]');
+    if (box) {
+      const minQ = +box.dataset.min || 0, maxQ = +box.dataset.max || 0, isLate = box.dataset.late === '1';
+      const cnt = parsePhotoNames((document.getElementById('sopSelTxt')||{}).value).length;
+      const ack = !isLate || !!(document.getElementById('sopSelAck')||{}).checked;
+      const stat = document.getElementById('sopSelStat'), btn = document.getElementById('sopSelBtn');
+      const ok = cnt >= minQ && cnt <= maxQ && ack;
+      if (stat) { stat.textContent = `${cnt} / ${minQ}–${maxQ}`; stat.className = 'bdg ' + (cnt >= minQ && cnt <= maxQ ? 's-ok' : 's-wn'); }
+      if (btn) btn.disabled = !ok;
+    }
+    return;
+  }
+  if (el.id === 'sopAddonTxt') {
+    const box = document.querySelector('.sop-box[data-addon-max]');
+    if (box) {
+      const maxA = +box.dataset.addonMax || 0, cnt = parsePhotoNames(el.value).length;
+      const stat = document.getElementById('sopAddonStat'), btn = document.getElementById('sopAddonBtn');
+      if (stat) { stat.textContent = `${cnt} / ${maxA}`; stat.className = 'bdg ' + (cnt > 0 && cnt <= maxA ? 's-ok' : 's-wn'); }
+      if (btn) btn.disabled = !(cnt > 0 && cnt <= maxA);
+    }
+    return;
+  }
+  if (d.sopId && d.sopField) {
+    const b = S.bookings.find(x => x.id === d.sopId);
+    if (b) {
+      const s = ensureSop(b);
+      if (['kuota_min','kuota_max','kuota_addon_edit','custom_edit_days','custom_keep_days'].includes(d.sopField)) {
+        s[d.sopField] = Math.max(0, parseInt(el.value || '0', 10) || 0);
+      } else {
+        s[d.sopField] = el.value;
+        if (d.sopField === 'tipe_alur') s.mode_seleksi = el.value === 'NO_SELECTION' ? 'NO_SELECTION' : 'CLIENT_SELECT';
+      }
+      save('sop_param');
+      if (d.sopField === 'tipe_alur') render();
+    }
+    return;
+  }
   if (el.id==='cc_bk_sel') { CC_BOOK_ID = el.value; render(); return; }
   if (el.id==='cc_bk_paid') { const bk = S.bookings.find(b=>b.id===CC_BOOK_ID); if(bk){ bk.paid = el.checked; save('client_ctrl'); render(); } return; }
   if (el.id==='cc_stage') {
@@ -4464,6 +4898,8 @@ document.addEventListener('change', e => {
     save('client_ctrl'); return;
   }
   if (d.ccChk) { S.cfg.clientCtrl = Object.assign(getClientCtrl(), { [d.ccChk]: el.checked }); save('client_ctrl'); return; }
+  if (el.id==='jf_mode') { syncCatatModeUI(); return; }
+  if (el.closest && el.closest('#jobForm') && (el.name==='gearOwn'||el.name==='includeEdit'||el.name==='hasCrew'||el.name==='includePrint')) { patchCatatPreview(false); return; }
   if (el.id==='setThemeSel') { switchThemeSmooth(el.value); return; }
   else if (el.id==='logType') { LOG_FILTER.type=el.value; LOG_FILTER.page=1; render(); }
   else if (el.id==='logStatus') { LOG_FILTER.status=el.value; LOG_FILTER.page=1; render(); }
@@ -4485,7 +4921,7 @@ document.addEventListener('change', e => {
   else if (d.mkfRp) { const [k,i]=d.mkfRp.split(':'); S.katalogFreelance[+i][k]=parseRp(el.value); save('edit_kf_rp'); }
   else if (d.mmod) { const [k,i]=d.mmod.split(':'); S.modifiers[+i][k]=(k==='name'||k==='type')?el.value:Math.max(0,+el.value||0); if(S.modifiers[+i].type==='%'&&S.modifiers[+i].val>2) pushStack(L('Perhatian Nilai %','Check % Value'),L('Isi desimal (0.15 = 15%)','Use decimal (0.15 = 15%)'),'warn'); save('edit_mod'); if(V==='settings')render(); }
   else if (d.mmodRp) { const [k,i]=d.mmodRp.split(':'); S.modifiers[+i][k]=parseRp(el.value); save('edit_mod_rp'); }
-  else if (d.mtpl) { const [k,i]=d.mtpl.split(':'); S.templates[+i][k]=(k==='name'||k==='mode'||k==='svc')?el.value:+el.value||0; save('edit_tpl'); }
+  else if (d.mtpl) { const [k,i]=d.mtpl.split(':'); S.templates[+i][k]=(k==='name'||k==='mode'||k==='svc')?el.value:+el.value||0; if(k==='mode'){ const ms=getSvcsForMode(el.value); if(ms.length && !ms.includes(S.templates[+i].svc)) S.templates[+i].svc=ms[0]; } save('edit_tpl'); if(k==='mode'&&V==='settings') render(); }
   else if (d.mtplRp) { const [k,i]=d.mtplRp.split(':'); S.templates[+i][k]=parseRp(el.value); save('edit_tpl_rp'); }
   else if (d.gact!==undefined) { if(S.gearOwned[+d.gact]){S.gearOwned[+d.gact].active=el.checked; save('gear_update'); render();} }
   else if (d.ohact!==undefined) { if(S.overhead[+d.ohact]){S.overhead[+d.ohact].active=el.checked; save('overhead_update'); render();} }
@@ -4522,7 +4958,7 @@ document.addEventListener('submit', e => {
         pushStack(L('Jadwal Diperbarui','Schedule Updated'), fd.title, 'ok');
       } else {
         const bkId = uid(), bkStatus = fd.status || 'Booked';
-        S.bookings.unshift({id:bkId,title:fd.title,client:fd.client||'-',date:fd.date,time:fd.time,loc:(fd.loc||'').trim()||'-',status:bkStatus});
+        S.bookings.unshift({id:bkId,title:fd.title,client:fd.client||'-',date:fd.date,time:fd.time,loc:(fd.loc||'').trim()||'-',status:bkStatus,sop:inferSopDefaults(fd.title,'')});
         let addedTasks = 0;
         if (bkStatus !== 'Batal' && bkStatus !== 'Selesai') {
           S.tasks.unshift(
@@ -4747,7 +5183,7 @@ try {
   const cParam = (usp.get('client') || '').trim();
   const vParam = (usp.get('view') || usp.get('v') || '').trim();
   if (cParam) { ACTIVE_CLIENT_ID = cParam; if (!rParam) S.roleMode = 'client'; }
-  if (rParam === 'client' || rParam === 'crew') S.roleMode = rParam;
+  if (rParam === 'client') S.roleMode = 'client';
   if (vParam) V = vParam;
   if (gParam) { S.cfg.gasUrl = gParam; save('pair_url'); }
   // gasUrl configured privately by owner in Settings -> Data & Cloud (never hardcoded in public repo)
