@@ -5221,8 +5221,15 @@ async function runDeepSelfCheckClient(silent = false) {
   if (!silent) {
     const pendingSync = (S.syncQueue || []).length;
     addRes(pendingSync ? 'warn' : 'ok', 'CloudQueue', pendingSync ? L(`${pendingSync} perubahan menunggu sinkronisasi Cloud`,`${pendingSync} pending Cloud sync items`) : L('Antrean sinkronisasi multi-device bersih (0 tertunda)','Multi-device sync queue clean (0 pending)'), pendingSync ? 'Akan otomatis terkirim saat koneksi stabil.' : 'Auto-Pull & Smart Auto-Merge aktif.', 1, 'L1 · Network');
-    const swReady = ('serviceWorker' in navigator) && !!navigator.serviceWorker.controller;
-    addRes(swReady ? 'ok' : 'warn', 'OfflineSW', swReady ? L('Service Worker offline aktif (sw.js)','Offline Service Worker active (sw.js)') : L('Service Worker belum aktif di tab ini','Service Worker not yet active on this tab'), swReady ? 'Fallback offline.html siap jika koneksi terputus.' : 'Muat ulang halaman sekali setelah deploy sw.js.', 1, 'L5 · Browser');
+    let swMsg = L('Service Worker belum aktif di tab ini','Service Worker not yet active on this tab'), swLvl = 'warn', swDet = 'Pastikan sw.js & offline.html ada di root GitHub Pages, lalu refresh 1x saat online.';
+    if ('serviceWorker' in navigator) {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration('./');
+        if (navigator.serviceWorker.controller) { swLvl = 'ok'; swMsg = L('Service Worker offline aktif (sw.js)','Offline Service Worker active (sw.js)'); swDet = 'Fallback offline.html siap jika koneksi terputus.'; }
+        else if (reg && (reg.active || reg.installing || reg.waiting)) { swMsg = L('Service Worker terpasang, menunggu refresh 1x','Service Worker registered, reload 1x to activate'); }
+      } catch (swe) { swDet = swe.message; }
+    }
+    addRes(swLvl, 'OfflineSW', swMsg, swDet, 1, 'L5 · Browser');
     const sopStates = (S.bookings || []).map(b => computeSopState(b));
     const ov30 = sopStates.filter(x => x.overdue30h).length, arch = sopStates.filter(x => x.isArchived).length;
     addRes(ov30 ? 'warn' : 'ok', 'SOP_Health', ov30 ? L(`${ov30} proyek melewati batas 30 jam upload raw`,`${ov30} projects overdue >30h raw upload`) : L(`SOP 5 Fase sehat (${sopStates.length} proyek · ${arch} siap arsip Drive)`,`5-Phase SOP healthy (${sopStates.length} projects · ${arch} ready to archive)`), 'Gunakan Panel Antrean SOP untuk menindaklanjuti.', 1, 'L6 · Operations');
