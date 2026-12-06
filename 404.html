@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>404 · Halaman Tidak Ditemukan — Smart Log Studio</title>
+<style>
+  :root{--bg:#121218;--tx:#f4f4f8;--mu:#9898ad;--ln:rgba(255,255,255,.12);--pr:#6a47e0;--pr2:#8b6ff5}
+  [data-theme="light"]{--bg:#f5f4fb;--tx:#181826;--mu:#63637a;--ln:rgba(24,24,38,.12);--pr:#5b3de0;--pr2:#7c5dfa}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:clamp(16px,4vw,48px) clamp(14px,3vw,32px);background:radial-gradient(circle at 50% 35%,rgba(106,71,224,.12),transparent 62%),var(--bg);color:var(--tx);font:clamp(14px,1.2vw,17px)/1.6 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+  .scene{width:min(100%,clamp(420px,42vw,760px));padding:12px 8px;text-align:center;animation:fadeIn .24s ease both}
+  .illus{width:clamp(190px,42vw,440px);height:auto;margin:0 auto clamp(14px,2.2vw,26px);display:block;overflow:visible}
+  @keyframes fadeIn{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
+  @keyframes plugL{0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(10px,-8px) rotate(3deg)}}
+  @keyframes plugR{0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(-10px,8px) rotate(-3deg)}}
+  @keyframes sparkPulse{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.32)}}
+  .anim-plug-l{animation:plugL 2.4s ease-in-out infinite;transform-origin:110px 72px;transform-box:view-box;will-change:transform}
+  .anim-plug-r{animation:plugR 2.4s ease-in-out infinite;transform-origin:250px 72px;transform-box:view-box;will-change:transform}
+  .anim-spark{animation:sparkPulse 1.25s ease-in-out infinite;transform-origin:center;transform-box:fill-box;will-change:transform,opacity}
+  .code{font-size:clamp(56px,10vw,120px);font-weight:900;letter-spacing:-.04em;line-height:1;margin:0}
+  h1{margin:8px 0 10px;font-size:clamp(20px,3vw,38px);font-weight:800;letter-spacing:-.02em}
+  p{margin:0 auto clamp(22px,2.8vw,34px);max-width:clamp(300px,38vw,540px);color:var(--mu);font-size:clamp(13.5px,1.35vw,18px);line-height:1.65}
+  .acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:clamp(168px,16vw,220px);min-height:clamp(44px,3.4vw,54px);padding:0 clamp(22px,2.2vw,34px);border-radius:999px;font-weight:700;font-size:clamp(14px,1.15vw,16.5px);text-decoration:none;cursor:pointer;border:1px solid transparent;background:var(--pr);color:#fff;box-shadow:0 10px 24px rgba(106,71,224,.32);transition:transform .16s ease,filter .16s ease}
+  .btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .btn:active{transform:scale(.97)}
+  @media(max-width:639px){.acts{flex-direction:column;align-items:center}.btn{width:min(100%,280px)}}
+</style>
+</head>
+<body>
+<main class="scene">
+  <svg class="illus" viewBox="0 0 360 148" fill="none" aria-hidden="true">
+    <g class="anim-plug-l">
+      <path d="M6 108 C44 132, 70 100, 82 76" stroke="var(--mu)" stroke-opacity=".45" stroke-width="3.5" stroke-linecap="round"/>
+      <ellipse cx="96" cy="72" rx="20" ry="27" transform="rotate(-18 96 72)" fill="var(--pr)"/>
+      <ellipse cx="106" cy="68" rx="18" ry="25" transform="rotate(-18 106 68)" fill="#fff" stroke="#cfd6ea" stroke-width="2"/>
+      <line x1="112" y1="59" x2="128" y2="53" stroke="#b9c3de" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="117" y1="74" x2="133" y2="68" stroke="#b9c3de" stroke-width="4.5" stroke-linecap="round"/>
+    </g>
+    <g class="anim-plug-r">
+      <path d="M276 64 C302 50, 326 86, 354 66" stroke="var(--mu)" stroke-opacity=".45" stroke-width="3.5" stroke-linecap="round"/>
+      <ellipse cx="264" cy="70" rx="20" ry="27" transform="rotate(-18 264 70)" fill="var(--pr)"/>
+      <ellipse cx="254" cy="74" rx="18" ry="25" transform="rotate(-18 254 74)" fill="#fff" stroke="#cfd6ea" stroke-width="2"/>
+      <circle cx="249" cy="75" r="8" fill="#d9e0f2"/>
+    </g>
+    <circle class="anim-spark" cx="176" cy="44" r="3.5" fill="var(--pr)"/>
+    <circle class="anim-spark" style="animation-delay:.5s" cx="196" cy="112" r="4" fill="var(--pr)"/>
+    <path class="anim-spark" style="animation-delay:.25s" d="M180 62 L174 74 H183 L179 86 L190 71 H181 Z" fill="var(--pr)"/>
+  </svg>
+  <div class="code">404</div>
+  <h1 id="tTitle">Halaman Tidak Ditemukan</h1>
+  <p id="tDesc">Halaman atau tautan yang Anda tuju tidak tersedia, salah ketik, atau sudah dipindahkan.</p>
+  <div class="acts">
+    <a class="btn" id="tHome" href="https://hellokhafproject-blip.github.io/smart-log/">Kembali ke Beranda</a>
+  </div>
+</main>
+<script>
+try {
+  const raw = JSON.parse(localStorage.getItem('smartlog.v4.unified') || 'null');
+  if (raw && raw.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  else if (raw && raw.theme === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.setAttribute('data-theme', 'light');
+  if (raw && raw.cfg && raw.cfg.acc) {
+    document.documentElement.style.setProperty('--pr', raw.cfg.acc);
+    document.documentElement.style.setProperty('--pr2', raw.cfg.acc);
+  }
+  if (raw && raw.lang === 'en') {
+    document.getElementById('tTitle').textContent = 'Page Not Found';
+    document.getElementById('tDesc').textContent = 'The page or link you followed may be mistyped, moved, or no longer available.';
+    document.getElementById('tHome').textContent = 'Go Back Home';
+  }
+} catch (e) {}
+</script>
+</body>
+</html>
