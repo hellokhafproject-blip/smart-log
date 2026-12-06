@@ -9,11 +9,11 @@
 
 | File | Role | Size |
 | ----- | ----- | ----- |
-| `index.html` (`smart-log-v2.html`) | Core SPA: CSS, UI views, calibrated V2 pricing engine, 5-Phase SOP engine, local storage, CloudAdapter (Auto-Pull + Smart Auto-Merge) | 5,327 lines (\~829 KB) |
+| `index.html` (`smart-log-v2.html`) | Core SPA: CSS, UI views, calibrated V2 pricing engine, 5-Phase SOP engine, local storage, CloudAdapter (Auto-Pull + Smart Auto-Merge) | 5,349 lines (\~832 KB) |
 | `404.html` | GitHub Pages fallback for unknown subpaths (borderless, auto-theme, SVG plug) | 75 lines (\~5.6 KB) |
 | `offline.html` | Service Worker fallback for offline refresh / shortcut launch (auto-reload on `online`) | 73 lines (\~5.7 KB) |
 | `sw.js` | Network-First navigation SW (`smartlog-offline-v2`); caches only `./offline.html` (`ignoreSearch: true`) | 25 lines (\~745 B) |
-| `Code.gs.txt` | GAS RDBMS backend: `SCHEMA_SPECS`, `TextFinder` + `CacheService` virtual indexing, `LockService` DML, DCL, `archiveExpiredProjects_`, `doGet`/`doPost` | 668 lines (\~32.9 KB) |
+| `Code.gs.txt` | GAS RDBMS backend: `SCHEMA_SPECS`, `TextFinder` + `CacheService` virtual indexing, `LockService` DML, DCL, `archiveExpiredProjects_`, `doGet`/`doPost` | 682 lines (\~33.5 KB) |
 
 ## 2. State & Storage Contract
 
@@ -74,7 +74,7 @@
 * **Virtual Indexing & Performance**:
   * `findRowByPk_(sh, pk)` checks `CacheService` (`vidx_<sheet>`, 10m TTL) first, falling back to `createTextFinder(pk).matchEntireCell(true).findNext()`.
   * `syncRelationalTables_` upserts active records and `deleteRowByPk_` removes `trash` items from `Logs`/`Projects`/`Tasks`.
-  * `archiveExpiredProjects_` moves expired `ARCHIVED` projects from `Projects` to `Projects_Archive`.
+  * `setupDatabase()` auto-migrates existing `SmartLog_DB` JSON into empty RDBMS tables (`Projects`/`Logs`) once; `sync_push` opportunistically runs `archiveExpiredProjects_` every 6h (`CacheService` `sl_auto_arch_6h`, zero extra OAuth scope).
 * **Schema Guard & Security**:
   * `runDeepSelfCheck` validates all `9/9` RDBMS headers; `autoHealSystem('heal_sheets')` repairs missing tabs/shifted headers.
   * `doGet` locked down; `doPost` enforces `verifyAppToken`, `verifyOwner` (DCL), `LockService.getScriptLock()`, `filterStateByRole`, and `sop_client_action`.
@@ -86,5 +86,5 @@
 3. **Multi-Device Conflict & Auto-Pull**: `CloudAdapter` auto-pulls on `visibilitychange`/`focus` (15s throttle, skipped while typing) and runs `mergeStatesById` on `status: 'conflict'` (preserving `trash`, `b.sop` max timestamps, `revisi_paused`, `catatan_revisi`, and `FINAL_COMPLETED`).
 4. **`CloudAdapter.flush()` shares `this._flushPromise`**: Concurrent callers await the active promise rather than returning early while `this.busy === true`.
 5. **Cross-device Owner PIN sync**: Plain-text `ownerPin` stays in `AUTH_KEY` (`localStorage`); `ownerPinHash` syncs via `SmartLog_DB` and unlocks across devices.
-6. **Cross-platform UI/UX guards**: Keep `.app`/`.side` on `100vh` + `100dvh`, `.sop-ta` at `16px` on `<= 767px` (prevents iOS Safari auto-zoom), light `backdrop-filter` (`<= 6px`), and GPU-only sidebar animations (`translateX` + `clip-path`).
+6. **Cross-platform UI/UX guards**: Keep `.app`/`.side` on `100vh` + `100dvh`, `.sop-ta` at `16px` on `<= 767px` (prevents iOS Safari auto-zoom), light `backdrop-filter` (`<= 6px`), symmetric `.main` padding (`clamp(24px,2.5vw,40px)`), 3-tier Settings breakpoints (`767px`/`768px`/`1100px`), `2×2` Cloud button grid, in-place animated Self-Check bar (`#diagProgFill`), and GPU-only sidebar animations (`translateX` + `clip-path`).
 7. **Always validate before deploy**: Run `check_web_app.py` (`OK: no issues found.`), keep `Code.gs.txt` synced with `copyGasCode` inside `index.html`, run `setupDatabase()` once after RDBMS updates, and redeploy GAS via **Manage deployments → Edit → New version**.
