@@ -38,7 +38,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
 .app{min-height:100vh;min-height:100dvh;padding-bottom:84px}
 .side{display:none}
-.main{max-width:1440px;margin:0 auto;padding:0 16px 28px}
+.main{max-width:1536px;margin:0 auto;padding:0 16px 28px}
 
 /* Header */
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;padding:16px 0 12px;flex-wrap:wrap}
@@ -115,6 +115,9 @@ details.adv[open] summary{margin-bottom:10px;border-bottom:1px solid var(--ln);p
 
 /* Hero (No polka-dot sphere!) */
 .hero{border-radius:var(--rad);padding:24px;color:#fff;display:flex;align-items:center;gap:14px;margin:8px 0 14px;box-shadow:var(--sh);position:relative;overflow:hidden;min-height:140px}
+.hero::before,.hero-prev::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,9,11,.65) 0%,rgba(9,9,11,.22) 100%);pointer-events:none;z-index:0}
+.hero>*,.hero-prev>*{position:relative;z-index:1}
+.hero-prev{position:relative;overflow:hidden}
 .hero h2{margin:0 0 6px;font-size:24px;line-height:1.2}
 .hero p{margin:0 0 14px;opacity:.92;font-size:14px;max-width:58ch}
 
@@ -623,7 +626,9 @@ html,body{max-width:100%;overflow-x:clip;overscroll-behavior-y:contain}
 .diag-prog-wrap{margin:10px 0 14px;padding:10px 12px;border-radius:12px;background:var(--pn2);border:1px solid var(--ln)}
 .diag-prog-top{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;margin-bottom:7px;font-weight:600}
 .diag-prog-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
-.diag-prog-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--pr),#38bdf8,#10b981);background-size:200% 100%;animation:diagFlow 1.6s linear infinite;transition:width .35s cubic-bezier(.22,1,.36,1)}
+.diag-prog-fill{width:100%;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--pr),#38bdf8,#10b981);background-size:200% 100%;animation:diagFlow 1.6s linear infinite;transform-origin:left center;transform:scaleX(0);will-change:transform}
+.btn:active:not(:disabled),.pill:active{transform:scale(.98);transition:transform .12s cubic-bezier(.4,0,.2,1)}
+@media(max-width:767px){.btn.sm,.pill,.ib{min-height:44px;min-width:44px}}
 @keyframes diagFlow{0%{background-position:0% 50%}100%{background-position:200% 50%}}
 .diag-skel{height:58px;border-radius:12px;background:linear-gradient(90deg,var(--pn2) 25%,rgba(255,255,255,.07) 50%,var(--pn2) 75%);background-size:200% 100%;animation:diagPulse 1.3s ease-in-out infinite;margin-bottom:8px;border:1px solid var(--ln)}
 @keyframes diagPulse{0%{background-position:200% 0}100%{background-position:-200% 0}}
@@ -926,6 +931,42 @@ html.theme-xfade .fab-svg path{transition:fill .36s cubic-bezier(.22,1,.36,1),st
 @media(max-width:767px){.sop-ta{font-size:16px !important}}
 @media(max-width:639px){.sop-pills{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}.sop-url-row{flex-direction:column;align-items:stretch}.sop-url-row .btn{width:100%;justify-content:center}.sop-grid label{grid-column:auto!important}}
 .row-removing{opacity:0!important;transform:translateX(16px) scale(.96)!important;max-height:0!important;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;border-width:0!important;overflow:hidden!important;pointer-events:none;transition:opacity .26s cubic-bezier(.4,0,.2,1),transform .26s cubic-bezier(.4,0,.2,1),max-height .28s cubic-bezier(.4,0,.2,1),margin .28s cubic-bezier(.4,0,.2,1),padding .28s cubic-bezier(.4,0,.2,1),border-width .28s cubic-bezier(.4,0,.2,1)!important}
+
+.ai-workspace{max-width:1440px;margin:0 auto}
+.ai-chat-card{display:flex;flex-direction:column;min-height:460px;height:calc(100dvh - 185px)}
+.ai-box{flex:1 1 auto;min-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:10px 4px}
+.ai-live-strip{display:none;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:var(--p2);border:1px solid var(--ln);font-size:11.5px;color:var(--mu);white-space:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:6px}
+.ai-live-strip::-webkit-scrollbar{display:none}
+.ai-quick-chips{display:none;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px 0 2px}
+.ai-quick-chips::-webkit-scrollbar{display:none}
+.ai-chip{flex:0 0 auto;padding:6px 11px;border-radius:999px;background:var(--p2);border:1px solid var(--ln);font-size:11.5px;font-weight:600;color:var(--tx);cursor:pointer;white-space:nowrap}
+.ai-chip:hover{border-color:var(--pr)}
+.ai-drawer-btn{display:none}
+@media(min-width:1024px){
+  .ai-shell{grid-template-columns:minmax(0,1fr) 330px}
+  .ai-shell.expanded{grid-template-columns:1fr}
+  .ai-shell.expanded .ai-rail{display:none}
+}
+@media(min-width:768px) and (max-width:1023px){
+  .ai-drawer-btn{display:inline-flex}
+  .ai-rail{position:fixed;top:0;right:0;bottom:0;width:min(340px,88vw);height:100dvh;background:var(--pn);border-left:1px solid var(--ln);padding:16px;z-index:130;overflow-y:auto;transform:translateX(105%);transition:transform .25s cubic-bezier(.4,0,.2,1);box-shadow:var(--sh)}
+  .ai-rail.open{transform:translateX(0)}
+}
+@media(max-width:767px){
+  .ai-chat-card{height:calc(100dvh - 150px);min-height:360px}
+  .ai-live-strip{display:flex}
+  .ai-quick-chips{display:flex}
+  .ai-rail,.ai-expand-btn{display:none}
+}
+
+
+.theme-pills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.theme-pill{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:6px 13px;border-radius:999px;background:var(--pn);border:1.5px solid var(--ln);color:var(--mu);font-size:12.5px;font-weight:600;cursor:pointer;transition:border-color .18s,background-color .18s,color .18s,box-shadow .18s,transform .12s;touch-action:manipulation}
+.theme-pill:hover{border-color:var(--pr);color:var(--tx)}
+.theme-pill:active{transform:scale(.98)}
+.theme-pill.on{background:var(--p2);color:var(--tx);border-color:var(--pr);box-shadow:0 0 0 3px color-mix(in srgb,var(--pr) 22%,transparent)}
+.theme-dot{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,.28)}
+
 </style>
 </head>
 <body>
@@ -1327,31 +1368,43 @@ const ic = (n, s=18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fil
 
 /* 10 Accent Colors (Pop Vibrant -> Dark Elegant) + 5 Matching Hero Gradients */
 const ACCENT_PALETTE = [
-  { hex:'#6a47e0', name:'Royal Violet (Pop)' },
-  { hex:'#5349C2', name:'Moodboard Indigo (#5349C2)' },
-  { hex:'#B48BF1', name:'Vapor Violet (#B48BF1)' },
-  { hex:'#C4FF4D', name:'Cyber Lime (#C4FF4D)' },
-  { hex:'#EE7755', name:'Coral Flame (#EE7755)' },
-  { hex:'#f43f5e', name:'Rose Crimson (Pop)' },
-  { hex:'#3b82f6', name:'Electric Cobalt (Pop)' },
-  { hex:'#f59e0b', name:'Amber Gold (Pop)' },
-  { hex:'#334155', name:'Slate Charcoal (Dark Elegan)' },
-  { hex:'#1e3a8a', name:'Deep Royal Navy (Dark Elegan)' }
+  { hex:'#7C3AED', name:'Electric Violet (Default)' },
+  { hex:'#2F5BFF', name:'Royal Cobalt' },
+  { hex:'#B794F4', name:'Soft Lavender' },
+  { hex:'#D4F53C', name:'Electric Lime' },
+  { hex:'#E5765C', name:'Coral Flame' },
+  { hex:'#E57734', name:'Sunset Orange' },
+  { hex:'#854F6C', name:'Velvet Berry' },
+  { hex:'#642444', name:'Deep Wine' },
+  { hex:'#01757A', name:'Ocean Teal' },
+  { hex:'#354B60', name:'Glacier Steel' }
 ];
 
 const HERO_GRADS = [
-  { css:'linear-gradient(135deg,#5349C2,#B48BF1 52%,#F2C382)', name:'Moodboard Violet → Peach' },
-  { css:'linear-gradient(135deg,#120E28,#5349C2 60%,#EE7755)', name:'Midnight → Coral Flame' },
-  { css:'linear-gradient(135deg,#0f172a,#1d4ed8 55%,#38bdf8)', name:'Cobalt Wave Pro' },
-  { css:'linear-gradient(135deg,#311042,#7c3aed 55%,#ec4899)', name:'Velvet Berry Studio' },
-  { css:'linear-gradient(135deg,#1e293b,#334155 55%,#64748b)', name:'Titanium Slate (Dark Elegan)' }
+  { css:'linear-gradient(125deg,#4F46E5 0%,#9333EA 50%,#FDBA74 100%)', name:'Violet Mix Peach' },
+  { css:'linear-gradient(125deg,#1E2538 0%,#2D3250 55%,#F9B17A 100%)', name:'Midnight Mix Coral Flame' },
+  { css:'linear-gradient(125deg,#190019 0%,#522B5B 55%,#DFB6B2 100%)', name:'Velvet Berry Studio' },
+  { css:'linear-gradient(125deg,#0B0F14 0%,#0B1A5C 52%,#2F5BFF 85%,#D4F53C 100%)', name:'Royal Ink Lime' },
+  { css:'linear-gradient(125deg,#01757A 0%,#264653 55%,#E57734 100%)', name:'Deep Teal Sunset' },
+  { css:'linear-gradient(125deg,#101820 0%,#354B60 58%,#7394AC 100%)', name:'Nordic Slate Mist' },
+  { css:'linear-gradient(125deg,#0C0C14 0%,#44142C 55%,#8C3B62 100%)', name:'Dark Wine & Plum' },
+  { css:'linear-gradient(125deg,#344C4B 0%,#568E91 55%,#E5765C 100%)', name:'Tropical Teal & Coral' },
+  { css:'linear-gradient(125deg,#363E4F 0%,#5E7A8A 55%,#8EA39D 100%)', name:'Harbor Sea Green' },
+  { css:'linear-gradient(125deg,#2A1B16 0%,#5C3A2E 52%,#E57734 85%,#F6C0A6 100%)', name:'Espresso Copper' }
 ];
 
 const MOODBOARDS = [
-  { id:'midnight_peach', name:'Midnight Peach', swatch:'linear-gradient(135deg,#5349C2,#F2C382)', theme:'dark', acc:'#B48BF1', heroIdx:0, bg:'#120E28', pn:'#1b163a', p2:'#26204d' },
-  { id:'cobalt_lime', name:'Cobalt Cyber', swatch:'linear-gradient(135deg,#1d4ed8,#C4FF4D)', theme:'dark', acc:'#C4FF4D', heroIdx:2, bg:'#0f172a', pn:'#172036', p2:'#222e4a' },
-  { id:'default_studio', name:'Studio Default', swatch:'#6a47e0', theme:'dark', acc:'#6a47e0', heroIdx:0, bg:'', pn:'', p2:'' }
+  { id:'studio-default', name:'Studio Default', swatch:'linear-gradient(135deg,#1A1A21 50%,#7C3AED 50%)', theme:'dark', acc:'#7C3AED', heroIdx:0, bg:'#121216', pn:'#1A1A21', p2:'#23232D', ln:'rgba(255,255,255,0.08)', tx:'#F4F4F6', mu:'#9CA3AF' },
+  { id:'midnight-peach', name:'Midnight Peach', swatch:'linear-gradient(135deg,#211A2B 50%,#F59E0B 50%)', theme:'dark', acc:'#F59E0B', heroIdx:0, bg:'#17121E', pn:'#211A2B', p2:'#2B2238', ln:'rgba(253,186,116,0.14)', tx:'#FAF5F2', mu:'#C4B5C9' },
+  { id:'cobalt-cyber', name:'Cobalt Cyber', swatch:'linear-gradient(135deg,#11182B 50%,#2F5BFF 50%)', theme:'dark', acc:'#2F5BFF', heroIdx:3, bg:'#0A0F1C', pn:'#11182B', p2:'#18223C', ln:'rgba(56,189,248,0.16)', tx:'#E2E8F0', mu:'#94A3B8' },
+  { id:'velvet-obsidian', name:'Velvet Obsidian', swatch:'linear-gradient(135deg,#171118 50%,#854F6C 50%)', theme:'dark', acc:'#854F6C', heroIdx:2, bg:'#0D0A0E', pn:'#171118', p2:'#221924', ln:'rgba(223,182,178,0.13)', tx:'#F5EFEF', mu:'#A899A1' },
+  { id:'nordic-alabaster', name:'Nordic Alabaster', swatch:'linear-gradient(135deg,#FFFFFF 50%,#354B60 50%)', theme:'light', acc:'#354B60', heroIdx:5, bg:'#F4F5F7', pn:'#FFFFFF', p2:'#EAECEF', ln:'rgba(15,23,42,0.09)', tx:'#0F172A', mu:'#475569' }
 ];
+const MOOD_ALIASES = { default_studio:'studio-default', midnight_peach:'midnight-peach', cobalt_lime:'cobalt-cyber' };
+function findMoodboard(id) {
+  const norm = MOOD_ALIASES[id] || id;
+  return MOODBOARDS.find(x => x.id === norm) || MOODBOARDS[0];
+}
 
 const I18N = {
   id: {
@@ -1514,8 +1567,8 @@ function defaultState() {
       dense:'', tdense:'', fz:'15', acc:'#6a47e0', rad:'20', shadow:'soft', anim:'on', collapsed:'',
       showHero:true, showKpi:true, showAgenda:true, showCalc:true, showCatalog:true, showCatat:true, showLog:true, showSched:true, showTasks:true, showInv:true, showAi:false, showSum:true, showNotif:true, showHelp:true,
       brandName:'Smart Log', brandIcon:'cam', brandLogo:'', tabTitle:'', tabIcon:'none',
-      clientCtrl:{ showProgress:true, showBilling:true, lockDownload:'auto', showPortfolio:true, showConcierge:true, sessionStage:2, deliveryUrl:'' }, heroIdx:0, heroColor:'', heroImg:'', heroOverlay:0.45, heroTitle:'', heroSub:'', tabStyle:'classic', moodboard:'default_studio',
-      nOk:true, nSt:true, autoNotif:true, autoSave:true, daily:true, dailyHour:18, gasUrl:'', webhookUrl:'', geminiKey:''
+      clientCtrl:{ showProgress:true, showBilling:true, lockDownload:'auto', showPortfolio:true, showConcierge:true, sessionStage:2, deliveryUrl:'' }, heroIdx:0, heroColor:'', heroImg:'', heroOverlay:0.45, heroTitle:'', heroSub:'', tabStyle:'classic', moodboard:'studio-default', lastDarkMoodboard:'studio-default',
+      nOk:true, nSt:true, autoNotif:true, autoSave:true, daily:true, dailyHour:18, gasUrl:'', webhookUrl:'', geminiKey:'', geminiModel:'gemini-3-flash', geminiCustomModel:'', aiPersona:'tactical_copilot', hasBackendAiKey:false
     },
     gearOwned:[
       { id:'g1', name:'Mini PC Geekom IT13 (i7, 32GB)', cat:'Komputer', price:9900000, buyDate:'2024-03-08', lifeMo:48, resPct:0.15, photoPct:0.70, active:true },
@@ -1590,7 +1643,7 @@ function emptyState(iconName, title, desc, action='', val='', btnLabel='') {
   return `<div class="empty-state"><div class="empty-ic">${ic(iconName, 22)}</div><b>${esc(title)}</b><small>${esc(desc)}</small>${action?`<button type="button" class="btn sm" data-a="${action}" data-v="${esc(val)}">${ic('plus',14)} ${esc(btnLabel)}</button>`:''}</div>`;
 }
 let LOG_FILTER = { q:'', type:'', status:'', page:1 };
-let SUM_PERIOD = 'month', SUM_METRIC = 'income', SUM_START = localDateStr(new Date(new Date().getFullYear(), new Date().getMonth(), 1)), SUM_END = localDateStr(), SPOT_IDX = 0, AI_EXPANDED = false;
+let SUM_PERIOD = 'month', SUM_METRIC = 'income', SUM_START = localDateStr(new Date(new Date().getFullYear(), new Date().getMonth(), 1)), SUM_END = localDateStr(), SPOT_IDX = 0, AI_EXPANDED = false, AI_DRAWER_OPEN = false;
 let SCHED_VIEW = 'weekly', SCHED_DATE = localDateStr(), SCHED_FILTER = { bookings:true, tasks:true, drafts:true };
 let SELECTED_LOG_ID = null;
 let CHARTS = {};
@@ -2026,14 +2079,36 @@ function applyThemeTokens() {
   R.dataset.dense = S.cfg.dense || ''; R.dataset.tdense = S.cfg.tdense || ''; R.dataset.shadow = S.cfg.shadow || 'soft';
   R.dataset.anim = S.cfg.anim || 'on'; R.dataset.collapsed = S.cfg.collapsed || ''; R.dataset.tabstyle = S.cfg.tabStyle || 'pill';
   R.style.setProperty('--fz', (S.cfg.fz || 15) + 'px'); R.style.setProperty('--rad', (S.cfg.rad || '20') + 'px');
-  if (S.cfg.acc) {
-    R.style.setProperty('--pr', S.cfg.acc);
-    const bright = ['#C4FF4D','#F2C382','#f59e0b','#B48BF1'].includes(S.cfg.acc.toUpperCase()) || ['#c4ff4d','#f2c382','#f59e0b'].includes(S.cfg.acc.toLowerCase());
-    R.style.setProperty('--on', bright ? '#1A1A1A' : '#ffffff');
-  } else { R.style.removeProperty('--pr'); R.style.removeProperty('--on'); }
-  const mb = MOODBOARDS.find(x => x.id === S.cfg.moodboard);
-  if (mb && mb.bg && R.dataset.theme === 'dark') { R.style.setProperty('--bg', mb.bg); R.style.setProperty('--pn', mb.pn); R.style.setProperty('--p2', mb.p2); }
-  else { R.style.removeProperty('--bg'); R.style.removeProperty('--pn'); R.style.removeProperty('--p2'); }
+  const accHex = (S.cfg.acc || '#7C3AED').trim();
+  const hx = accHex.replace('#', '');
+  const rC = parseInt(hx.length === 3 ? hx[0]+hx[0] : hx.slice(0,2), 16) || 124;
+  const gC = parseInt(hx.length === 3 ? hx[1]+hx[1] : hx.slice(2,4), 16) || 58;
+  const bC = parseInt(hx.length === 3 ? hx[2]+hx[2] : hx.slice(4,6), 16) || 237;
+  const yiq = (rC * 299 + gC * 587 + bC * 114) / 1000;
+  const fgHex = yiq >= 150 ? '#0F172A' : '#FFFFFF';
+  const safeLightText = yiq >= 145 ? `rgb(${Math.round(rC*0.52)},${Math.round(gC*0.52)},${Math.round(bC*0.52)})` : accHex;
+  R.style.setProperty('--pr', accHex);
+  R.style.setProperty('--on', fgHex);
+  R.style.setProperty('--accent-fg', fgHex);
+  R.style.setProperty('--accent-text-safe', R.dataset.theme === 'light' ? safeLightText : accHex);
+  const rawMb = findMoodboard(S.cfg.moodboard);
+  const effectiveMb = R.dataset.theme === 'light'
+    ? (rawMb.theme === 'light' ? rawMb : findMoodboard('nordic-alabaster'))
+    : (rawMb.theme === 'dark' ? rawMb : findMoodboard(S.cfg.lastDarkMoodboard || 'studio-default'));
+  R.dataset.themePreset = effectiveMb.id;
+  R.style.setProperty('--bg', effectiveMb.bg);
+  R.style.setProperty('--pn', effectiveMb.pn);
+  R.style.setProperty('--p2', effectiveMb.p2);
+  R.style.setProperty('--ln', effectiveMb.ln);
+  R.style.setProperty('--tx', effectiveMb.tx);
+  R.style.setProperty('--mu', effectiveMb.mu);
+  R.style.setProperty('--bg-app', effectiveMb.bg);
+  R.style.setProperty('--bg-surface', effectiveMb.pn);
+  R.style.setProperty('--bg-elevated', effectiveMb.p2);
+  R.style.setProperty('--border-subtle', effectiveMb.ln);
+  R.style.setProperty('--text-primary', effectiveMb.tx);
+  R.style.setProperty('--text-secondary', effectiveMb.mu);
+  R.style.setProperty('--accent-primary', accHex);
 }
 
 function applyTabBranding() {
@@ -2102,6 +2177,17 @@ function switchThemeSmooth(nextTheme) {
     void R.offsetWidth;
   }
   S.theme = nextTheme;
+  if (nextTheme === 'light') {
+    const curMb = findMoodboard(S.cfg.moodboard);
+    if (curMb.theme === 'dark') S.cfg.lastDarkMoodboard = curMb.id;
+    const al = findMoodboard('nordic-alabaster');
+    S.cfg.moodboard = al.id;
+    S.cfg.acc = al.acc;
+  } else if (nextTheme === 'dark') {
+    const dk = findMoodboard(S.cfg.lastDarkMoodboard || 'studio-default');
+    S.cfg.moodboard = dk.id;
+    S.cfg.acc = dk.acc;
+  }
   save('theme_update');
   applyThemeTokens();
   applyTabBranding();
@@ -3898,81 +3984,194 @@ function answerSmartAssistant(qText) {
   ], 'fallback');
 }
 
+function getActiveAiModel() {
+  return (S.cfg.geminiModel === 'custom' ? (S.cfg.geminiCustomModel || 'gemini-3-flash') : (S.cfg.geminiModel || 'gemini-3-flash')).trim();
+}
+
+function buildAiLiveContext() {
+  if (isClient()) {
+    const sopSummary = (ACTIVE_CLIENT_ID ? S.bookings.filter(b => String(b.client||'').toLowerCase().includes(ACTIVE_CLIENT_ID.toLowerCase()) || String(b.title||'').toLowerCase().includes(ACTIVE_CLIENT_ID.toLowerCase())) : S.bookings.slice(0,2)).map(b => { const st = computeSopState(b); return `${b.title}: ${st.badgeText}${st.s.label_antrean?' ('+st.s.label_antrean+')':''}, Kuota=${st.minQ}-${st.totalMaxQ}`; }).join(' | ');
+    return `Studio=${S.vendor.name}, Paket=[${S.katalogLayanan.filter(k=>k.showPublic!==false).map(k=>k.name+':'+k.publicPrice).join('; ')}], Status_SOP=[${sopSummary}]`;
+  }
+  const now = new Date(), mJobs = (S.jobs||[]).filter(j => !j.isDeleted && new Date(j.ts).getMonth()===now.getMonth() && new Date(j.ts).getFullYear()===now.getFullYear());
+  const revMo = mJobs.reduce((a,b)=>a+(+b.income||0), 0), netMo = mJobs.reduce((a,b)=>a+(+b.net||0), 0);
+  const targetLeft = Math.max(0, (S.cfg.umk||2818585) - netMo);
+  const unpaid = (S.jobs||[]).filter(j => !j.isDeleted && j.status==='Draft');
+  const openTasks = (S.tasks||[]).filter(t => !t.done);
+  const m = getSetupMetrics();
+  return [
+    `Studio=${S.vendor.name}`,
+    `Bahasa=${(S.lang||'id').toUpperCase()}`,
+    `BulanIni: Job=${mJobs.length}, Omzet=${rp(revMo)}, LabaBersih=${rp(netMo)}, TargetHidup=${rp(S.cfg.umk||2818585)}, SisaTarget=${rp(targetLeft)}`,
+    `OverheadPerJam=${rp(m.overheadJam)}, TarifLayakJam=${rp(m.tarifJam)}`,
+    `Katalog=[${(S.katalogLayanan||[]).map(k=>`${k.name}:${rp(k.publicPrice)}`).join('; ')}]`,
+    `Alat=[${(S.gearOwned||[]).filter(g=>g.active).map(g=>g.name).join(', ')}]`,
+    `InvoiceDraftBelumLunas=${unpaid.length} (${rp(unpaid.reduce((a,b)=>a+(+b.income||0),0))})`,
+    `BookingAktif=${(S.bookings||[]).filter(b=>b.status!=='Batal').length}, TugasTerbuka=${openTasks.length}`
+  ].join(' | ');
+}
+
+function answerAssistantRichLocal(qText) {
+  const q = String(qText || '').toLowerCase(), isEn = S.lang === 'en';
+  const now = new Date(), mJobs = (S.jobs||[]).filter(j => !j.isDeleted && new Date(j.ts).getMonth()===now.getMonth() && new Date(j.ts).getFullYear()===now.getFullYear());
+  const netMo = mJobs.reduce((a,b)=>a+(+b.net||0), 0), target = S.cfg.umk || 2818585, left = Math.max(0, target - netMo);
+  const avgNet = mJobs.length ? netMo / mJobs.length : ((S.katalogLayanan[0]?.publicPrice || 650000) * 0.65);
+  const needJobs = left > 0 ? Math.ceil(left / Math.max(150000, avgNet)) : 0;
+
+  if (q.includes('target') || q.includes('profit') || q.includes('laba')) {
+    return isEn
+      ? `This month's net profit is **${rp(netMo)}** across ${mJobs.length} job(s) against your ${rp(target)} living target.
+• Remaining target: **${rp(left)}**
+• Estimated jobs needed: **${needJobs} job(s)** at ~${rp(avgNet)} net/job.`
+      : `Laba bersih bulan ini sudah terkumpul **${rp(netMo)}** dari ${mJobs.length} job (target hidup: ${rp(target)}).
+• Sisa kekurangan target: **${rp(left)}**
+• Estimasi butuh **${needJobs} job lagi** dengan rata-rata laba bersih ${rp(avgNet)}/job.`;
+  }
+  if (q.includes('tagihan') || q.includes('jadwal') || q.includes('invoice') || q.includes('radar')) {
+    const drafts = (S.jobs||[]).filter(j => !j.isDeleted && j.status==='Draft');
+    const upBk = (S.bookings||[]).filter(b => b.status!=='Batal' && b.date >= localDateStr()).slice(0,4);
+    const openT = (S.tasks||[]).filter(t => !t.done).length;
+    return isEn
+      ? `**Schedule & Billing Radar:**
+• Unpaid Draft jobs: **${drafts.length}** (${rp(drafts.reduce((a,b)=>a+(+b.income||0),0))})
+• Upcoming bookings: ${upBk.map(b=>`${b.date} ${b.title}`).join(', ') || 'None'}
+• Open tasks: **${openT}**`
+      : `**Radar Tagihan & Jadwal Minggu Ini:**
+• Job Draft / Belum Lunas: **${drafts.length} job** senilai **${rp(drafts.reduce((a,b)=>a+(+b.income||0),0))}**
+• Jadwal terdekat: ${upBk.map(b=>`${b.date} (${b.title})`).join(', ') || 'Kosong'}
+• Tugas aktif menunggu: **${openT} tugas**`;
+  }
+  if (q.includes('promo') || q.includes('sepi') || q.includes('bundling')) {
+    const topPkg = S.katalogLayanan[0] || { name:'Lamaran', publicPrice:650000 };
+    const bundle = Math.round(topPkg.publicPrice * 0.9);
+    return `**Ide Promo Bulan Sepi (${S.vendor.name}):**
+• Buat paket *Weekday Flash Slot* untuk **${topPkg.name}** di harga **${rp(bundle)}** (diskon 10% khusus Senin–Kamis, tetap aman di atas modal overhead).
+• Tambahkan bonus *15 foto edit cepat 48 jam* daripada memotong harga terlalu dalam.`;
+  }
+  if (q.includes('waktu') || q.includes('biaya') || q.includes('audit') || q.includes('jam')) {
+    const totH = (S.jobs||[]).reduce((a,b)=>a+(+b.hours||0),0), totN = (S.jobs||[]).reduce((a,b)=>a+(+b.net||0),0);
+    const avgHr = totH > 0 ? totN / totH : 0, m = getSetupMetrics();
+    return `**Audit Waktu & Biaya:**
+• Rata-rata bayaran bersih aktual: **${rp(avgHr)}/jam** (patokan layak minimal: **${rp(m.tarifJam)}/jam**).
+• ${avgHr < m.tarifJam ? 'Saran: perketat batas jam lapangan atau naikkan estimasi durasi edit pada paket paling padat.' : 'Rasio jam kerja kamu sudah sehat di atas tarif layak!'}`;
+  }
+  return answerSmartAssistant(qText);
+}
+
 async function sendAiQuery(qText) {
   AI_MSGS.push({ role:'usr', text:qText });
   const gasUrl = Validate.url(S.cfg.gasUrl);
   const key = (S.cfg.geminiKey || '').trim();
+  const mdl = getActiveAiModel();
+  const persona = S.cfg.aiPersona || 'tactical_copilot';
+
   if (!AI_FALLBACK_MODE && gasUrl && navigator.onLine) {
     AI_MSGS.push({ role:'bot', typing:true, text:L('Mengetik...','Typing...') });
     render();
     try {
-      const sopSummary = isClient()
-        ? (ACTIVE_CLIENT_ID ? S.bookings.filter(b => String(b.client||'').toLowerCase().includes(ACTIVE_CLIENT_ID.toLowerCase()) || String(b.title||'').toLowerCase().includes(ACTIVE_CLIENT_ID.toLowerCase())) : S.bookings.slice(0,2)).map(b => { const st = computeSopState(b); return `${b.title}: ${st.badgeText}${st.s.label_antrean?' ('+st.s.label_antrean+')':''}, Kuota=${st.minQ}-${st.totalMaxQ}${st.s.rincian_cetak_addon?', Cetak='+st.s.rincian_cetak_addon:''}`; }).join(' | ')
-        : `SOP_Proyek=${S.bookings.length}, Overdue30j=${S.bookings.filter(b=>computeSopState(b).overdue30h).length}, SiapHapusDrive=${S.bookings.filter(b=>computeSopState(b).isArchived).length}`;
-      const ctx = isClient()
-        ? `Studio=${S.vendor.name}, Paket=[${S.katalogLayanan.filter(k=>k.showPublic!==false).map(k=>k.name+':'+k.publicPrice).join('; ')}], Status_SOP=[${sopSummary}]`
-        : `Studio=${S.vendor.name}, Jobs=${S.jobs.length}, Omzet=${rp(S.jobs.reduce((a,b)=>a+b.income,0))}, Laba=${rp(S.jobs.reduce((a,b)=>a+b.net,0))}, Paket=[${S.katalogLayanan.map(k=>k.name+':'+k.publicPrice).join('; ')}], Freelance=[${S.katalogFreelance.map(f=>f.name).join(', ')}], ${sopSummary}`;
-      const res = await fetch(gasUrl, { method:'POST', body:JSON.stringify({ action:'ai_chat', context:ctx, question:qText }) });
+      const ctx = buildAiLiveContext();
+      const res = await fetch(gasUrl, {
+        method:'POST',
+        headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify({
+          action:'ASK_ASSISTANT',
+          role:S.roleMode,
+          ownerPin:S.ownerPin,
+          appToken:S.cfg.appToken||'',
+          apiKey:key,
+          model:mdl,
+          persona,
+          context:ctx,
+          question:qText
+        })
+      });
       const data = await res.json();
-      if (data && data.ok && data.reply) { AI_MSGS[AI_MSGS.length-1].typing = false; AI_MSGS[AI_MSGS.length-1].text = data.reply; render(); const box=$('.ai-box'); if(box)box.scrollTop=box.scrollHeight; return; }
+      if (data && data.ok && data.reply) {
+        AI_MSGS[AI_MSGS.length-1] = { role:'bot', text:data.reply, modelUsed:data.modelUsed || mdl };
+        render(); const box=$('.ai-box'); if(box)box.scrollTop=box.scrollHeight; return;
+      }
     } catch (e) { logDiag('warn','GAS_AI',e.message); }
     AI_MSGS.pop();
   }
+
   if (!AI_FALLBACK_MODE && key && navigator.onLine) {
     AI_MSGS.push({ role:'bot', typing:true, text:L('Mengetik...','Typing...') });
     render();
-    const ctx = `Kamu adalah asisten bisnis studio fotografi yang ramah & ringkas. Data user: Studio=${S.vendor.name}, Jobs=${S.jobs.length}, Omzet=${rp(S.jobs.reduce((a,b)=>a+b.income,0))}, Laba=${rp(S.jobs.reduce((a,b)=>a+b.net,0))}, Paket Reguler=[${S.katalogLayanan.map(k=>k.name+':'+k.publicPrice).join('; ')}], Role Freelance=[${S.katalogFreelance.map(f=>f.name+'(est:'+f.usual+')').join('; ')}]. Jawab pertanyaan user secara natural, spesifik, dan akurat.`;
-    let reply = null, errNote = '';
-    for (const mdl of ['gemini-2.5-flash', 'gemini-2.0-flash']) {
+    const ctx = buildAiLiveContext();
+    let reply = null;
+    for (const tryMdl of [mdl, 'gemini-2.5-flash', 'gemini-2.0-flash'].filter((v,i,a)=>v&&a.indexOf(v)===i)) {
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${encodeURIComponent(key)}`, {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(tryMdl)}:generateContent?key=${encodeURIComponent(key)}`, {
           method:'POST', headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({ contents:[{ parts:[{ text: ctx + '\n\nPertanyaan User: ' + qText }] }] })
+          body:JSON.stringify({ contents:[{ parts:[{ text: `Persona: ${persona}. Bahasa: ${S.lang==='en'?'English':'Indonesian'}. Konteks: ${ctx}
+
+Pertanyaan: ${qText}` }] }] })
         });
         const data = await res.json();
         if (data?.candidates?.[0]?.content?.parts?.[0]?.text) { reply = data.candidates[0].content.parts[0].text; break; }
-        if (data?.error?.message) errNote = data.error.message;
-      } catch (e) {
-        errNote = e?.message || 'Network/Sandbox blocked';
-      }
+      } catch (_) {}
     }
     if (reply) {
-      AI_MSGS[AI_MSGS.length - 1].text = reply;
-    } else {
-      logDiag('warn', 'GeminiAPI', errNote || 'Fallback to Local Engine');
-      AI_MSGS[AI_MSGS.length - 1].text = `⚠️ Gemini API (${errNote || 'diblokir sandbox preview / key tidak valid'}) — dialihkan ke Local Engine:
-
-` + answerSmartAssistant(qText);
+      AI_MSGS[AI_MSGS.length - 1] = { role:'bot', text:reply, modelUsed:mdl };
+      render(); const box=$('.ai-box'); if(box)box.scrollTop=box.scrollHeight; return;
     }
-    render();
-  } else {
-    AI_MSGS.push({ role:'bot', text:answerSmartAssistant(qText) });
-    render();
+    AI_MSGS.pop();
   }
+
+  AI_MSGS.push({ role:'bot', text:answerAssistantRichLocal(qText), modelUsed:'Local Smart Engine' });
+  render();
   const box = $('.ai-box'); if (box) box.scrollTop = box.scrollHeight;
 }
 
 function renderAssistant() {
   if (isGuest()) return `<div class="card"><div class="pv wn">${t('maskedNotice')}</div></div>`;
-  return `<div class="guide-box">${L('<b>Smart Assistant Workspace:</b> Ruang chat fleksibel (klik "Perluas Chat" untuk layar penuh). Mendukung analisa data studio offline maupun koneksi opsional Gemini API gratis untuk pertanyaan bebas tak terbatas.','<b>Smart Assistant Workspace:</b> Flexible chat space (click "Expand Chat" for full width). Supports offline studio analytics plus optional free Gemini API for unlimited open-ended Q&A.')}</div>
+  const activeJobs = (S.jobs||[]).filter(j => !j.isDeleted);
+  const now = new Date(), revMo = activeJobs.filter(j => new Date(j.ts).getMonth()===now.getMonth() && new Date(j.ts).getFullYear()===now.getFullYear()).reduce((a,b)=>a+(+b.income||0),0);
+  const unpaidCnt = activeJobs.filter(j => j.status==='Draft').length;
+  const aiOnline = !AI_FALLBACK_MODE && navigator.onLine && (!!(S.cfg.geminiKey||'').trim() || !!S.cfg.hasBackendAiKey || !!Validate.url(S.cfg.gasUrl));
+  const mdlName = getActiveAiModel();
+  const shortcuts = [
+    [L('Cek Target & Profit','Target & Profit'), L('Sisa target & butuh berapa job','Remaining target & jobs needed'), L('Cek target dan laba bersih bulan ini, sisa target hidup, serta butuh berapa job lagi','Check this month net profit, remaining living target, and estimated jobs needed')],
+    [L('Simulasi Harga & Diskon','Price & Discount'), L('Uji batas aman diskon modal','Test safe discount margin'), L('Simulasi harga dan batas aman diskon 15% berdasarkan direct cost dan gear overhead','Simulate pricing and 15% discount safety based on direct cost and gear overhead')],
+    [L('Draf WA & Negosiasi','WA Draft & Nego'), L('Pricelist, DP & penagihan','Pricelist, deposit & billing'), L('Buatkan draf pesan WhatsApp untuk kirim pricelist, negosiasi DP, dan penagihan pelunasan sopan','Draft WhatsApp messages for pricelist, deposit negotiation, and polite final billing')],
+    [L('Radar Tagihan & Jadwal','Billing & Schedule'), L('Invoice belum lunas & jadwal','Unpaid invoices & busy week'), L('Jalankan radar tagihan invoice belum lunas dan kepadatan jadwal serta task minggu ini','Check unpaid invoices, schedule density, and open tasks this week')],
+    [L('Ide Promo Bulan Sepi','Low-Season Promo'), L('Paket bundling & promo cepat','Quick bundling & promo ideas'), L('Berikan ide promo bundling bulan sepi berdasarkan katalog layanan dan alat yang tersedia','Suggest low-season bundling promo ideas from my service catalog and gear')],
+    [L('Audit Waktu & Biaya','Time & Cost Audit'), L('Evaluasi rasio bayaran/jam','Evaluate net rate per hour'), L('Audit waktu dan biaya dari riwayat Activity Log agar bayaran per jam tetap sehat','Audit time and cost from Activity Log to keep hourly net rate healthy')]
+  ];
+  return `<div class="ai-workspace">
     <div class="ai-shell ${AI_EXPANDED?'expanded':''}">
-      <div class="card" style="margin:0">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
-          <h3 style="margin:0">${ic('bot',18)} Smart Assistant <span class="bdg ${S.cfg.geminiKey?'s-ok':'s-mu'}">${S.cfg.geminiKey?'Gemini Live':'Local Engine'}</span></h3>
-          <button type="button" class="btn sm ghost" data-a="toggleAiExpand">${AI_EXPANDED?L('Tampilkan Panel Kanan','Show Side Panel'):L('⤢ Perluas Chat','⤢ Expand Chat')}</button>
+      <div class="card ai-chat-card" style="margin:0">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <h3 style="margin:0;display:flex;align-items:center;gap:6px">${ic('bot',18)} Smart Assistant</h3>
+            <span class="bdg ${aiOnline?'s-ok':'s-mu'}">${aiOnline ? `Gemini AI Connected (${esc(mdlName)})` : 'Offline / Local Engine'}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <button type="button" class="btn sm ghost ai-drawer-btn" data-a="toggleAiDrawer">${ic('list',14)} ${L('Context & Shortcuts','Context & Shortcuts')}</button>
+            <button type="button" class="btn sm ghost" data-a="clearAiChat">${ic('trash',14)} ${L('Clear Chat','Clear Chat')}</button>
+            <button type="button" class="btn sm ghost ai-expand-btn" data-a="toggleAiExpand">${AI_EXPANDED?L('Panel Kanan','Side Panel'):L('⤢ Expand Chat','⤢ Expand Chat')}</button>
+          </div>
         </div>
-        <div class="ai-box">${AI_MSGS.map((m,i)=>`<div class="ai-msg ${m.role}">${m.typing?`<div class="ai-typing"><span></span><span></span><span></span></div>`:`<div>${esc(m.text)}</div>`}${m.role==='bot'?`<div style="margin-top:6px;display:flex;justify-content:flex-end"><button type="button" class="btn sm ghost" style="min-height:26px;padding:0 8px;font-size:11px" data-a="copyAiIdx" data-v="${i}">${ic('copy',12)} ${L('Salin','Copy')}</button></div>`:''}</div>`).join('')}</div>
+        <div class="ai-live-strip">
+          <span><b>${activeJobs.length}</b> Jobs</span><span>·</span>
+          <span>Omzet Bln: <b>${rp(revMo)}</b></span><span>·</span>
+          <span>Draft: <b>${unpaidCnt}</b></span><span>·</span>
+          <span>Paket: <b>${S.katalogLayanan.length}</b></span>
+        </div>
+        <div class="ai-box">${AI_MSGS.map((m,i)=>`<div class="ai-msg ${m.role}">${m.typing?`<div class="ai-typing"><span></span><span></span><span></span></div>`:`<div>${esc(m.text)}</div>`}${m.role==='bot' && !m.typing?`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn sm ghost" style="min-height:30px;padding:0 9px;font-size:11px" data-a="copyAiIdx" data-v="${i}">${ic('copy',12)} ${L('Salin Teks WA','Copy WA Text')}</button><button type="button" class="btn sm ghost" style="min-height:30px;padding:0 9px;font-size:11px" data-a="aiToInv" data-v="${i}">${ic('file',12)} ${L('Terapkan ke Invoice','Apply to Invoice')}</button><button type="button" class="btn sm ghost" style="min-height:30px;padding:0 9px;font-size:11px" data-a="aiToNote" data-v="${i}">${ic('plus',12)} ${L('Simpan ke Catatan','Save to Notes')}</button></div>`:''}</div>`).join('')}</div>
+        <div class="ai-quick-chips">${shortcuts.map(sc=>`<button type="button" class="ai-chip" data-a="askAi" data-v="${esc(sc[2])}">${esc(sc[0])}</button>`).join('')}</div>
         <form id="aiForm" style="display:flex;gap:8px;margin-top:8px">
-          <input id="aiInp" placeholder="${L('Tanya apa saja: analisa laporan, simulasi harga 2jt, tips klien nawar, atau draf WA...','Ask anything: analyze report, simulate price, negotiation tips, or WA draft...')}" style="margin:0;flex:1">
-          <button type="submit" class="btn sm">${L('Kirim','Send')}</button><button type="button" class="btn sm ghost" data-a="copyAiLast" title="${L('Salin','Copy')}">${ic('copy',15)}</button>
+          <input id="aiInp" placeholder="${L('Tanya analisa target, simulasi diskon, draf WA, atau jadwal...','Ask about targets, discount simulation, WA drafts, or schedule...')}" style="margin:0;flex:1">
+          <button type="submit" class="btn sm">${L('Kirim','Send')}</button>
         </form>
       </div>
-      <div class="ai-rail">
-        <div class="card" style="margin:0"><h3 style="font-size:14px">${L('Sumber Pengetahuan','Live Knowledge')}</h3><div class="mini-3" style="margin-top:6px"><div class="mini-box"><small>Jobs</small><b>${S.jobs.length}</b></div><div class="mini-box"><small>${L('Paket','Pkg')}</small><b>${S.katalogLayanan.length}</b></div><div class="mini-box"><small>${L('Alat','Gear')}</small><b>${S.gearOwned.length}</b></div></div></div>
-        <div class="card" style="margin:0"><h3 style="font-size:14px">${L('Pintasan Analisa','Analysis Shortcuts')}</h3><div style="display:flex;flex-direction:column;gap:8px"><button type="button" class="ai-sc" data-a="askAi" data-v="${L('Bantu aku analisa laporan dan analitik lengkap','Analyze my full report')}"><div><b>${L('Analisa Laporan','Full Report')}</b><small class="mu">${L('Omzet, margin & top','Revenue & margin')}</small></div><span>&rsaquo;</span></button><button type="button" class="ai-sc" data-a="askAi" data-v="${L('Apakah paket Lamaran aman jika didiskon 15%?','Check 15% discount safety')}"><div><b>${L('Cek Diskon 15%','15% Discount Check')}</b><small class="mu">${L('Uji batas aman HPP','Test break-even')}</small></div><span>&rsaquo;</span></button><button type="button" class="ai-sc" data-a="askAi" data-v="${L('Bagaimana cara hadapi klien yang nawar harga dan aturan DP?','How to handle client negotiation and deposits?')}"><div><b>${L('Strategi Nego & DP','Nego & Deposit Tips')}</b><small class="mu">${L('Panduan bisnis studio','Studio business guide')}</small></div><span>&rsaquo;</span></button><button type="button" class="ai-sc" data-a="askAi" data-v="${L('Buatkan pesan follow-up WhatsApp klien','Draft WhatsApp follow-up')}"><div><b>${L('Draf Follow-up WA','WA Follow-up')}</b><small class="mu">${L('Kirim ke klien draft','For draft clients')}</small></div><span>&rsaquo;</span></button></div></div>
-        <div class="card" style="margin:0"><h3 style="font-size:14px">${L('Mode AI Bebas (Opsional)','Open AI Mode (Optional)')}</h3><label style="margin:0"><small class="mu">${L('Tempel Gemini API Key gratis agar bisa menjawab pertanyaan bebas di luar database:','Paste a free Gemini API Key for unlimited general-world Q&A:')}</small><input type="password" data-cfg="geminiKey" value="${esc(S.cfg.geminiKey||'')}" placeholder="AIzaSy..."></label></div>
+      <div class="ai-rail ${AI_DRAWER_OPEN?'open':''}">
+        ${AI_DRAWER_OPEN?`<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button type="button" class="btn sm ghost" data-a="toggleAiDrawer">✕ ${L('Tutup','Close')}</button></div>`:''}
+        <div class="card" style="margin:0"><h3 style="font-size:14px">${L('Sumber Pengetahuan Langsung','Live Knowledge Context')}</h3><div class="mini-3" style="margin-top:6px"><div class="mini-box"><small>Jobs</small><b>${activeJobs.length}</b></div><div class="mini-box"><small>${L('Paket','Pkg')}</small><b>${S.katalogLayanan.length}</b></div><div class="mini-box"><small>${L('Alat','Gear')}</small><b>${S.gearOwned.length}</b></div></div><div class="mini-3" style="margin-top:6px"><div class="mini-box"><small>Draft</small><b>${unpaidCnt}</b></div><div class="mini-box"><small>Booking</small><b>${S.bookings.length}</b></div><div class="mini-box"><small>Tasks</small><b>${S.tasks.filter(t=>!t.done).length}</b></div></div></div>
+        <div class="card" style="margin:0"><h3 style="font-size:14px">${L('6 Pintasan Analisa Studio','6 Analysis Shortcuts')}</h3><div style="display:flex;flex-direction:column;gap:8px">${shortcuts.map(sc=>`<button type="button" class="ai-sc" data-a="askAi" data-v="${esc(sc[2])}"><div><b>${esc(sc[0])}</b><small class="mu">${esc(sc[1])}</small></div><span>&rsaquo;</span></button>`).join('')}</div></div>
       </div>
-    </div>`;
+    </div>
+  </div>`;
 }
 
 function getPeriodJobs() {
@@ -4413,12 +4612,12 @@ function renderSettings() {
     panel = `<div class="guide-box"><b>${L('Tampilan, Tema & Visibilitas Menu:','Appearance, Theme & Menu Visibility:')}</b> ${L('Sesuaikan moodboard, warna aksen, latar kartu dashboard, tata letak, dan menu aktif sesuai kebutuhan studio Anda.','Customize moodboard, accent colors, dashboard hero background, layout density, and active menus for your studio.')}</div>
       <div class="card">
         <h3>1. ${L('Tema, Moodboard & Warna Aksen','Theme, Moodboard & Accent Color')}</h3>
-        <div class="pills" style="margin:0 0 12px">${MOODBOARDS.map(mb=>`<button type="button" class="pill ${c.moodboard===mb.id?'on':''}" data-a="setMood" data-v="${mb.id}"><span style="width:10px;height:10px;border-radius:50%;background:${mb.swatch};display:inline-block;flex:none;border:1px solid rgba(255,255,255,.35)"></span>${esc(mb.name)}</button>`).join('')}</div>
+        <div class="theme-pills">${MOODBOARDS.map(mb=>{const active=(MOOD_ALIASES[c.moodboard]||c.moodboard||'studio-default')===mb.id;return `<button type="button" class="theme-pill ${active?'on':''}" data-a="setMood" data-v="${mb.id}"><span class="theme-dot" style="background:${mb.swatch}"></span><span>${esc(mb.name)}</span></button>`;}).join('')}</div>
         <div class="g2"><label>${L('Mode Tema','Theme Mode')}<select id="setThemeSel"><option value="dark" ${S.theme==='dark'?'selected':''}>${L('Gelap','Dark')}</option><option value="light" ${S.theme==='light'?'selected':''}>${L('Terang','Light')}</option><option value="system" ${S.theme==='system'?'selected':''}>${L('Sistem','System')}</option></select></label><label>${L('Tab Bar HP','Mobile Tab')}<select data-cfg="tabStyle"><option value="classic" ${(c.tabStyle||'classic')==='classic'?'selected':''}>Classic</option><option value="pill" ${c.tabStyle==='pill'?'selected':''}>Active Pill</option><option value="floating" ${c.tabStyle==='floating'?'selected':''}>Floating</option><option value="fab" ${c.tabStyle==='fab'?'selected':''}>Center FAB</option></select></label></div>
-        <label style="margin-top:8px">${L('10 Warna Aksen Utama','10 Primary Accent Colors')}</label><div class="sw4">${ACCENT_PALETTE.map(p=>`<button type="button" class="swa ${c.acc===p.hex?'on':''}" style="background:${p.hex}" title="${p.name}" data-a="setAcc" data-v="${p.hex}"></button>`).join('')}</div>
+        <label style="margin-top:8px">${L('10 Warna Aksen Utama','10 Primary Accent Colors')} <span class="bdg s-mu" style="margin-left:6px;font-weight:600">${esc((ACCENT_PALETTE.find(x=>x.hex.toLowerCase()===(c.acc||'').toLowerCase())||{name:c.acc||'#7C3AED'}).name)}</span></label><div class="sw4">${ACCENT_PALETTE.map(p=>`<button type="button" class="swa ${(c.acc||'').toLowerCase()===p.hex.toLowerCase()?'on':''}" style="background:${p.hex}" title="${p.name}" aria-label="${p.name}" data-a="setAcc" data-v="${p.hex}"></button>`).join('')}</div>
       </div>
       <div class="card">
-        <h3>2. ${L('Latar Kartu Dashboard','Dashboard Hero Background')}</h3>
+        <h3>2. ${L('Latar Kartu Dashboard','Dashboard Hero Background')} <span class="bdg s-mu" style="margin-left:6px;font-weight:600">${esc((HERO_GRADS[c.heroIdx||0]&&!c.heroImg&&!c.heroColor)?HERO_GRADS[c.heroIdx||0].name:L('Kustom','Custom'))}</span></h3>
         <div class="hero-prev" style="${hPrevStyle}"><div><b style="font-size:14px">${esc(v.name||'Studio')}</b><div style="font-size:11.5px;opacity:.85">${L('Pratinjau Latar Kartu Ringkasan Utama','Dashboard Hero Card Preview')}</div></div><span class="bdg" style="background:rgba(0,0,0,.42);color:#fff;border:1px solid rgba(255,255,255,.28);white-space:nowrap;flex-shrink:0">Overlay ${ovPct}%</span></div>
         <div class="sw4">${HERO_GRADS.map((g,i)=>`<button type="button" class="swa ${c.heroIdx===i&&!c.heroImg&&!c.heroColor?'on':''}" style="background:${g.css}" title="${g.name}" data-a="setHero" data-v="${i}"></button>`).join('')}</div>
         <div class="g2" style="margin-top:8px">
@@ -4464,7 +4663,7 @@ function renderSettings() {
           <button type="button" class="btn sm ghost" data-a="showAllMenus">${L('Tampilkan Semua','Show All')}</button>
         </div>
         <p class="mu" style="font-size:12.5px;margin:2px 0 8px">${L('Sembunyikan fitur yang belum diperlukan tanpa menghapus data. Mode Kru/Klien otomatis mengunci data modal & profit.','Hide unneeded features safely without deleting data. Crew/Client mode auto-locks internal financials.')}</p>
-        <div class="g2">${[['showCalc',t('navCalc')],['showCatalog',t('navCatalog')],['showCatat',t('navCatat')],['showLog',t('navLog')],['showSched',t('navSched')],['showTasks',t('navTasks')],['showInv',t('navInv')],['showAi',t('navAi')+' (Beta)'],['showSum',t('navSum')],['showNotif',t('navNotif')],['showHelp',t('navHelp')]].map(([k,lbl])=>`<div class="srow" style="padding:7px 0;border-bottom:1px solid var(--ln)"><span>${lbl}</span><label class="tg"><input type="checkbox" data-cfg-chk-bool="${k}" ${c[k]!==false?'checked':''}><i></i></label></div>`).join('')}</div>
+        <div class="g2">${[['showCalc',t('navCalc')],['showCatalog',t('navCatalog')],['showCatat',t('navCatat')],['showLog',t('navLog')],['showSched',t('navSched')],['showTasks',t('navTasks')],['showInv',t('navInv')],['showAi',t('navAi')],['showSum',t('navSum')],['showNotif',t('navNotif')],['showHelp',t('navHelp')]].map(([k,lbl])=>`<div class="srow" style="padding:7px 0;border-bottom:1px solid var(--ln)"><span>${lbl}</span><label class="tg"><input type="checkbox" data-cfg-chk-bool="${k}" ${c[k]!==false?'checked':''}><i></i></label></div>`).join('')}</div>
       </div>`;
   } else {
     const usedKb = ((JSON.stringify(S).length * 2) / 1024).toFixed(1), dupCount = S.jobs.length - new Set(S.jobs.map(j=>j.title.toLowerCase()+j.eventDate)).size;
@@ -4505,6 +4704,34 @@ function renderSettings() {
             <button type="button" class="btn sm ghost" data-a="copyGasCode">${L('Salin Code.gs','Copy Code.gs')}</button>
             ${c.gasUrl ? `<button type="button" class="btn sm ghost" data-a="copyPairUrl">${L('Salin Link Pairing','Copy Pairing Link')}</button>` : ''}
           </div>
+          <hr style="border:0;border-top:1px solid var(--ln);margin:14px 0">
+          <h4 style="margin:0 0 8px;font-size:14px">${L('Konfigurasi Gemini AI (Tersinkron ke Backend)','Gemini AI Config (Synced to Backend)')}</h4>
+          <label>Gemini API Key
+            <div class="pin-wrap" style="width:100%;margin-top:4px">
+              <input id="cfgGemKeyInp" type="password" data-cfg="geminiKey" value="${esc(c.geminiKey||'')}" placeholder="AIzaSy..." style="width:100%;margin:0">
+              <button type="button" class="pin-eye" data-a="toggleGemKeyVis" aria-label="Toggle Key">👁</button>
+            </div>
+          </label>
+          <div class="g2">
+            <label>${L('Model Gemini','Gemini Model')}
+              <select data-cfg="geminiModel">
+                <option value="gemini-3-flash" ${(c.geminiModel||'gemini-3-flash')==='gemini-3-flash'?'selected':''}>gemini-3-flash</option>
+                <option value="gemini-3-pro" ${c.geminiModel==='gemini-3-pro'?'selected':''}>gemini-3-pro</option>
+                <option value="gemini-3.5-flash-lite" ${c.geminiModel==='gemini-3.5-flash-lite'?'selected':''}>gemini-3.5-flash-lite</option>
+                <option value="gemini-2.5-flash" ${c.geminiModel==='gemini-2.5-flash'?'selected':''}>gemini-2.5-flash</option>
+                <option value="custom" ${c.geminiModel==='custom'?'selected':''}>${L('Custom (Ketik Manual)','Custom (Manual)')}</option>
+              </select>
+            </label>
+            <label>${L('Gaya Respons AI (Persona)','AI Persona')}
+              <select data-cfg="aiPersona">
+                <option value="tactical_copilot" ${(c.aiPersona||'tactical_copilot')==='tactical_copilot'?'selected':''}>Tactical Co-Pilot</option>
+                <option value="strategist" ${c.aiPersona==='strategist'?'selected':''}>Sharp Business Strategist</option>
+                <option value="buddy" ${c.aiPersona==='buddy'?'selected':''}>Empathetic Studio Buddy</option>
+              </select>
+            </label>
+          </div>
+          ${c.geminiModel==='custom'?`<label>${L('Kode Model Custom','Custom Model ID')}<input data-cfg="geminiCustomModel" value="${esc(c.geminiCustomModel||'')}" placeholder="e.g. gemini-3.5-flash-lite"></label>`:''}
+          <button type="button" class="btn sm" style="margin-top:8px" data-a="saveAiConfig">${L('Simpan Konfigurasi AI ke Backend','Save AI Config to Backend')}</button>
         </div>
       </div>
       <div class="card" id="diagCard">
@@ -4519,7 +4746,7 @@ function renderSettings() {
             <button type="button" class="btn sm" data-a="runSelfCheck" ${DIAG_RUNNING?'disabled':''}>${DIAG_RUNNING?`<span class="spin-ic"></span> ${L('Menganalisa Sistem...','Analyzing System...')}`:L('Jalankan Self-Check','Run Self-Check')}</button>
           </div>
         </div>
-        ${DIAG_RUNNING ? `<div class="diag-prog-wrap"><div class="diag-prog-top"><span id="diagProgTxt">${esc(DIAG_STEP_TXT)}</span><span id="diagProgPct">${DIAG_PCT}%</span></div><div class="diag-prog-bar"><div id="diagProgFill" class="diag-prog-fill" style="width:${DIAG_PCT}%"></div></div></div><div class="diag-skel"></div><div class="diag-skel"></div><div class="diag-skel"></div>` : `
+        ${DIAG_RUNNING ? `<div class="diag-prog-wrap"><div class="diag-prog-top"><span id="diagProgTxt">${esc(DIAG_STEP_TXT)}</span><span id="diagProgPct">${DIAG_PCT}%</span></div><div class="diag-prog-bar"><div id="diagProgFill" class="diag-prog-fill" style="transform:scaleX(${(DIAG_PCT/100).toFixed(4)})"></div></div></div><div class="diag-skel"></div><div class="diag-skel"></div><div class="diag-skel"></div>` : `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
             <div class="pills" style="margin:0">
               ${[['all',L('Semua','All')],['er','Critical'],['warn','Warning'],['ok','OK']].map(([fk,fl])=>`<button type="button" class="pill ${DIAG_FILTER===fk?'on':''}" data-a="diagFilter" data-v="${fk}">${fl}</button>`).join('')}
@@ -4702,7 +4929,7 @@ document.addEventListener('click', e => {
   else if (a === 'shiftSched') { const d=new Date(SCHED_DATE+'T00:00:00'); if (v==='prevMo'||v==='nextMo') { const targetMo=d.getMonth()+(v==='nextMo'?1:-1), day=d.getDate(); d.setDate(1); d.setMonth(targetMo); const maxD=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); d.setDate(Math.min(day,maxD)); } else { d.setDate(d.getDate()+(+v)); } SCHED_DATE=localDateStr(d); render(); }
   else if (a === 'focusBookForm') { const el=$('#bf_title'); if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>el.focus(),250); } }
   else if (a === 'bumpUmk') { S.cfg.umk=Math.round(S.cfg.umk*(+v||1.065)); save('umk'); render(); pushStack(L('UMK Disesuaikan','UMK Adjusted'),rp(S.cfg.umk),'ok'); }
-  else if (a === 'setMood') { const mb=MOODBOARDS.find(x=>x.id===v); if(mb){const R=document.documentElement; if(S.cfg.anim!=='none'){clearTimeout(THEME_XFADE_TMR);R.classList.add('theme-xfade');void R.offsetWidth;THEME_XFADE_TMR=setTimeout(()=>R.classList.remove('theme-xfade'),400);} S.cfg.moodboard=mb.id;S.theme=mb.theme;S.cfg.acc=mb.acc;S.cfg.heroIdx=mb.heroIdx;S.cfg.heroImg='';S.cfg.heroColor='';save('theme_update');render();pushStack(L('Moodboard Diterapkan','Moodboard Applied'),mb.name,'ok');} }
+  else if (a === 'setMood') { const mb=findMoodboard(v); if(mb){const R=document.documentElement; if(S.cfg.anim!=='none'){clearTimeout(THEME_XFADE_TMR);R.classList.add('theme-xfade');void R.offsetWidth;THEME_XFADE_TMR=setTimeout(()=>R.classList.remove('theme-xfade'),400);} if(mb.theme==='dark') S.cfg.lastDarkMoodboard=mb.id; S.cfg.moodboard=mb.id; S.theme=mb.theme; S.cfg.acc=mb.acc; S.cfg.heroIdx=mb.heroIdx; S.cfg.heroImg=''; S.cfg.heroColor=''; save('theme_update'); render(); pushStack(L('Tema Diterapkan','Theme Applied'),mb.name,'ok');} }
   else if (a === 'resetAppearance') { S.theme='dark'; S.cfg.moodboard='default_studio'; S.cfg.acc='#6a47e0'; S.cfg.heroIdx=0; S.cfg.heroImg=''; S.cfg.heroColor=''; S.cfg.heroOverlay=0.45; S.cfg.fz='15'; S.cfg.rad='20'; S.cfg.shadow='soft'; S.cfg.anim='on'; S.cfg.dense=''; S.cfg.tdense=''; S.cfg.collapsed=''; S.cfg.tabStyle='classic'; S.cfg.defaultLanding='home'; save('theme_update'); render(); pushStack(L('Tampilan Direset','Appearance Reset'),'','ok'); }
   else if (a === 'showAllMenus') { ['showCalc','showCatalog','showCatat','showLog','showSched','showTasks','showInv','showAi','showSum','showNotif','showHelp'].forEach(k=>S.cfg[k]=true); save('theme_update'); render(); pushStack(L('Semua Menu Ditampilkan','All Menus Shown'),'','ok'); }
   else if (a === 'close404Home') { $('#pinModal').hidden=true; if(!['home','calc','catalog','catat','log','sum','sched','tasks','inv','ai','notif','help','settings'].includes(V)) V='home'; try{ if(location.search.includes('view=')||location.search.includes('v=')) history.replaceState(null,'',location.pathname); }catch(ex){} render(); }
@@ -5004,6 +5231,27 @@ document.addEventListener('click', e => {
     V='catat'; save(); render();
   }
   else if (a === 'toggleAiExpand') { AI_EXPANDED = !AI_EXPANDED; render(); }
+  else if (a === 'toggleAiDrawer') { AI_DRAWER_OPEN = !AI_DRAWER_OPEN; render(); }
+  else if (a === 'clearAiChat') { AI_MSGS = [{ role:'bot', text:L('Percakapan dibersihkan. Siap membantu analisa target, harga, draf WA, atau jadwal studio!','Chat cleared. Ready to help with targets, pricing, WA drafts, or studio schedule!') }]; render(); }
+  else if (a === 'toggleGemKeyVis') { const gi = $('#cfgGemKeyInp'); if (gi) gi.type = gi.type === 'password' ? 'text' : 'password'; }
+  else if (a === 'aiToInv') { const m = AI_MSGS[+v]; if (m) { INV.notes = m.text.slice(0, 260); V = 'inv'; render(); pushStack(L('Teks AI Diterapkan ke Catatan Invoice','Applied to Invoice Notes'),'','ok'); } }
+  else if (a === 'aiToNote') { const m = AI_MSGS[+v]; if (m) { S.tasks.unshift({ id:uid(), title:m.text.split('\n')[0].slice(0,90), due:localDateStr(), priority:'normal', done:false, createdAt:Date.now() }); save('ai_to_task'); render(); pushStack(L('Disimpan ke Daftar Tugas / Catatan','Saved to Tasks / Notes'),'','ok'); } }
+  else if (a === 'saveAiConfig') {
+    const gasUrl = Validate.url(S.cfg.gasUrl);
+    save('ai_cfg');
+    if (gasUrl && navigator.onLine) {
+      (async () => {
+        try {
+          const res = await fetch(gasUrl, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({ action:'SAVE_AI_CONFIG', role:S.roleMode, ownerPin:S.ownerPin, appToken:S.cfg.appToken||'', geminiApiKey:S.cfg.geminiKey||'', geminiModel:getActiveAiModel(), aiPersona:S.cfg.aiPersona||'tactical_copilot' }) });
+          const dj = await res.json();
+          if (dj?.ok) { S.cfg.hasBackendAiKey = !!dj.hasApiKey; save(); pushStack(L('Konfigurasi AI Tersimpan di Cloud','AI Config Saved to Cloud'), dj.model, 'ok'); return; }
+        } catch (_) {}
+        pushStack(L('Konfigurasi AI Tersimpan Lokal','AI Config Saved Locally'), getActiveAiModel(), 'ok');
+      })();
+    } else {
+      pushStack(L('Konfigurasi AI Tersimpan Lokal','AI Config Saved Locally'), getActiveAiModel(), 'ok');
+    }
+  }
   else if (a === 'askAi') { sendAiQuery(v); }
   else if (a === 'addInvItem') { INV.items.push({desc:'',qty:1,rate:0}); save('inv_edit'); render(); }
   else if (a === 'delInvItem') { INV.items.splice(+v,1); save('inv_edit'); render(); }
@@ -5480,20 +5728,58 @@ document.addEventListener('submit', e => {
   }
 });
 
-function setDiagProgress(pct, txt) {
-  DIAG_PCT = pct; DIAG_STEP_TXT = txt;
+let DIAG_TARGET_PCT = 0, DIAG_RAF_ID = 0, DIAG_CURR_FLOAT = 0;
+function setDiagProgress(pct, txt, instantReset = false) {
+  DIAG_STEP_TXT = txt;
   const fill = document.getElementById('diagProgFill'), tEl = document.getElementById('diagProgTxt'), pEl = document.getElementById('diagProgPct');
-  if (fill && tEl && pEl) {
-    tEl.textContent = txt; pEl.textContent = pct + '%';
-    requestAnimationFrame(() => { fill.style.width = pct + '%'; });
+  if (instantReset) {
+    if (DIAG_RAF_ID) { cancelAnimationFrame(DIAG_RAF_ID); DIAG_RAF_ID = 0; }
+    DIAG_PCT = 0; DIAG_TARGET_PCT = 0; DIAG_CURR_FLOAT = 0;
+    if (fill && tEl && pEl) {
+      fill.style.transition = 'none';
+      fill.style.transform = 'scaleX(0)';
+      pEl.textContent = '0%';
+      tEl.textContent = txt;
+      void fill.offsetWidth;
+      fill.style.transition = '';
+    } else if (V === 'settings' && SET_TAB === 'data') { render(); }
     return;
   }
-  if (V === 'settings' && SET_TAB === 'data') render();
+  DIAG_TARGET_PCT = Math.max(DIAG_TARGET_PCT, Math.min(100, Number(pct) || 0));
+  if (!fill || !tEl || !pEl) {
+    DIAG_PCT = Math.round(DIAG_TARGET_PCT);
+    if (V === 'settings' && SET_TAB === 'data') render();
+    return;
+  }
+  tEl.textContent = txt;
+  if (DIAG_RAF_ID) cancelAnimationFrame(DIAG_RAF_ID);
+  const startVal = DIAG_CURR_FLOAT, targetVal = DIAG_TARGET_PCT, dur = 260, t0 = performance.now();
+  const tick = (now) => {
+    const p = Math.min(1, (now - t0) / dur);
+    const eased = 1 - Math.pow(1 - p, 3);
+    DIAG_CURR_FLOAT = startVal + (targetVal - startVal) * eased;
+    DIAG_PCT = Math.round(DIAG_CURR_FLOAT);
+    pEl.textContent = DIAG_PCT + '%';
+    fill.style.transform = 'scaleX(' + (DIAG_CURR_FLOAT / 100).toFixed(4) + ')';
+    if (p < 1) { DIAG_RAF_ID = requestAnimationFrame(tick); }
+    else { DIAG_RAF_ID = 0; DIAG_CURR_FLOAT = targetVal; DIAG_PCT = Math.round(targetVal); pEl.textContent = DIAG_PCT + '%'; fill.style.transform = 'scaleX(' + (targetVal / 100).toFixed(4) + ')'; }
+  };
+  DIAG_RAF_ID = requestAnimationFrame(tick);
 }
 
 async function runDeepSelfCheckClient(silent = false) {
   if (DIAG_RUNNING) return;
-  if (!silent) { DIAG_RUNNING = true; DIAG_FILTER = 'all'; setDiagProgress(12, L('1/5 Memeriksa jaringan, browser & cache versi...','1/5 Checking network, browser & cache version...')); await new Promise(r=>setTimeout(r, 200)); }
+  const hasGasPre = !!Validate.url(S.cfg.gasUrl), hasKeyPre = !!(S.cfg.geminiKey && S.cfg.geminiKey.trim().startsWith('AIza'));
+  const totalSteps = 3 + ((hasGasPre && navigator.onLine) ? 2 : 1) + ((!hasGasPre && hasKeyPre && navigator.onLine) ? 1 : 0) + 1;
+  let stepIdx = 0;
+  const advStep = (idTxt, enTxt) => { stepIdx = Math.min(totalSteps, stepIdx + 1); const pct = Math.max(1, Math.round((stepIdx / totalSteps) * 100)); setDiagProgress(pct, `${stepIdx}/${totalSteps} ${L(idTxt, enTxt)}`); };
+  if (!silent) {
+    DIAG_RUNNING = true; DIAG_FILTER = 'all';
+    setDiagProgress(0, L('Menyiapkan pemeriksaan sistem...','Preparing system diagnostics...'), true);
+    await new Promise(r=>setTimeout(r, 30));
+    advStep('Memeriksa jaringan, browser & cache versi...','Checking network, browser & cache version...');
+    await new Promise(r=>setTimeout(r, 180));
+  }
 
   const results = [];
   const addRes = (lvl, src, msg, detail='', ms=null, layer='', fixId='') => {
@@ -5532,7 +5818,7 @@ async function runDeepSelfCheckClient(silent = false) {
   else if (!silent) addRes('ok', 'CalcEngine', L('Rumus Kalkulator V2 & skema state valid','V2 Calculator & state schema valid'), '5 tier margin & 14 sheet logic terverifikasi.', 1, 'L5 · Browser');
 
   // L3: Client Security & Exposed Key Scan
-  if (!silent) { setDiagProgress(35, L('2/5 Audit keamanan klien & kebocoran API Key...','2/5 Auditing client security & API key exposure...')); await new Promise(r=>setTimeout(r, 180)); }
+  if (!silent) { advStep('Audit keamanan klien & kebocoran API Key...','Auditing client security & API key exposure...'); await new Promise(r=>setTimeout(r, 180)); }
   const hasClientGeminiKey = !!(S.cfg.geminiKey && S.cfg.geminiKey.trim().startsWith('AIza'));
   const hasGas = !!Validate.url(S.cfg.gasUrl);
   if (hasClientGeminiKey && hasGas) {
@@ -5545,7 +5831,7 @@ async function runDeepSelfCheckClient(silent = false) {
 
   // L1 + L2 + L3 + L4: Backend Apps Script Ping & Deep Check
   if (!silent && hasGas && isOnline) {
-    setDiagProgress(55, L('3/5 Mengukur latensi & Cold Start Apps Script...','3/5 Measuring Apps Script latency & Cold Start...'));
+    advStep('Mengukur latensi & Cold Start Apps Script...','Measuring Apps Script latency & Cold Start...');
     const tPing = performance.now();
     try {
       const ctrl = new AbortController(), tmr = setTimeout(() => ctrl.abort(), 10500);
@@ -5562,7 +5848,7 @@ async function runDeepSelfCheckClient(silent = false) {
         addRes('ok', 'GAS_Latency', L(`Koneksi Apps Script cepat & CORS stabil (${latMs}ms)`, `Apps Script fast & CORS stable (${latMs}ms)`), `HTTP ${res.status} dalam ${latMs}ms.`, latMs, 'L1 · Network');
       }
 
-      setDiagProgress(78, L('4/5 Memeriksa integritas Google Sheets, RBAC & Gemini AI...','4/5 Checking Google Sheets, RBAC & Gemini AI...'));
+      advStep('Memeriksa integritas Google Sheets, RBAC & Gemini AI...','Checking Google Sheets, RBAC & Gemini AI...');
       const data = await res.json();
       if (data && Array.isArray(data.checks)) {
         data.checks.forEach(c => addRes(c.lvl, c.src, c.msg, c.detail || '', c.ms, c.layer || 'L2 · Backend', c.fixId || ''));
@@ -5576,13 +5862,13 @@ async function runDeepSelfCheckClient(silent = false) {
       addRes('er', 'GAS_Net', isTo ? L('Timeout Apps Script (> 10.000ms)','Apps Script Timeout (> 10,000ms)') : L('Gagal terhubung ke endpoint Apps Script / CORS','Failed to reach Apps Script / CORS'), String(err && err.message || err), latMs, 'L1 · Network');
     }
   } else if (!silent && !hasGas) {
-    setDiagProgress(75, L('4/5 Mode Lokal (Apps Script URL belum diisi)...','4/5 Local Mode (Apps Script URL not set)...'));
+    advStep('Mode Lokal (Apps Script URL belum diisi)...','Local Mode (Apps Script URL not set)...');
     addRes('warn', 'GAS_URL', L('URL Apps Script belum diisi (Mode Lokal Offline-First)','Apps Script URL not set (Local Mode)'), 'Isi Apps Script URL di Konektor Cloud untuk mengaktifkan audit Google Sheets & Gemini Server.', 0, 'L1 · Network');
   }
 
   // L4 client-side fallback check if no GAS
   if (!silent && !hasGas && hasClientGeminiKey && isOnline) {
-    setDiagProgress(90, L('5/5 Menguji kuota Gemini AI langsung...','5/5 Testing Gemini AI quota directly...'));
+    advStep('Menguji kuota Gemini AI langsung...','Testing Gemini AI quota directly...');
     const tAi = performance.now();
     try {
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash?key=' + encodeURIComponent(S.cfg.geminiKey.trim()));
@@ -5607,6 +5893,16 @@ async function runDeepSelfCheckClient(silent = false) {
       } catch (swe) { swDet = swe.message; }
     }
     addRes(swLvl, 'OfflineSW', swMsg, swDet, 1, 'L5 · Browser');
+    advStep('Memeriksa Viewport, Tema & Overflow UI/UX...','Checking UI/UX Viewport, Theme & Overflow...');
+    const vw = window.innerWidth, vh = window.innerHeight, ovPx = Math.max(0, document.documentElement.scrollWidth - vw);
+    let ovOffender = '';
+    if (ovPx > 2) {
+      document.querySelectorAll('body *').forEach(node => { if (!ovOffender && node.getBoundingClientRect) { const r = node.getBoundingClientRect(); if (r.right > vw + 2) ovOffender = node.tagName.toLowerCase() + (node.id ? '#' + node.id : (node.className && typeof node.className === 'string' ? '.' + node.className.split(' ')[0] : '')); } });
+    }
+    addRes(ovPx > 2 ? 'warn' : 'ok', 'UI_Viewport',
+      ovPx > 2 ? L(`Terdeteksi overflow horizontal +${ovPx}px (${vw}×${vh}px)`,`Horizontal overflow +${ovPx}px detected (${vw}×${vh}px)`) : L(`Viewport & Tema sehat (${vw}×${vh}px · 0px overflow)`,`Viewport & Theme healthy (${vw}×${vh}px · 0px overflow)`),
+      ovOffender ? `Elemen melebar: ${ovOffender} · Tema: ${document.documentElement.dataset.theme} · Bahasa: ${S.lang.toUpperCase()}` : `Tema aktif: ${document.documentElement.dataset.theme} · Bahasa: ${S.lang.toUpperCase()}`,
+      1, 'L7 · UI/UX');
     const sopStates = (S.bookings || []).map(b => computeSopState(b));
     const ov30 = sopStates.filter(x => x.overdue30h).length, arch = sopStates.filter(x => x.isArchived).length;
     addRes(ov30 ? 'warn' : 'ok', 'SOP_Health', ov30 ? L(`${ov30} proyek melewati batas 30 jam upload raw`,`${ov30} projects overdue >30h raw upload`) : L(`SOP 5 Fase sehat (${sopStates.length} proyek · ${arch} siap arsip Drive)`,`5-Phase SOP healthy (${sopStates.length} projects · ${arch} ready to archive)`), 'Gunakan Panel Antrean SOP untuk menindaklanjuti.', 1, 'L6 · Operations');
