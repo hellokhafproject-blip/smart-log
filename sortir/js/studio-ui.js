@@ -434,8 +434,9 @@ function renderVirtualGrid() {
   const totalRows = Math.ceil(items.length / cols);
   const totalHeight = totalRows * rowHeight;
 
-  const scrollTop = els.workspace.scrollTop;
-  const viewH = els.workspace.clientHeight;
+  const isPageScroll = window.innerWidth <= 768;
+  const scrollTop = isPageScroll ? Math.max(0, window.scrollY - els.vgridViewport.offsetTop) : els.workspace.scrollTop;
+  const viewH = isPageScroll ? window.innerHeight : els.workspace.clientHeight;
   const startRow = Math.max(0, Math.floor(scrollTop / rowHeight) - 2);
   const endRow = Math.min(totalRows - 1, Math.ceil((scrollTop + viewH) / rowHeight) + 2);
 
@@ -795,6 +796,9 @@ els.filterTabs.addEventListener('click', (ev) => {
 els.workspace.addEventListener('scroll', () => {
   if (state.results.length) renderVirtualGrid();
 });
+window.addEventListener('scroll', () => {
+  if (window.innerWidth <= 768 && state.results.length) renderVirtualGrid();
+}, { passive: true });
 new ResizeObserver(() => {
   if (state.results.length) renderVirtualGrid();
 }).observe(els.workspace);
