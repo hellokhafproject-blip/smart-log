@@ -289,6 +289,7 @@ function applyFilter() {
     state.selectedId = state.filtered[0]?.photoId || null;
   }
 
+  els.emptyState.classList.toggle('hidden', state.results.length > 0);
   updateCountsAndTabs();
   renderVirtualGrid();
 }
@@ -310,20 +311,40 @@ async function getThumbnailUrl(photoId) {
       const entry = state.entryMap.get(photoId);
       if (!entry) return null;
       const file = await entry.getFile();
-      const { previewBlob } = await extractPhotoPreviewAndMeta(file);
+      const extracted = await extractPhotoPreviewAndMeta(file);
+      const previewBlob = extracted.previewBlob;
+      const ori = Number(state.resultMap.get(photoId)?.orientation || extracted.orientation || 1);
+      const swap = ori >= 5 && ori <= 8;
 
-      // Downscale ringan untuk grid thumbnail jika preview cukup besar
       const bitmap = await createImageBitmap(previewBlob);
+      const srcW = swap ? bitmap.height : bitmap.width;
+      const srcH = swap ? bitmap.width : bitmap.height;
       const maxThumb = 480;
-      const scale = Math.min(1, maxThumb / Math.max(bitmap.width, bitmap.height));
-      const tw = Math.max(1, Math.round(bitmap.width * scale));
-      const th = Math.max(1, Math.round(bitmap.height * scale));
+      const scale = Math.min(1, maxThumb / Math.max(srcW, srcH));
+      const tw = Math.max(1, Math.round(srcW * scale));
+      const th = Math.max(1, Math.round(srcH * scale));
 
       let url;
-      if (typeof OffscreenCanvas !== 'undefined' && scale < 1) {
+      if (typeof OffscreenCanvas !== 'undefined' && (scale < 1 || ori > 1)) {
         const oc = new OffscreenCanvas(tw, th);
         const ctx = oc.getContext('2d');
-        ctx.drawImage(bitmap, 0, 0, tw, th);
+        ctx.save();
+        if (ori === 3) {
+          ctx.translate(tw, th);
+          ctx.rotate(Math.PI);
+          ctx.drawImage(bitmap, 0, 0, tw, th);
+        } else if (ori === 6) {
+          ctx.translate(tw, 0);
+          ctx.rotate(Math.PI / 2);
+          ctx.drawImage(bitmap, 0, 0, th, tw);
+        } else if (ori === 8) {
+          ctx.translate(0, th);
+          ctx.rotate(-Math.PI / 2);
+          ctx.drawImage(bitmap, 0, 0, th, tw);
+        } else {
+          ctx.drawImage(bitmap, 0, 0, tw, th);
+        }
+        ctx.restore();
         const thumbBlob = await oc.convertToBlob({ type: 'image/jpeg', quality: 0.82 });
         bitmap.close();
         url = URL.createObjectURL(thumbBlob);
@@ -356,19 +377,22 @@ async function getFullPreviewUrl(photoId) {
   return URL.createObjectURL(previewBlob);
 }
 
-// Virtualized Grid Layout Calculator (2 kolom nyaman di layar HP, multi-kolom di desktop)
-const CARD_META_HEIGHT = 96;
+// Virtualized Grid Layout Calculator (adaptif 4" 320px -> 4K 3840px)
+let lastMeasuredMetaH = 96;
 
 function getGridMetrics() {
-  const isMobile = els.workspace.clientWidth <= 560;
-  const pad = isMobile ? 24 : 40;
-  const gap = isMobile ? 10 : 14;
-  const minW = isMobile ? 152 : 228;
-  const width = Math.max(280, els.workspace.clientWidth - pad);
+  const vw = els.workspace.clientWidth;
+  const isTiny = vw <= 380;
+  const isMobile = vw <= 640;
+  const is4K = vw >= 2000;
+  const pad = isMobile ? 20 : (is4K ? 64 : 40);
+  const gap = isMobile ? 10 : (is4K ? 18 : 14);
+  const minW = isTiny ? 136 : (isMobile ? 156 : (is4K ? 268 : 228));
+  const width = Math.max(260, vw - pad);
   const cols = Math.max(isMobile ? 2 : 1, Math.floor((width + gap) / (minW + gap)));
   const colW = (width - gap * (cols - 1)) / cols;
   const thumbH = Math.round((colW * 2) / 3);
-  const rowHeight = thumbH + (isMobile ? 88 : CARD_META_HEIGHT) + gap;
+  const rowHeight = thumbH + lastMeasuredMetaH + gap;
   return { cols, rowHeight, gap };
 }
 
@@ -467,6 +491,10 @@ function renderVirtualGrid() {
 
   els.vgridWindow.innerHTML = htmlParts.join('');
   renderLucide(els.vgridWindow);
+  const firstMeta = els.vgridWindow.querySelector('.photo-meta');
+  if (firstMeta && firstMeta.offsetHeight > 50 && Math.abs(firstMeta.offsetHeight - lastMeasuredMetaH) > 2) {
+    lastMeasuredMetaH = firstMeta.offsetHeight;
+  }
   thumbCache.trimOutsideViewport(visibleIds);
 
   // Lazy load thumbnail yang belum masuk cache
@@ -891,10 +919,11 @@ document.addEventListener('keydown', (ev) => {
 
 
 function parseClientFilenameList(rawText) {
+  // Mendukung format chat WhatsApp: baris baru, koma, titik koma, spasi, nomor urut (1. / 2)), tanda kutip
   const tokens = String(rawText || '')
-    .split(/[\r\n,;\t]+/)
-    .map((t) => t.trim().replace(/^["']|["']$/g, ''))
-    .filter(Boolean);
+    .split(/[\r\n,;\t\s]+/)
+    .map((t) => t.trim().replace(/^[("'*\-]+|[)"'.,:;]+$/g, ''))
+    .filter((t) => t && !/^\d+\.?$/.test(t));
 
   const unique = [];
   const seen = new Set();
@@ -990,6 +1019,34 @@ els.btnClientList.addEventListener('click', () => {
 els.btnClientListClose.addEventListener('click', () => els.clientListModal.classList.add('hidden'));
 els.btnApplyClientList.addEventListener('click', applyClientFilenameList);
 
+
+function applySortirTabBranding() {
+  try {
+    const unified = JSON.parse(localStorage.getItem('smartlog.v4.unified') || '{}');
+    const cfg = unified?.cfg || {};
+    const vendor = unified?.vendor || {};
+    const brand = (cfg.tabTitle || cfg.brandName || 'Smart Log').trim();
+    document.title = `Sortir Foto · ${brand}`;
+
+    const acc = cfg.acc || '#7c3aed';
+    const ini = (cfg.brandName || 'SL').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'SL';
+    const svgCam = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${acc}"/><path d="M18 23h7l3-4h8l3 4h7a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V27a4 4 0 0 1 4-4z" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="32" cy="36" r="7" fill="none" stroke="#fff" stroke-width="3.5"/></svg>`)}`;
+    const svgIni = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${acc}"/><text x="32" y="42" text-anchor="middle" font-family="system-ui,sans-serif" font-size="26" font-weight="800" fill="#fff">${ini}</text></svg>`)}`;
+    const blankGif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+    const logoSrc = cfg.brandLogo || vendor.logoImg || '';
+    const tIcon = cfg.tabIcon || 'cam';
+    let favHref = svgCam;
+    if (tIcon === 'none') favHref = blankGif;
+    else if (tIcon === 'initials') favHref = svgIni;
+    else if (tIcon === 'logo' && logoSrc) favHref = logoSrc;
+
+    const favEl = document.getElementById('appFavicon');
+    if (favEl) favEl.setAttribute('href', favHref);
+  } catch (_) {}
+}
+
 // Boot
+applySortirTabBranding();
 renderLucide(document);
 updateCountsAndTabs();

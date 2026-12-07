@@ -127,9 +127,9 @@ function analyzeExposure(rgba, width, height) {
   const brightClipRatio = brightCount / totalPixels;
 
   let exposureIssue = null;
-  if (meanBrightness < 38 || darkClipRatio > 0.65) {
+  if (meanBrightness < 18 && darkClipRatio > 0.82) {
     exposureIssue = 'underexposed';
-  } else if (meanBrightness > 224 || brightClipRatio > 0.55) {
+  } else if (meanBrightness > 228 && brightClipRatio > 0.58) {
     exposureIssue = 'overexposed';
   }
 
@@ -235,15 +235,33 @@ async function analyzePhotoBuffer(msg) {
   const bitmap = await decodeOrientedBitmap(blob, orientation || 1);
 
   try {
-    const srcW = bitmap.width;
-    const srcH = bitmap.height;
+    const ori = Number(orientation) || 1;
+    const swap = ori >= 5 && ori <= 8;
+    const srcW = swap ? bitmap.height : bitmap.width;
+    const srcH = swap ? bitmap.width : bitmap.height;
     const scale = Math.min(1, ANALYSIS_MAX_DIM / Math.max(srcW, srcH));
     const w = Math.max(16, Math.round(srcW * scale));
     const h = Math.max(16, Math.round(srcH * scale));
 
     const canvas = new OffscreenCanvas(w, h);
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(bitmap, 0, 0, w, h);
+    ctx.save();
+    if (ori === 3) {
+      ctx.translate(w, h);
+      ctx.rotate(Math.PI);
+      ctx.drawImage(bitmap, 0, 0, w, h);
+    } else if (ori === 6) {
+      ctx.translate(w, 0);
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(bitmap, 0, 0, h, w);
+    } else if (ori === 8) {
+      ctx.translate(0, h);
+      ctx.rotate(-Math.PI / 2);
+      ctx.drawImage(bitmap, 0, 0, h, w);
+    } else {
+      ctx.drawImage(bitmap, 0, 0, w, h);
+    }
+    ctx.restore();
     const imageData = ctx.getImageData(0, 0, w, h);
     const rgba = imageData.data;
 
