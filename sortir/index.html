@@ -2,11 +2,10 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sortir Foto · Smart Log</title>
   <link id="appFavicon" rel="icon" href="data:,">
   <style>
-/* Sortir Foto Cerdas — Dark Mode Netral Studio (4" Mobile -> 4K Adaptive) */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
 :root {
@@ -23,6 +22,8 @@
   --accent-soft: rgba(124, 58, 237, 0.18);
   --emerald: #10b981;
   --emerald-soft: rgba(16, 185, 129, 0.16);
+  --amber: #f59e0b;
+  --amber-soft: rgba(245, 158, 11, 0.16);
   --rose: #f43f5e;
   --rose-soft: rgba(244, 63, 94, 0.16);
   --radius-sm: 10px;
@@ -47,12 +48,23 @@ html, body {
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
 
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cardReveal {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 .app-shell {
   display: flex;
   flex-direction: column;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
+  animation: pageEnter .24s cubic-bezier(.22, 1, .36, 1) both;
 }
 
 /* Topbar */
@@ -68,12 +80,7 @@ button { cursor: pointer; border: 0; background: none; }
   flex-wrap: wrap;
 }
 
-.brand-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
+.brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
 
 .back-btn {
   display: inline-flex;
@@ -129,12 +136,7 @@ button { cursor: pointer; border: 0; background: none; }
   white-space: nowrap;
 }
 
-.top-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
+.top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 /* Buttons */
 .btn {
@@ -162,7 +164,10 @@ button { cursor: pointer; border: 0; background: none; }
 .btn-primary:hover:not(:disabled) { background: #6d28d9; }
 .btn-emerald { background: var(--emerald); border-color: transparent; color: #042f2e; font-weight: 700; }
 .btn-emerald:hover:not(:disabled) { background: #059669; color: #fff; }
+.btn-danger { background: var(--rose-soft); border-color: rgba(244, 63, 94, 0.35); color: #fda4af; }
+.btn-danger:hover:not(:disabled) { background: rgba(244, 63, 94, 0.26); color: #fff; }
 .btn-sm { min-height: 33px; padding: 0 11px; font-size: 12px; }
+.btn.active-toggle { background: var(--accent-soft); border-color: var(--accent); color: #ddd6fe; }
 
 /* Toolbar */
 .toolbar {
@@ -191,7 +196,7 @@ button { cursor: pointer; border: 0; background: none; }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 11px;
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--panel);
@@ -206,7 +211,7 @@ button { cursor: pointer; border: 0; background: none; }
 .tab-btn:hover { color: var(--text); border-color: var(--border-strong); }
 .tab-btn.active { background: var(--accent-soft); border-color: var(--accent); color: #ddd6fe; }
 .tab-count {
-  padding: 1px 6px;
+  padding: 1px 7px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
   font-size: 11px;
@@ -214,12 +219,7 @@ button { cursor: pointer; border: 0; background: none; }
 }
 .tab-btn.active .tab-count { background: var(--accent); color: #fff; }
 
-.toolbar-right {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-}
+.toolbar-right { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 
 .stage-select {
   color-scheme: dark;
@@ -239,6 +239,54 @@ button { cursor: pointer; border: 0; background: none; }
 .stage-select:hover { border-color: var(--accent); }
 .stage-select option { background-color: #18181b; color: #f4f4f5; }
 
+/* Batch Bar & Sensitivity Panel */
+.sub-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 20px;
+  background: #121216;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.sub-bar.hidden { display: none; }
+
+.sensitivity-panel {
+  padding: 12px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.sensitivity-panel.hidden { display: none; }
+.sens-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  align-items: center;
+  margin-top: 10px;
+}
+.sens-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.sens-field-head {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text);
+  font-weight: 600;
+}
+.sens-field input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.preset-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
 /* Workspace */
 .workspace {
   position: relative;
@@ -247,26 +295,20 @@ button { cursor: pointer; border: 0; background: none; }
   padding: 16px 20px 80px;
 }
 
-/* Empty State */
 .empty-state {
   max-width: 640px;
-  margin: 32px auto;
-  padding: 30px 24px;
+  margin: 28px auto;
+  padding: 28px 22px;
   border-radius: var(--radius-lg);
   background: var(--panel);
   border: 1px solid var(--border);
   text-align: center;
 }
+.empty-state.hidden { display: none; }
 .empty-icon-wrap {
-  width: 52px;
-  height: 52px;
-  margin: 0 auto 14px;
-  border-radius: 14px;
-  background: var(--accent-soft);
-  border: 1px solid rgba(124, 58, 237, 0.35);
-  color: #c4b5fd;
-  display: grid;
-  place-items: center;
+  width: 52px; height: 52px; margin: 0 auto 14px; border-radius: 14px;
+  background: var(--accent-soft); border: 1px solid rgba(124, 58, 237, 0.35);
+  color: #c4b5fd; display: grid; place-items: center;
 }
 .empty-state h2 { margin: 0 0 8px; font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 19px; font-weight: 800; }
 .empty-state p { margin: 0 auto 20px; max-width: 460px; color: var(--muted); font-size: 13px; }
@@ -277,6 +319,7 @@ button { cursor: pointer; border: 0; background: none; }
 
 /* Virtualized Grid */
 .vgrid-viewport { position: relative; width: 100%; }
+.vgrid-viewport.hidden { display: none; }
 .vgrid-canvas { position: relative; width: 100%; }
 .vgrid-window { position: absolute; left: 0; right: 0; display: grid; gap: 14px; }
 
@@ -289,25 +332,38 @@ button { cursor: pointer; border: 0; background: none; }
   display: flex;
   flex-direction: column;
   user-select: none;
-  transition: border-color .15s, box-shadow .15s;
+  transition: border-color .15s, box-shadow .15s, opacity .15s;
+}
+.photo-card.stagger-in {
+  animation: cardReveal .26s cubic-bezier(.22, 1, .36, 1) both;
 }
 .photo-card:hover { border-color: var(--border-strong); }
-.photo-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.35); }
-.photo-card.is-picked { border-color: rgba(16, 185, 129, 0.55); }
-.photo-card.is-rejected { opacity: 0.52; }
+.photo-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.38); }
+.photo-card.is-picked { border-color: rgba(16, 185, 129, 0.58); }
+.photo-card.is-rejected { opacity: 0.5; }
 
+/* Wadah Preview Proporsional untuk Portrait & Landscape tanpa terpotong */
 .photo-thumb-box {
   position: relative;
   width: 100%;
-  aspect-ratio: 3 / 2;
-  background: #111114;
+  aspect-ratio: 4 / 3;
+  background: #0d0d10;
   overflow: hidden;
   display: grid;
   place-items: center;
   cursor: pointer;
 }
-.photo-thumb-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.thumb-skeleton { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.12); border-top-color: var(--accent); animation: spin .8s linear infinite; }
+.photo-thumb-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.thumb-skeleton {
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.12); border-top-color: var(--accent);
+  animation: spin .8s linear infinite;
+}
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .badge-top-left {
@@ -316,25 +372,28 @@ button { cursor: pointer; border: 0; background: none; }
   padding: 3px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
   backdrop-filter: blur(8px);
 }
-.badge-best { background: rgba(124, 58, 237, 0.88); color: #fff; }
-.badge-picked { background: rgba(16, 185, 129, 0.9); color: #042f2e; }
-.badge-burst { background: rgba(39, 39, 42, 0.88); color: #e4e4e7; border: 1px solid var(--border-strong); }
-.badge-warn { background: rgba(245, 158, 11, 0.9); color: #1c1917; }
-.badge-rej { background: rgba(244, 63, 94, 0.88); color: #fff; }
+.badge-pass { background: rgba(16, 185, 129, 0.9); color: #042f2e; }
+.badge-picked { background: rgba(16, 185, 129, 0.95); color: #042f2e; }
+.badge-best { background: rgba(124, 58, 237, 0.92); color: #fff; }
+.badge-warn { background: rgba(245, 158, 11, 0.92); color: #1c1917; }
+.badge-rej { background: rgba(244, 63, 94, 0.9); color: #fff; }
 
 .badge-raw {
   position: absolute; top: 8px; right: 8px;
   padding: 2px 6px; border-radius: 6px;
-  background: rgba(9, 9, 11, 0.78); border: 1px solid var(--border-strong);
+  background: rgba(9, 9, 11, 0.82); border: 1px solid var(--border-strong);
   font-size: 10px; font-weight: 700; color: #d4d4d8; text-transform: uppercase;
 }
 
 .photo-meta { padding: 9px 11px; display: flex; flex-direction: column; gap: 5px; }
 .photo-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.photo-metrics { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.photo-metrics {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 6px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
 .photo-actions { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
 .act-btn {
-  flex: 1; height: 30px; border-radius: 8px; border: 1px solid var(--border);
+  flex: 1; height: 32px; border-radius: 8px; border: 1px solid var(--border);
   background: var(--panel-2); color: var(--muted);
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   font-size: 11.5px; font-weight: 600; touch-action: manipulation; transition: all .14s;
@@ -354,13 +413,18 @@ button { cursor: pointer; border: 0; background: none; }
 .kbd-item { display: inline-flex; align-items: center; gap: 5px; }
 kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 1px solid var(--border-strong); color: var(--text); font-size: 11px; font-weight: 700; }
 
-/* 5-Dot Splash */
+/* 5-Dot Splash Loader + Smooth 250ms Fade-Scale Out */
 .splash-overlay {
   position: fixed; inset: 0; z-index: 100;
   background: rgba(9, 9, 11, 0.9); backdrop-filter: blur(8px);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 16px; padding: 24px;
+  opacity: 1; transform: scale(1);
+  transition: opacity .25s ease, transform .25s ease;
 }
+.splash-overlay.closing { opacity: 0; transform: scale(0.97); pointer-events: none; }
 .splash-overlay.hidden { display: none; }
+
 .dots-stage { width: 112px; height: 28px; display: flex; align-items: center; justify-content: space-between; }
 .dots-stage .dot { width: 12px; height: 12px; border-radius: 50%; background: #8b5cf6; box-shadow: 0 0 14px rgba(124, 58, 237, 0.75); animation: waveMerge 1.6s cubic-bezier(.45, .05, .55, .95) infinite; }
 .dots-stage .dot:nth-child(2) { animation-delay: .12s; }
@@ -373,27 +437,81 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
   65% { transform: translateY(4px) scale(0.95); opacity: 0.9; }
 }
 .splash-text { font-size: 14px; font-weight: 600; color: var(--text); text-align: center; }
-.splash-sub { font-size: 12px; color: var(--muted); }
-.prog-track { width: min(360px, 84vw); height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-.prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #a78bfa); transition: width .2s ease; }
+.splash-stats {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 12.5px; font-weight: 700; color: #c4b5fd; font-variant-numeric: tabular-nums;
+}
+.splash-sub { font-size: 12px; color: var(--muted); max-width: 90vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prog-track { width: min(380px, 86vw); height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #a78bfa); transition: width .18s ease; }
 
-/* Modals */
+/* Overhauled Full-Screen Preview Modal ("Fokus Wajah") */
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 80;
-  background: rgba(9, 9, 11, 0.92); backdrop-filter: blur(8px);
-  display: flex; flex-direction: column; padding: 16px 20px;
+  background: rgba(9, 9, 11, 0.95); backdrop-filter: blur(8px);
+  display: flex; flex-direction: column;
+  padding: 0;
 }
 .modal-backdrop.hidden { display: none; }
-.modal-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
-.modal-title { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-.modal-body { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; padding: 14px 0; overflow: hidden; }
-.zoom-stage { position: relative; width: 100%; height: 100%; border-radius: var(--radius-md); background: #0f0f12; border: 1px solid var(--border); overflow: hidden; display: grid; place-items: center; }
-.zoom-stage img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform .28s cubic-bezier(.22, 1, .36, 1); will-change: transform; }
 
-.compare-grid { width: 100%; height: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+  background: rgba(24, 24, 27, 0.9);
+}
+.modal-title {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 14px; font-weight: 700;
+  display: flex; align-items: center; gap: 8px;
+  min-width: 0; flex: 1;
+}
+.modal-title span {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.modal-body {
+  flex: 1 1 auto; min-height: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding: 10px; overflow: hidden;
+}
+
+.zoom-stage {
+  position: relative;
+  width: 100%; height: 100%;
+  border-radius: var(--radius-md);
+  background: #09090b;
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  touch-action: none;
+  user-select: none;
+}
+.zoom-stage img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transform-origin: center center;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.zoom-bottom-bar {
+  display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  background: rgba(24, 24, 27, 0.94);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.desktop-kbd { display: inline; }
+@media (hover: none), (pointer: coarse), (max-width: 768px) {
+  .desktop-kbd { display: none !important; }
+}
+
+.compare-grid { width: 100%; height: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .compare-pane { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
-.compare-pane-head { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 600; }
-.compare-pane-img { flex: 1; min-height: 0; background: #0f0f12; display: grid; place-items: center; overflow: hidden; }
+.compare-pane-head { padding: 9px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; }
+.compare-pane-head span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.compare-pane-img { flex: 1; min-height: 0; background: #0d0d10; display: grid; place-items: center; overflow: hidden; padding: 6px; }
 .compare-pane-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
 
 .dialog-card {
@@ -412,32 +530,16 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
 .export-stack { display: flex; flex-direction: column; gap: 10px; }
 
 .client-ta {
-  display: block;
-  width: 100% !important;
-  min-height: 136px;
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  background: var(--bg) !important;
-  color: var(--text) !important;
-  font-size: 14px;
-  line-height: 1.5;
-  resize: vertical;
-  margin: 0 0 14px 0;
+  display: block; width: 100% !important; min-height: 136px;
+  padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+  background: var(--bg) !important; color: var(--text) !important;
+  font-size: 14px; line-height: 1.5; resize: vertical; margin: 0 0 14px 0;
 }
 .client-ta:focus { outline: 2px solid var(--accent); border-color: transparent; }
 
 .check-row {
-  display: flex !important;
-  align-items: flex-start;
-  gap: 10px;
-  width: 100%;
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--text);
-  margin-bottom: 10px;
-  cursor: pointer;
-  user-select: none;
+  display: flex !important; align-items: flex-start; gap: 10px; width: 100%;
+  font-size: 13px; line-height: 1.4; color: var(--text); margin-bottom: 10px; cursor: pointer; user-select: none;
 }
 .check-row input[type="checkbox"] { flex: 0 0 auto; width: 17px; height: 17px; margin: 2px 0 0 0; accent-color: var(--accent); cursor: pointer; }
 .match-report { margin: 12px 0; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--panel-2); border: 1px solid var(--border); font-size: 12.5px; color: var(--text); }
@@ -452,66 +554,40 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
 }
 .toast.hidden { display: none; }
 
-/* 4K & Ultrawide (>= 1920px) */
+/* 4K & Ultrawide */
 @media (min-width: 1920px) {
   body { font-size: 15px; }
-  .topbar { padding: 14px clamp(24px, 2.5vw, 48px); }
-  .toolbar { padding: 11px clamp(24px, 2.5vw, 48px); }
+  .topbar, .toolbar, .sub-bar, .sensitivity-panel { padding-left: clamp(24px, 2.5vw, 48px); padding-right: clamp(24px, 2.5vw, 48px); }
   .workspace { padding: 20px clamp(24px, 2.5vw, 48px) 96px; }
   .shortcut-bar { padding: 11px clamp(24px, 2.5vw, 48px); font-size: 13px; }
-  .dialog-card { width: min(640px, 90vw); }
 }
 
-/* Tablet & Compact Desktop (<= 1199px) */
 @media (max-width: 1199px) {
   .trust-pill { display: none; }
   .title-wrap p { display: none; }
 }
 
-/* Mobile & Small Phones (<= 768px down to 4" 320px) */
+/* Mobile & Small Phones (4" 320px -> 768px) */
 @media (max-width: 768px) {
   .app-shell { height: auto; min-height: 100dvh; overflow: visible; }
   .topbar { position: sticky; top: 0; z-index: 30; padding: 9px 12px; gap: 8px; }
   .title-wrap h1 { font-size: 14.5px; }
-  .top-actions {
-    width: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    gap: 6px;
-    padding-bottom: 2px;
-  }
+  .top-actions { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; padding-bottom: 2px; }
   .top-actions::-webkit-scrollbar { display: none; }
   .toolbar { padding: 8px 12px; gap: 8px; }
-  .toolbar-right {
-    width: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    gap: 6px;
-  }
+  .toolbar-right { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; }
   .toolbar-right::-webkit-scrollbar { display: none; }
+  .sub-bar, .sensitivity-panel { padding: 8px 12px; }
   .btn { min-height: 38px; padding: 0 11px; font-size: 12px; }
   .stage-select { min-height: 36px; font-size: 13px; }
   .client-ta { font-size: 16px; min-height: 120px; }
   .workspace { overflow-y: visible; padding: 10px 10px calc(68px + env(safe-area-inset-bottom)); }
   .empty-state { margin: 14px auto; padding: 20px 14px; }
-  .empty-state h2 { font-size: 16.5px; }
   .photo-meta { padding: 8px 9px; gap: 4px; }
   .photo-metrics { font-size: 10.5px; }
   .compare-grid { grid-template-columns: 1fr; }
-  .modal-backdrop { padding: 10px; align-items: flex-end; }
-  .dialog-card {
-    width: 100%;
-    max-height: 86dvh;
-    border-radius: 18px 18px 0 0;
-    padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
-  }
-  .modal-header { flex-wrap: wrap; }
-  .shortcut-bar {
-    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
-    justify-content: center;
-  }
+  .dialog-card { width: 100%; max-height: 86dvh; border-radius: 18px 18px 0 0; margin-top: auto; margin-bottom: 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .shortcut-bar { padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); justify-content: center; }
   .kbd-list { display: none; }
   #sessionMetaText { width: 100%; text-align: center; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
@@ -520,10 +596,8 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
   .back-btn span { display: none; }
   .btn { padding: 0 9px; font-size: 11.5px; }
   .tab-btn { padding: 5px 9px; font-size: 11px; }
-  .check-row { font-size: 12px; }
 }
-
-</style>
+  </style>
 </head>
 <body>
   <div class="app-shell">
@@ -556,11 +630,11 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
         </button>
         <button type="button" class="btn" id="btnFaceZoom" disabled>
           <i data-lucide="scan-search" width="16" height="16"></i>
-          <span>Cek Fokus Wajah (Spasi)</span>
+          <span>Fokus Wajah <span class="desktop-kbd">(Spasi)</span></span>
         </button>
         <button type="button" class="btn" id="btnCompare" disabled>
           <i data-lucide="columns-2" width="16" height="16"></i>
-          <span>Bandingkan Foto (C)</span>
+          <span>Bandingkan <span class="desktop-kbd">(C)</span></span>
         </button>
         <button type="button" class="btn btn-emerald" id="btnExportMain" disabled>
           <i data-lucide="folder-check" width="16" height="16"></i>
@@ -569,7 +643,7 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
       </div>
     </header>
 
-    <!-- Filter Tabs & Session Bar -->
+    <!-- Filter Tabs & Tool Strip -->
     <section class="toolbar">
       <nav class="filter-tabs" id="filterTabs" aria-label="Filter Hasil Sortir">
         <button type="button" class="tab-btn active" data-filter="all">
@@ -577,47 +651,31 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
           <span>Semua Foto</span>
           <span class="tab-count" id="cnt-all">0</span>
         </button>
-        <button type="button" class="tab-btn" data-filter="best">
+        <button type="button" class="tab-btn" data-filter="ai_pass">
           <i data-lucide="sparkles" width="14" height="14"></i>
-          <span>Rekomendasi Terbaik</span>
-          <span class="tab-count" id="cnt-best">0</span>
+          <span>Lolos AI</span>
+          <span class="tab-count" id="cnt-ai_pass">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-filter="ai_issue">
+          <i data-lucide="eye-off" width="14" height="14"></i>
+          <span>Blur / Terpejam</span>
+          <span class="tab-count" id="cnt-ai_issue">0</span>
         </button>
         <button type="button" class="tab-btn" data-filter="picked">
           <i data-lucide="check-circle-2" width="14" height="14"></i>
-          <span>Foto Lolos</span>
+          <span>Terpilih / Final</span>
           <span class="tab-count" id="cnt-picked">0</span>
-        </button>
-        <button type="button" class="tab-btn" data-filter="burst">
-          <i data-lucide="layers" width="14" height="14"></i>
-          <span>Pose Mirip</span>
-          <span class="tab-count" id="cnt-burst">0</span>
-        </button>
-        <button type="button" class="tab-btn" data-filter="eyes_closed">
-          <i data-lucide="eye-off" width="14" height="14"></i>
-          <span>Mata Tertutup</span>
-          <span class="tab-count" id="cnt-eyes_closed">0</span>
-        </button>
-        <button type="button" class="tab-btn" data-filter="blurry">
-          <i data-lucide="focus" width="14" height="14"></i>
-          <span>Kurang Tajam</span>
-          <span class="tab-count" id="cnt-blurry">0</span>
-        </button>
-        <button type="button" class="tab-btn" data-filter="exposure">
-          <i data-lucide="sun-medium" width="14" height="14"></i>
-          <span>Cahaya Ekstrem</span>
-          <span class="tab-count" id="cnt-exposure">0</span>
-        </button>
-        <button type="button" class="tab-btn" data-filter="rejected">
-          <i data-lucide="x-circle" width="14" height="14"></i>
-          <span>Tidak Dipilih</span>
-          <span class="tab-count" id="cnt-rejected">0</span>
         </button>
       </nav>
 
       <div class="toolbar-right">
+        <button type="button" class="btn btn-sm" id="btnToggleSens">
+          <i data-lucide="sliders-horizontal" width="14" height="14"></i>
+          <span>Sensitivitas AI</span>
+        </button>
         <button type="button" class="btn btn-sm" id="btnClientList" disabled>
           <i data-lucide="list-checks" width="14" height="14"></i>
-          <span>Cocokkan Daftar Klien</span>
+          <span>Daftar Klien</span>
         </button>
         <select id="exportStageSelect" class="stage-select" title="Folder Tujuan Salin / Ekspor">
           <option value="Foto_Terpilih">Folder: Foto_Terpilih</option>
@@ -626,11 +684,56 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
         </select>
         <button type="button" class="btn btn-sm" id="btnExportXmp" disabled>
           <i data-lucide="tag" width="14" height="14"></i>
-          <span>Ekspor Label Lightroom (.XMP)</span>
+          <span>.XMP</span>
         </button>
         <button type="button" class="btn btn-sm" id="btnLogSheets" disabled>
           <i data-lucide="cloud-upload" width="14" height="14"></i>
-          <span>Catat Sesi ke Sheets</span>
+          <span>Catat Sheets</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Live Sensitivity Control Panel -->
+    <section class="sensitivity-panel hidden" id="sensitivityPanel">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <strong style="font-size:13px">Pengaturan Sensitivitas Skor AI (Live 0ms)</strong>
+        <div class="preset-pills">
+          <button type="button" class="btn btn-sm" data-preset="loose">Longgar</button>
+          <button type="button" class="btn btn-sm active-toggle" data-preset="standard">Standar</button>
+          <button type="button" class="btn btn-sm" data-preset="strict">Ketat</button>
+        </div>
+      </div>
+      <div class="sens-grid">
+        <label class="sens-field">
+          <span class="sens-field-head"><span>Batas Tajam Wajah Min</span><span id="valMinSharp">1500</span></span>
+          <input type="range" id="rngMinSharp" min="300" max="3500" step="50" value="1500">
+        </label>
+        <label class="sens-field">
+          <span class="sens-field-head"><span>Cahaya Wajah Min</span><span id="valMinBright">70</span></span>
+          <input type="range" id="rngMinBright" min="20" max="130" step="5" value="70">
+        </label>
+        <label class="sens-field">
+          <span class="sens-field-head"><span>Cahaya Wajah Max</span><span id="valMaxBright">210</span></span>
+          <input type="range" id="rngMaxBright" min="150" max="250" step="5" value="210">
+        </label>
+        <label class="check-row" style="margin:0">
+          <input type="checkbox" id="chkRequireEyes" checked>
+          <span>Wajib Mata Terbuka (EAR &ge; 0.18)</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Contextual Batch Actions Bar -->
+    <section class="sub-bar hidden" id="batchBar">
+      <span id="batchInfoText" style="font-size:12.5px;color:var(--muted)">Aksi Cepat</span>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-primary btn-sm hidden" id="btnPickAllAi">
+          <i data-lucide="check-check" width="14" height="14"></i>
+          <span>Pilih Semua yang Lolos AI</span>
+        </button>
+        <button type="button" class="btn btn-sm hidden" id="btnCopyFilenames">
+          <i data-lucide="copy" width="14" height="14"></i>
+          <span>Salin Daftar Nama File</span>
         </button>
       </div>
     </section>
@@ -642,7 +745,7 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
           <i data-lucide="images" width="26" height="26"></i>
         </div>
         <h2>Siap Menyortir Ribuan Foto Secara Lokal</h2>
-        <p>Pilih folder hasil pemotretan (JPG, PNG, WEBP, CR2, CR3, NEF, ARW, RAF, atau DNG). AI akan menilai ketajaman wajah, kedipan mata, pencahayaan, dan pose mirip langsung di perangkat Anda.</p>
+        <p>Pilih folder hasil pemotretan (JPG, PNG, WEBP, CR2, CR3, NEF, ARW, RAF, atau DNG). AI akan menilai ketajaman wajah, kedipan mata, pencahayaan wajah, dan pose mirip langsung di perangkat Anda.</p>
         <button type="button" class="btn btn-primary" id="btnPickFolderEmpty">
           <i data-lucide="folder-open" width="16" height="16"></i>
           <span>Pilih Folder Foto</span>
@@ -659,7 +762,7 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
           </div>
           <div class="spec-card">
             <strong><i data-lucide="hard-drive" width="14" height="14" style="color:#a78bfa"></i> Hemat Memori</strong>
-            <span>Grid tervirtualisasi dan LRU Cache 150 thumbnail aman untuk 1.000–5.000 foto.</span>
+            <span>Lazy loading, antrean 4-foto, dan LRU Cache 150 thumbnail aman untuk 1.000–5.000 foto.</span>
           </div>
         </div>
       </div>
@@ -675,10 +778,10 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
     <footer class="shortcut-bar">
       <div class="kbd-list">
         <span class="kbd-item"><kbd>&larr;</kbd><kbd>&rarr;</kbd> Navigasi</span>
-        <span class="kbd-item"><kbd>P</kbd> / <kbd>1</kbd> Foto Lolos</span>
-        <span class="kbd-item"><kbd>X</kbd> / <kbd>0</kbd> Tidak Dipilih</span>
-        <span class="kbd-item"><kbd>Spasi</kbd> Cek Fokus Wajah</span>
-        <span class="kbd-item"><kbd>C</kbd> Bandingkan Foto</span>
+        <span class="kbd-item"><kbd>P</kbd> / <kbd>1</kbd> Lolos</span>
+        <span class="kbd-item"><kbd>X</kbd> / <kbd>0</kbd> Lewati</span>
+        <span class="kbd-item"><kbd>Spasi</kbd> Fokus Wajah</span>
+        <span class="kbd-item"><kbd>C</kbd> Bandingkan</span>
       </div>
       <div id="sessionMetaText">Menunggu folder foto...</div>
     </footer>
@@ -694,39 +797,54 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
       <span class="dot"></span>
     </div>
     <div class="splash-text" id="loadingText">Memeriksa ketajaman dan ekspresi foto... (0 dari 0 foto)</div>
+    <div class="splash-stats">
+      <span id="loadingPct">0%</span>
+      <span>&middot;</span>
+      <span id="loadingEta">Menghitung sisa waktu...</span>
+    </div>
     <div class="prog-track">
       <div class="prog-fill" id="loadingProgFill"></div>
     </div>
     <div class="splash-sub" id="loadingSub">Menyiapkan pratinjau lokal &amp; analisis wajah</div>
+    <button type="button" class="btn btn-danger btn-sm hidden" id="btnCancelScan" style="margin-top:6px">
+      <i data-lucide="square" width="13" height="13"></i>
+      <span>Batalkan / Hentikan Pemindaian</span>
+    </button>
   </div>
 
-  <!-- Modal Cek Fokus Wajah (Spasi) -->
+  <!-- Overhauled Modal Cek Fokus Wajah (Touch Gestures + Thumb-Zone Bar) -->
   <div class="modal-backdrop hidden" id="zoomModal">
     <div class="modal-header">
       <div class="modal-title">
-        <i data-lucide="scan-search" width="18" height="18" style="color:#a78bfa"></i>
+        <i data-lucide="scan-search" width="18" height="18" style="color:#a78bfa;flex-shrink:0"></i>
         <span id="zoomTitle">Cek Fokus Wajah</span>
       </div>
-      <div class="top-actions">
-        <button type="button" class="btn btn-sm" id="zoomToggleScale">Zoom 100% / Fit</button>
-        <button type="button" class="btn btn-sm" id="zoomPickBtn">
-          <i data-lucide="check-circle-2" width="14" height="14"></i>
-          <span>Pilih (P)</span>
-        </button>
-        <button type="button" class="btn btn-sm" id="zoomRejectBtn">
-          <i data-lucide="x-circle" width="14" height="14"></i>
-          <span>Lewati (X)</span>
-        </button>
-        <button type="button" class="btn btn-sm" id="zoomCloseBtn">
-          <i data-lucide="x" width="15" height="15"></i>
-          <span>Tutup (Esc)</span>
-        </button>
-      </div>
+      <button type="button" class="btn btn-sm" id="zoomCloseBtn" aria-label="Tutup">
+        <i data-lucide="x" width="16" height="16"></i>
+        <span class="desktop-kbd">Tutup (Esc)</span>
+      </button>
     </div>
     <div class="modal-body">
-      <div class="zoom-stage">
+      <div class="zoom-stage" id="zoomStage">
         <img id="zoomImg" alt="Pratinjau Fokus Wajah">
       </div>
+    </div>
+    <div class="zoom-bottom-bar">
+      <button type="button" class="btn btn-sm" id="zoomPrevBtn" aria-label="Sebelumnya">
+        <i data-lucide="chevron-left" width="16" height="16"></i>
+      </button>
+      <button type="button" class="btn btn-sm" id="zoomToggleScale">Fit / 100%</button>
+      <button type="button" class="btn btn-emerald btn-sm" id="zoomPickBtn">
+        <i data-lucide="check-circle-2" width="15" height="15"></i>
+        <span>Pilih <span class="desktop-kbd">(P)</span></span>
+      </button>
+      <button type="button" class="btn btn-danger btn-sm" id="zoomRejectBtn">
+        <i data-lucide="x-circle" width="15" height="15"></i>
+        <span>Lewati <span class="desktop-kbd">(X)</span></span>
+      </button>
+      <button type="button" class="btn btn-sm" id="zoomNextBtn" aria-label="Berikutnya">
+        <i data-lucide="chevron-right" width="16" height="16"></i>
+      </button>
     </div>
   </div>
 
@@ -734,22 +852,20 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
   <div class="modal-backdrop hidden" id="compareModal">
     <div class="modal-header">
       <div class="modal-title">
-        <i data-lucide="columns-2" width="18" height="18" style="color:#a78bfa"></i>
+        <i data-lucide="columns-2" width="18" height="18" style="color:#a78bfa;flex-shrink:0"></i>
         <span>Bandingkan Foto (Side-by-Side)</span>
       </div>
-      <div class="top-actions">
-        <button type="button" class="btn btn-sm" id="compareCloseBtn">
-          <i data-lucide="x" width="15" height="15"></i>
-          <span>Tutup (Esc)</span>
-        </button>
-      </div>
+      <button type="button" class="btn btn-sm" id="compareCloseBtn">
+        <i data-lucide="x" width="15" height="15"></i>
+        <span class="desktop-kbd">Tutup (Esc)</span>
+      </button>
     </div>
-    <div class="modal-body">
+    <div class="modal-body" style="padding:12px">
       <div class="compare-grid">
         <div class="compare-pane">
           <div class="compare-pane-head">
             <span id="cmpLeftName">-</span>
-            <button type="button" class="btn btn-sm" id="cmpPickLeft">Pilih Kiri</button>
+            <button type="button" class="btn btn-emerald btn-sm" id="cmpPickLeft">Pilih Kiri</button>
           </div>
           <div class="compare-pane-img">
             <img id="cmpLeftImg" alt="Foto Kiri">
@@ -758,7 +874,7 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
         <div class="compare-pane">
           <div class="compare-pane-head">
             <span id="cmpRightName">-</span>
-            <button type="button" class="btn btn-sm" id="cmpPickRight">Pilih Kanan</button>
+            <button type="button" class="btn btn-emerald btn-sm" id="cmpPickRight">Pilih Kanan</button>
           </div>
           <div class="compare-pane-img">
             <img id="cmpRightImg" alt="Foto Kanan">
@@ -795,7 +911,6 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
     </div>
   </div>
 
-
   <!-- Modal Cocokkan Daftar Nama Foto Klien -->
   <div class="modal-backdrop hidden" id="clientListModal">
     <div class="dialog-card">
@@ -823,6 +938,6 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
 
   <div class="toast hidden" id="toastBox"></div>
 
-  <script type="module" src="./js/studio-ui.js?v=5"></script>
+  <script type="module" src="./js/studio-ui.js?v=7"></script>
 </body>
 </html>

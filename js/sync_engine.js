@@ -1,0 +1,283 @@
+/**
+ * js/sync-engine.js
+ * Delta Sync Engine & Outbox CloudQueue untuk Smart Log & Studio Suite V2.
+ * - Outbox CloudQueue aman dengan persistensi localStorage
+ * - Debounce 800ms khusus perubahan Bahasa (ID/EN) & Tema
+ * - CHECK_VERSION + INCREMENTAL_PULL (Smart Polling 20s saat tab aktif + focus/visibility)
+ * - Last-Write-Wins merge berdasarkan updated_at terbaru (tanpa loop konflik)
+ * - runDiagnosticAutoFix() untuk membersihkan SmartLog_DB & CloudQueue korup
+ */
+
+import {
+  AppState,
+  STORAGE_KEYS,
+  safeStorageGet,
+  safeStorageSet,
+  updateAppState
+} from './store.js';
+
+let syncState = 'online'; // 'online' | 'syncing' | 'offline'
+let flushPromise = null;
+let prefDebounceTimer = null;
+let pollTimer = null;
+
+function getQueue() {
+  const q = safeStorageGet(STORAGE_KEYS.QUEUE, []);
+  return Array.isArray(q) ? q.filter((x) => x && typeof x === 'object' && x.collection) : [];
+}
+
+function setQueue(items) {
+  safeStorageSet(STORAGE_KEYS.QUEUE, items.slice(-200));
+  renderSyncStatusBadge();
+}
+
+function getSyncMeta() {
+  return safeStorageGet(STORAGE_KEYS.META, { globalVersion: 1, lastSyncTs: 0 }) || { globalVersion: 1, lastSyncTs: 0 };
+}
+
+function setSyncMeta(patch) {
+  const next = { ...getSyncMeta(), ...patch };
+  safeStorageSet(STORAGE_KEYS.META, next);
+  return next;
+}
+
+function getCredentials() {
+  const auth = safeStorageGet(STORAGE_KEYS.AUTH, {}) || {};
+  return {
+    gasUrl: AppState?.cfg?.gasUrl || '',
+    appToken: auth?.appToken || AppState?.cfg?.appToken || '',
+    pinHash: AppState?.ownerPinHash || ''
+  };
+}
+
+async function postGas(payload, timeoutMs = 22000) {
+  const { gasUrl, appToken, pinHash } = getCredentials();
+  if (!gasUrl) throw new Error('GAS URL belum dikonfigurasi.');
+
+  const ctrl = new AbortController();
+  const tmr = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(gasUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        ...payload,
+        appToken,
+        pinHash,
+        role: AppState?.roleMode || 'owner'
+      }),
+      signal: ctrl.signal
+    });
+    const json = await res.json();
+    if (!json || (!json.ok && !json.success)) {
+      throw new Error(json?.message || json?.error || 'Respons server gagal.');
+    }
+    return json;
+  } finally {
+    clearTimeout(tmr);
+  }
+}
+
+export function renderSyncStatusBadge(elSelector = '#connBadge') {
+  if (typeof document === 'undefined') return;
+  const el = document.querySelector(elSelector);
+  if (!el) return;
+  const qLen = getQueue().length;
+  const meta = getSyncMeta();
+  const ver = meta.globalVersion || 1;
+  const isEn = (AppState.lang || 'id').toLowerCase() === 'en';
+
+  el.className = `conn-pill ${syncState}`;
+  if (syncState === 'syncing') {
+    el.textContent = isEn ? '↻ Saving...' : '↻ Menyimpan...';
+  } else if (syncState === 'offline' || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+    el.textContent = isEn
+      ? `● Offline — Saved Locally${qLen ? ` (${qLen} queued)` : ''}`
+      : `● Mode Offline — Tersimpan Lokal${qLen ? ` (${qLen} antrean)` : ''}`;
+  } else {
+    el.textContent = isEn
+      ? `● Synced (v.${ver})${qLen ? ` · ${qLen}` : ''}`
+      : `● Tersinkronisasi (v.${ver})${qLen ? ` · ${qLen}` : ''}`;
+  }
+}
+
+export function enqueueDelta(collection, itemOrPatch) {
+  const queue = getQueue();
+  queue.push({
+    id: itemOrPatch?.id || `${collection}-${Date.now()}`,
+    collection,
+    item: collection === 'prefs' ? undefined : itemOrPatch,
+    ...(collection === 'prefs' ? itemOrPatch : {}),
+    queuedAt: Date.now()
+  });
+  setQueue(queue);
+
+  if (collection === 'prefs') {
+    clearTimeout(prefDebounceTimer);
+    prefDebounceTimer = setTimeout(() => {
+      flushCloudQueue();
+    }, 800);
+    return;
+  }
+  flushCloudQueue();
+}
+
+export async function flushCloudQueue() {
+  if (flushPromise) return flushPromise;
+  const { gasUrl } = getCredentials();
+  if (!gasUrl || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+    syncState = 'offline';
+    renderSyncStatusBadge();
+    return { ok: false, offline: true };
+  }
+
+  const queue = getQueue();
+  if (!queue.length) {
+    syncState = 'online';
+    renderSyncStatusBadge();
+    return { ok: true, flushed: 0 };
+  }
+
+  flushPromise = (async () => {
+    syncState = 'syncing';
+    renderSyncStatusBadge();
+    try {
+      const res = await postGas({ action: 'DELTA_PUSH', deltas: queue });
+      setQueue([]);
+      setSyncMeta({
+        globalVersion: res.globalVersion || getSyncMeta().globalVersion,
+        lastSyncTs: res.serverUpdatedAt || Date.now()
+      });
+      syncState = 'online';
+      renderSyncStatusBadge();
+      return { ok: true, flushed: queue.length, globalVersion: res.globalVersion };
+    } catch (err) {
+      syncState = (typeof navigator !== 'undefined' && !navigator.onLine) ? 'offline' : 'online';
+      renderSyncStatusBadge();
+      return { ok: false, error: err?.message || 'Gagal sinkronisasi' };
+    } finally {
+      flushPromise = null;
+    }
+  })();
+
+  return flushPromise;
+}
+
+function mergeByLastWriteWins(localArr = [], remoteArr = []) {
+  const map = new Map();
+  for (const item of localArr) {
+    if (item && item.id) map.set(item.id, item);
+  }
+  for (const rItem of remoteArr) {
+    if (!rItem || !rItem.id) continue;
+    const lItem = map.get(rItem.id);
+    const rTs = Number(rItem.updated_at || rItem.ts || 0);
+    const lTs = Number(lItem?.updated_at || lItem?.ts || 0);
+    if (!lItem || rTs >= lTs) {
+      map.set(rItem.id, rItem);
+    }
+  }
+  return Array.from(map.values()).filter((x) => !x.is_deleted);
+}
+
+export async function checkVersionAndIncrementalPull() {
+  const { gasUrl } = getCredentials();
+  if (!gasUrl || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+  if (flushPromise) await flushPromise;
+
+  const meta = getSyncMeta();
+  const verRes = await postGas({ action: 'CHECK_VERSION' }, 15000);
+  const serverVer = Number(verRes.globalVersion || 1);
+
+  if (serverVer <= Number(meta.globalVersion || 0)) {
+    syncState = 'online';
+    renderSyncStatusBadge();
+    return { updated: false, globalVersion: serverVer };
+  }
+
+  const pullRes = await postGas({ action: 'INCREMENTAL_PULL', since: meta.lastSyncTs || 0 }, 22000);
+  const changed = pullRes.changed || {};
+
+  updateAppState((prev) => {
+    const next = { ...prev };
+    for (const col of ['jobs', 'bookings', 'tasks', 'logs']) {
+      if (Array.isArray(changed[col])) {
+        next[col] = mergeByLastWriteWins(prev[col], changed[col]);
+      }
+    }
+    if (pullRes.prefs) {
+      if (pullRes.prefs.lang) next.lang = pullRes.prefs.lang;
+      if (pullRes.prefs.theme) next.theme = pullRes.prefs.theme;
+      if (pullRes.prefs.cfg) next.cfg = { ...prev.cfg, ...pullRes.prefs.cfg };
+      if (pullRes.prefs.vendor) next.vendor = { ...prev.vendor, ...pullRes.prefs.vendor };
+    }
+    next._globalVersion = pullRes.globalVersion || serverVer;
+    return next;
+  }, { source: 'cloud_incremental' });
+
+  setSyncMeta({
+    globalVersion: pullRes.globalVersion || serverVer,
+    lastSyncTs: pullRes.serverUpdatedAt || Date.now()
+  });
+  syncState = 'online';
+  renderSyncStatusBadge();
+  return { updated: true, globalVersion: serverVer };
+}
+
+export async function runDiagnosticAutoFix() {
+  // 1. Bersihkan item korup di CloudQueue lokal
+  setQueue([]);
+  // 2. Pastikan SmartLog_DB lokal bersih
+  const current = safeStorageGet(STORAGE_KEYS.DB, null);
+  if (!current || typeof current !== 'object') {
+    safeStorageSet(STORAGE_KEYS.DB, AppState);
+  }
+  // 3. Perbaiki SmartLog_DB di server & tarik ulang data bersih (FORCE_PULL)
+  const { gasUrl } = getCredentials();
+  if (!gasUrl) return { ok: true, localOnly: true };
+
+  syncState = 'syncing';
+  renderSyncStatusBadge();
+  try {
+    await postGas({ action: 'auto_heal', fixId: 'heal_db_json' }, 22000);
+    setSyncMeta({ globalVersion: 0, lastSyncTs: 0 });
+    const res = await postGas({ action: 'INCREMENTAL_PULL', since: 0 }, 22000);
+    updateAppState((prev) => ({
+      ...prev,
+      ...(res.changed || {}),
+      ...(res.prefs || {}),
+      _globalVersion: res.globalVersion || 1
+    }), { source: 'auto_fix_pull' });
+    setSyncMeta({ globalVersion: res.globalVersion || 1, lastSyncTs: res.serverUpdatedAt || Date.now() });
+    syncState = 'online';
+    renderSyncStatusBadge();
+    return { ok: true, globalVersion: res.globalVersion || 1 };
+  } catch (err) {
+    syncState = 'offline';
+    renderSyncStatusBadge();
+    return { ok: false, error: err?.message || 'Auto-Fix gagal terhubung ke server' };
+  }
+}
+
+export function startSmartPolling(intervalMs = 20000) {
+  stopSmartPolling();
+  if (typeof window === 'undefined') return;
+
+  pollTimer = setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      checkVersionAndIncrementalPull().catch(() => {});
+    }
+  }, intervalMs);
+
+  window.addEventListener('focus', () => checkVersionAndIncrementalPull().catch(() => {}));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') checkVersionAndIncrementalPull().catch(() => {});
+  });
+}
+
+export function stopSmartPolling() {
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+}

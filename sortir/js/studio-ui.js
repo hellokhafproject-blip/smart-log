@@ -1,14 +1,46 @@
 /**
  * studio-ui.js
  * Controller UI/UX Sortir Foto Cerdas:
- * - Virtualized Grid (aman untuk 1.000–5.000 foto) + LRU Cache 150 thumbnail
- * - Lucide SVG Icons (stroke-width 1.75, nol emoji)
- * - Keyboard Shortcuts (Panah Kiri/Kanan, P/1, X/0, Spasi = Cek Fokus Wajah, C = Bandingkan)
- * - Ekspor Aman (Copy ke Foto_Terpilih / ZIP Streaming / Skrip .bat & .command / .XMP)
- * - Sync ringan riwayat sesi ke Google Sheets tab Log_Sortir_Foto (text/plain;charset=utf-8)
+ * - Scanning Loader dengan %, ETA, tombol Batalkan, & transisi keluar 250ms
+ * - IntersectionObserver + Antrean Konkurensi 4-Foto + LRU Cache 150 thumbnail (EXIF-auto-rotate)
+ * - Panel Sensitivitas Skor AI Real-Time (0ms re-filter di memori)
+ * - 4 Tab Filter Cepat + Aksi Massal (Pilih Semua Lolos AI & Salin Daftar Nama File)
+ * - Modal Fokus Wajah Lintas Perangkat (Pinch-to-Zoom, Double-Tap, Pan/Drag, Swipe Kiri/Kanan)
  */
 
-import { createIcons, icons } from 'https://cdn.jsdelivr.net/npm/lucide@0.468.0/+esm';
+let lucideApi = null;
+const FALLBACK_SVGS = {
+  'arrow-left': '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  'aperture': '<circle cx="12" cy="12" r="10"/><path d="m14.31 8 5.74 9.94"/><path d="M9.69 8h11.48"/><path d="m7.38 12 5.74-9.94"/><path d="M9.69 16 3.95 6.06"/><path d="M14.31 16H2.83"/><path d="m16.62 12-5.74 9.94"/>',
+  'lock': '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  'folder-open': '<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>',
+  'scan-search': '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/>',
+  'columns-2': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/>',
+  'folder-check': '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="m9 13 2 2 4-4"/>',
+  'layout-grid': '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+  'sparkles': '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
+  'eye-off': '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
+  'check-circle-2': '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  'sliders-horizontal': '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/>',
+  'list-checks': '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
+  'tag': '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
+  'cloud-upload': '<path d="M12 13v8"/><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m8 17 4-4 4 4"/>',
+  'images': '<path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18"/><circle cx="12" cy="8" r="2"/><rect width="16" height="16" x="6" y="2" rx="2"/>',
+  'cpu': '<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>',
+  'shield-check': '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  'hard-drive': '<line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/>',
+  'check': '<path d="M20 6 9 17l-5-5"/>',
+  'x': '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  'x-circle': '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+  'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+  'chevron-right': '<path d="m9 18 6-6-6-6"/>',
+  'check-check': '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
+  'copy': '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  'square': '<rect width="18" height="18" x="3" y="3" rx="2"/>',
+  'archive': '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+  'file-code-2': '<path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m5 12-3 3 3 3"/><path d="m9 18 3-3-3-3"/>',
+  'terminal': '<polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>'
+};
 import {
   detectFileEngineCapabilities,
   openFolderChromium,
@@ -31,24 +63,30 @@ import { CullingWorkerPool } from './worker-pool.js';
 const thumbCache = new ThumbnailLRUCache(150);
 const caps = detectFileEngineCapabilities();
 
+const PRESETS = {
+  loose: { minSharp: 900, minBright: 40, maxBright: 230, requireEyes: false },
+  standard: { minSharp: 1500, minBright: 70, maxBright: 210, requireEyes: true },
+  strict: { minSharp: 2200, minBright: 85, maxBright: 195, requireEyes: true }
+};
+
 const state = {
   sessionId: null,
   projectName: '',
   engine: caps.engine,
   rootHandle: null,
-  entries: [],          // Array<PhotoFileEntry>
-  entryMap: new Map(),  // photoId -> PhotoFileEntry
-  results: [],          // Array<AnalysisResult>
-  resultMap: new Map(), // photoId -> AnalysisResult
-  filtered: [],         // Array<AnalysisResult>
+  entries: [],
+  entryMap: new Map(),
+  results: [],
+  resultMap: new Map(),
+  filtered: [],
   activeFilter: 'all',
   selectedId: null,
-  zoomedIn: true,
   isProcessing: false,
-  pool: null
+  staggerReveal: false,
+  pool: null,
+  sensitivity: { ...PRESETS.standard }
 };
 
-// DOM Refs
 const $ = (sel) => document.querySelector(sel);
 const els = {
   workspace: $('#workspace'),
@@ -63,26 +101,38 @@ const els = {
   btnCompare: $('#btnCompare'),
   btnExportMain: $('#btnExportMain'),
   btnExportLabel: $('#btnExportLabel'),
+  btnToggleSens: $('#btnToggleSens'),
+  sensitivityPanel: $('#sensitivityPanel'),
+  rngMinSharp: $('#rngMinSharp'),
+  rngMinBright: $('#rngMinBright'),
+  rngMaxBright: $('#rngMaxBright'),
+  chkRequireEyes: $('#chkRequireEyes'),
+  valMinSharp: $('#valMinSharp'),
+  valMinBright: $('#valMinBright'),
+  valMaxBright: $('#valMaxBright'),
+  batchBar: $('#batchBar'),
+  batchInfoText: $('#batchInfoText'),
+  btnPickAllAi: $('#btnPickAllAi'),
+  btnCopyFilenames: $('#btnCopyFilenames'),
   btnClientList: $('#btnClientList'),
   exportStageSelect: $('#exportStageSelect'),
   btnExportXmp: $('#btnExportXmp'),
   btnLogSheets: $('#btnLogSheets'),
-  clientListModal: $('#clientListModal'),
-  clientListInput: $('#clientListInput'),
-  chkPairRaw: $('#chkPairRaw'),
-  chkFocusOnly: $('#chkFocusOnly'),
-  clientMatchReport: $('#clientMatchReport'),
-  btnClientListClose: $('#btnClientListClose'),
-  btnApplyClientList: $('#btnApplyClientList'),
   filterTabs: $('#filterTabs'),
   sessionMetaText: $('#sessionMetaText'),
   loadingSplash: $('#loadingSplash'),
   loadingText: $('#loadingText'),
+  loadingPct: $('#loadingPct'),
+  loadingEta: $('#loadingEta'),
   loadingProgFill: $('#loadingProgFill'),
   loadingSub: $('#loadingSub'),
+  btnCancelScan: $('#btnCancelScan'),
   zoomModal: $('#zoomModal'),
   zoomTitle: $('#zoomTitle'),
+  zoomStage: $('#zoomStage'),
   zoomImg: $('#zoomImg'),
+  zoomPrevBtn: $('#zoomPrevBtn'),
+  zoomNextBtn: $('#zoomNextBtn'),
   zoomToggleScale: $('#zoomToggleScale'),
   zoomPickBtn: $('#zoomPickBtn'),
   zoomRejectBtn: $('#zoomRejectBtn'),
@@ -101,27 +151,60 @@ const els = {
   fbBtnMac: $('#fbBtnMac'),
   fbBtnXmp: $('#fbBtnXmp'),
   fbCloseBtn: $('#fbCloseBtn'),
+  clientListModal: $('#clientListModal'),
+  clientListInput: $('#clientListInput'),
+  chkPairRaw: $('#chkPairRaw'),
+  chkFocusOnly: $('#chkFocusOnly'),
+  clientMatchReport: $('#clientMatchReport'),
+  btnClientListClose: $('#btnClientListClose'),
+  btnApplyClientList: $('#btnApplyClientList'),
   toastBox: $('#toastBox')
 };
 
 function renderLucide(root = document) {
-  try {
-    createIcons({
-      icons,
-      attrs: { 'stroke-width': 1.75 },
-      root
-    });
-  } catch (_) {}
+  if (lucideApi) {
+    try {
+      lucideApi.createIcons({ icons: lucideApi.icons, attrs: { 'stroke-width': 1.75 }, root });
+      return;
+    } catch (_) {}
+  }
+  root.querySelectorAll('i[data-lucide]').forEach((el) => {
+    const name = el.getAttribute('data-lucide');
+    const paths = FALLBACK_SVGS[name];
+    if (!paths) return;
+    const w = el.getAttribute('width') || '16';
+    const h = el.getAttribute('height') || '16';
+    const st = el.getAttribute('style') || '';
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', w);
+    svg.setAttribute('height', h);
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.75');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    if (st) svg.setAttribute('style', st);
+    svg.innerHTML = paths;
+    el.replaceWith(svg);
+  });
 }
+
+import('https://cdn.jsdelivr.net/npm/lucide@0.468.0/+esm')
+  .then((m) => {
+    if (m?.createIcons && m?.icons) {
+      lucideApi = m;
+      renderLucide(document);
+    }
+  })
+  .catch(() => {});
 
 let toastTimer = null;
 function showToast(msg) {
   els.toastBox.textContent = msg;
   els.toastBox.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    els.toastBox.classList.add('hidden');
-  }, 3200);
+  toastTimer = setTimeout(() => els.toastBox.classList.add('hidden'), 3200);
 }
 
 function escapeHtml(str) {
@@ -132,6 +215,32 @@ function escapeHtml(str) {
     '"': '&quot;',
     "'": '&#39;'
   }[m]));
+}
+
+function applySortirTabBranding() {
+  try {
+    const unified = JSON.parse(localStorage.getItem('smartlog.v4.unified') || '{}');
+    const cfg = unified?.cfg || {};
+    const vendor = unified?.vendor || {};
+    const brand = (cfg.tabTitle || cfg.brandName || 'Smart Log').trim();
+    document.title = `Sortir Foto · ${brand}`;
+
+    const acc = cfg.acc || '#7c3aed';
+    const ini = (cfg.brandName || 'SL').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'SL';
+    const svgCam = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${acc}"/><path d="M18 23h7l3-4h8l3 4h7a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V27a4 4 0 0 1 4-4z" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="32" cy="36" r="7" fill="none" stroke="#fff" stroke-width="3.5"/></svg>`)}`;
+    const svgIni = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${acc}"/><text x="32" y="42" text-anchor="middle" font-family="system-ui,sans-serif" font-size="26" font-weight="800" fill="#fff">${ini}</text></svg>`)}`;
+    const blankGif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+    const logoSrc = cfg.brandLogo || vendor.logoImg || '';
+    const tIcon = cfg.tabIcon || 'cam';
+    let favHref = svgCam;
+    if (tIcon === 'none') favHref = blankGif;
+    else if (tIcon === 'initials') favHref = svgIni;
+    else if (tIcon === 'logo' && logoSrc) favHref = logoSrc;
+
+    const favEl = document.getElementById('appFavicon');
+    if (favEl) favEl.setAttribute('href', favHref);
+  } catch (_) {}
 }
 
 function readSmartLogCredentials() {
@@ -148,95 +257,70 @@ function readSmartLogCredentials() {
   }
 }
 
-/**
- * Mengirim catatan ringkasan sesi ke Google Sheets tab Log_Sortir_Foto (anti-CORS text/plain).
- */
-async function syncSessionLogToSheets(manual = false) {
-  if (!state.results.length) return;
-  const creds = readSmartLogCredentials();
-  if (!creds.gasUrl) {
-    if (manual) {
-      showToast('URL Apps Script belum diatur di Pengaturan Smart Log.');
-    }
-    return;
-  }
-
-  const counts = computeCounts();
-  const payload = {
-    action: 'simpan_log_sortir_foto',
-    appToken: creds.appToken,
-    pinHash: creds.ownerPinHash,
-    role: 'owner',
-    data: {
-      sessionId: state.sessionId,
-      projectName: state.projectName || 'Sesi Sortir',
-      sessionDate: new Date().toISOString().slice(0, 10),
-      totalPhotos: state.results.length,
-      passedPhotos: counts.picked,
-      rejectedPhotos: counts.rejected + counts.eyes_closed + counts.blurry + counts.exposure,
-      bestShots: counts.best,
-      updatedBy: 'Owner'
-    }
-  };
-
-  try {
-    const res = await fetch(creds.gasUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
-    const json = await res.json();
-    if (json?.ok) {
-      await saveSessionMeta({
-        sessionId: state.sessionId,
-        projectName: state.projectName,
-        rootName: state.projectName,
-        engineType: state.engine,
-        totalPhotos: state.results.length,
-        processedCount: state.results.length,
-        stats: counts,
-        syncedToSheets: true
-      });
-      if (manual) showToast('Riwayat sesi tersimpan ke tab Log_Sortir_Foto.');
-    } else if (manual) {
-      showToast(json?.message || json?.error || 'Gagal mencatat ke Google Sheets.');
-    }
-  } catch (_) {
-    if (manual) showToast('Gagal terhubung ke Google Sheets (cek koneksi).');
-  }
+function openLoadingSplash({ cancellable = false } = {}) {
+  els.loadingSplash.classList.remove('hidden', 'closing');
+  els.btnCancelScan.classList.toggle('hidden', !cancellable);
 }
 
-function getEffectiveStatus(item) {
-  if (item.userStatus === 'picked') return 'picked';
-  if (item.userStatus === 'rejected') return 'rejected';
-  if (item.aiCategory === 'best' || item.aiCategory === 'passed') return 'picked';
-  return item.aiCategory;
+function closeLoadingSplashSmooth() {
+  if (els.loadingSplash.classList.contains('hidden')) return;
+  els.loadingSplash.classList.add('closing');
+  setTimeout(() => {
+    els.loadingSplash.classList.add('hidden');
+    els.loadingSplash.classList.remove('closing');
+  }, 250);
+}
+
+function formatEta(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return 'Menghitung...';
+  const s = Math.ceil(seconds);
+  if (s < 60) return `Sisa ~${s} dtk`;
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `Sisa ~${m} mnt ${rem} dtk`;
+}
+
+/**
+ * Evaluasi kelolosan AI secara real-time (0ms) berdasar slider sensitivitas saat ini.
+ */
+function evaluateAiDecision(item) {
+  const s = state.sensitivity;
+  const sharp = Number(item.blurScore) || 0;
+  const bright = Number(item.brightness) || 128;
+  const hasFace = (item.facesDetected || 0) > 0 || item.earLeft != null;
+  const eyesClosed = Boolean(
+    item.eyesClosed ||
+      (item.earLeft != null && Math.min(item.earLeft, item.earRight ?? item.earLeft) < 0.18)
+  );
+
+  if (s.requireEyes && eyesClosed) {
+    return { pass: false, reason: 'eyes_closed', label: 'Mata Terpejam', badgeCls: 'badge-warn' };
+  }
+  if (sharp < s.minSharp) {
+    return { pass: false, reason: 'blurry', label: 'Blur / Kurang Tajam', badgeCls: 'badge-warn' };
+  }
+  if (bright < s.minBright || bright > s.maxBright) {
+    return { pass: false, reason: 'exposure', label: 'Cahaya Ekstrem', badgeCls: 'badge-warn' };
+  }
+  return {
+    pass: true,
+    reason: 'pass',
+    label: hasFace ? 'Lolos AI' : 'Lolos AI (Objek)',
+    badgeCls: 'badge-pass'
+  };
 }
 
 function getPickedResults() {
-  return state.results.filter((r) => getEffectiveStatus(r) === 'picked');
+  return state.results.filter((r) => r.userStatus === 'picked');
 }
 
 function computeCounts() {
-  const c = {
-    all: state.results.length,
-    best: 0,
-    picked: 0,
-    burst: 0,
-    eyes_closed: 0,
-    blurry: 0,
-    exposure: 0,
-    rejected: 0
-  };
+  const c = { all: state.results.length, ai_pass: 0, ai_issue: 0, picked: 0 };
   for (const r of state.results) {
-    const eff = getEffectiveStatus(r);
-    if (r.isBestShot || r.aiCategory === 'best') c.best++;
-    if (eff === 'picked') c.picked++;
-    else if (eff === 'burst') c.burst++;
-    else if (eff === 'eyes_closed') c.eyes_closed++;
-    else if (eff === 'blurry') c.blurry++;
-    else if (eff === 'exposure') c.exposure++;
-    else if (eff === 'rejected') c.rejected++;
+    const ai = evaluateAiDecision(r);
+    if (ai.pass) c.ai_pass++;
+    else c.ai_issue++;
+    if (r.userStatus === 'picked') c.picked++;
   }
   return c;
 }
@@ -263,13 +347,25 @@ function updateCountsAndTabs() {
 
   const targetFolder = els.exportStageSelect?.value || 'Foto_Terpilih';
   if (caps.hasDirectoryPicker) {
-    els.btnExportLabel.textContent = `Simpan ke Folder '${targetFolder}' (${pickedCount})`;
+    els.btnExportLabel.textContent = `Simpan ke '${targetFolder}' (${pickedCount})`;
   } else {
-    els.btnExportLabel.textContent = `Ekspor ke '${targetFolder}' (${pickedCount})`;
+    els.btnExportLabel.textContent = `Ekspor '${targetFolder}' (${pickedCount})`;
+  }
+
+  // Bar Aksi Cepat Kontekstual per Tab
+  const showPickAll = hasPhotos && state.activeFilter === 'ai_pass' && counts.ai_pass > 0;
+  const showCopyList = hasPhotos && state.activeFilter === 'picked' && counts.picked > 0;
+  els.btnPickAllAi.classList.toggle('hidden', !showPickAll);
+  els.btnCopyFilenames.classList.toggle('hidden', !showCopyList);
+  els.batchBar.classList.toggle('hidden', !showPickAll && !showCopyList);
+  if (showPickAll) {
+    els.batchInfoText.textContent = `${counts.ai_pass} foto memenuhi standar AI saat ini.`;
+  } else if (showCopyList) {
+    els.batchInfoText.textContent = `${counts.picked} foto siap untuk antrean edit / ekspor.`;
   }
 
   if (hasPhotos) {
-    els.sessionMetaText.textContent = `${state.projectName} · ${counts.picked} lolos dari ${counts.all} foto`;
+    els.sessionMetaText.textContent = `${state.projectName} · ${counts.picked} terpilih · ${counts.ai_pass} lolos AI dari ${counts.all} foto`;
   }
 }
 
@@ -277,12 +373,12 @@ function applyFilter() {
   const f = state.activeFilter;
   if (f === 'all') {
     state.filtered = [...state.results];
-  } else if (f === 'best') {
-    state.filtered = state.results.filter((r) => r.isBestShot || r.aiCategory === 'best');
+  } else if (f === 'ai_pass') {
+    state.filtered = state.results.filter((r) => evaluateAiDecision(r).pass);
+  } else if (f === 'ai_issue') {
+    state.filtered = state.results.filter((r) => !evaluateAiDecision(r).pass);
   } else if (f === 'picked') {
-    state.filtered = state.results.filter((r) => getEffectiveStatus(r) === 'picked');
-  } else {
-    state.filtered = state.results.filter((r) => getEffectiveStatus(r) === f);
+    state.filtered = state.results.filter((r) => r.userStatus === 'picked');
   }
 
   if (!state.filtered.some((r) => r.photoId === state.selectedId)) {
@@ -295,90 +391,136 @@ function applyFilter() {
 }
 
 /**
- * Mengambil atau membuat thumbnail URL via LRU Cache (maks 150 aktif).
+ * Antrean Konkurensi Maks 4 Thumbnail + IntersectionObserver (Anti-Freeze)
  */
-const pendingThumbLoads = new Map();
-async function getThumbnailUrl(photoId) {
-  const cached = thumbCache.get(photoId);
-  if (cached?.url) return cached.url;
+const MAX_THUMB_CONCURRENCY = 4;
+let activeThumbWorkers = 0;
+const thumbPendingQueue = [];
+const thumbQueuedSet = new Set();
+const thumbLoadMap = new Map();
 
-  if (pendingThumbLoads.has(photoId)) {
-    return pendingThumbLoads.get(photoId);
-  }
-
-  const p = (async () => {
-    try {
-      const entry = state.entryMap.get(photoId);
-      if (!entry) return null;
-      const file = await entry.getFile();
-      const extracted = await extractPhotoPreviewAndMeta(file);
-      const previewBlob = extracted.previewBlob;
-      const ori = Number(state.resultMap.get(photoId)?.orientation || extracted.orientation || 1);
-      const swap = ori >= 5 && ori <= 8;
-
-      const bitmap = await createImageBitmap(previewBlob);
-      const srcW = swap ? bitmap.height : bitmap.width;
-      const srcH = swap ? bitmap.width : bitmap.height;
-      const maxThumb = 480;
-      const scale = Math.min(1, maxThumb / Math.max(srcW, srcH));
-      const tw = Math.max(1, Math.round(srcW * scale));
-      const th = Math.max(1, Math.round(srcH * scale));
-
-      let url;
-      if (typeof OffscreenCanvas !== 'undefined' && (scale < 1 || ori > 1)) {
-        const oc = new OffscreenCanvas(tw, th);
-        const ctx = oc.getContext('2d');
-        ctx.save();
-        if (ori === 3) {
-          ctx.translate(tw, th);
-          ctx.rotate(Math.PI);
-          ctx.drawImage(bitmap, 0, 0, tw, th);
-        } else if (ori === 6) {
-          ctx.translate(tw, 0);
-          ctx.rotate(Math.PI / 2);
-          ctx.drawImage(bitmap, 0, 0, th, tw);
-        } else if (ori === 8) {
-          ctx.translate(0, th);
-          ctx.rotate(-Math.PI / 2);
-          ctx.drawImage(bitmap, 0, 0, th, tw);
-        } else {
-          ctx.drawImage(bitmap, 0, 0, tw, th);
-        }
-        ctx.restore();
-        const thumbBlob = await oc.convertToBlob({ type: 'image/jpeg', quality: 0.82 });
-        bitmap.close();
-        url = URL.createObjectURL(thumbBlob);
-        thumbCache.set(photoId, { url, width: tw, height: th, byteSize: thumbBlob.size });
-      } else {
-        bitmap.close();
-        url = URL.createObjectURL(previewBlob);
-        thumbCache.set(photoId, { url, width: tw, height: th, byteSize: previewBlob.size });
-      }
-      return url;
-    } catch (_) {
-      return null;
-    } finally {
-      pendingThumbLoads.delete(photoId);
-    }
-  })();
-
-  pendingThumbLoads.set(photoId, p);
-  return p;
+function enqueueThumbLoad(photoId) {
+  if (thumbCache.has(photoId) || thumbLoadMap.has(photoId) || thumbQueuedSet.has(photoId)) return;
+  thumbQueuedSet.add(photoId);
+  thumbPendingQueue.push(photoId);
+  pumpThumbQueue();
 }
 
-/**
- * Mengambil URL pratinjau resolusi penuh (tanpa downscale) untuk Zoom Wajah & Compare.
- */
+function pumpThumbQueue() {
+  while (activeThumbWorkers < MAX_THUMB_CONCURRENCY && thumbPendingQueue.length > 0) {
+    const photoId = thumbPendingQueue.shift();
+    thumbQueuedSet.delete(photoId);
+    if (thumbCache.has(photoId)) continue;
+
+    activeThumbWorkers++;
+    const p = buildThumbnailUrl(photoId)
+      .then((url) => {
+        if (!url) return;
+        const box = els.vgridWindow.querySelector(
+          `.photo-card[data-id="${CSS.escape(photoId)}"] .photo-thumb-box`
+        );
+        if (box && box.querySelector('.thumb-skeleton')) {
+          const img = document.createElement('img');
+          img.src = url;
+          img.alt = state.resultMap.get(photoId)?.name || 'Foto';
+          box.querySelector('.thumb-skeleton').replaceWith(img);
+        }
+      })
+      .finally(() => {
+        activeThumbWorkers--;
+        thumbLoadMap.delete(photoId);
+        pumpThumbQueue();
+      });
+
+    thumbLoadMap.set(photoId, p);
+  }
+}
+
+async function buildOrientedBlobUrl(file, orientation, maxDim = null) {
+  const extracted = await extractPhotoPreviewAndMeta(file);
+  const previewBlob = extracted.previewBlob;
+  const ori = Number(orientation || extracted.orientation || 1);
+
+  if (!maxDim && ori === 1) {
+    return { url: URL.createObjectURL(previewBlob), byteSize: previewBlob.size, w: 0, h: 0 };
+  }
+
+  const swap = ori >= 5 && ori <= 8;
+  const bitmap = await createImageBitmap(previewBlob);
+  try {
+    const srcW = swap ? bitmap.height : bitmap.width;
+    const srcH = swap ? bitmap.width : bitmap.height;
+    const scale = maxDim ? Math.min(1, maxDim / Math.max(srcW, srcH)) : 1;
+    const tw = Math.max(1, Math.round(srcW * scale));
+    const th = Math.max(1, Math.round(srcH * scale));
+
+    if (typeof OffscreenCanvas !== 'undefined' && (scale < 1 || ori > 1)) {
+      const oc = new OffscreenCanvas(tw, th);
+      const ctx = oc.getContext('2d');
+      ctx.save();
+      if (ori === 3) {
+        ctx.translate(tw, th);
+        ctx.rotate(Math.PI);
+        ctx.drawImage(bitmap, 0, 0, tw, th);
+      } else if (ori === 6) {
+        ctx.translate(tw, 0);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(bitmap, 0, 0, th, tw);
+      } else if (ori === 8) {
+        ctx.translate(0, th);
+        ctx.rotate(-Math.PI / 2);
+        ctx.drawImage(bitmap, 0, 0, th, tw);
+      } else {
+        ctx.drawImage(bitmap, 0, 0, tw, th);
+      }
+      ctx.restore();
+      const outBlob = await oc.convertToBlob({ type: 'image/jpeg', quality: maxDim ? 0.82 : 0.92 });
+      return { url: URL.createObjectURL(outBlob), byteSize: outBlob.size, w: tw, h: th };
+    }
+    return { url: URL.createObjectURL(previewBlob), byteSize: previewBlob.size, w: tw, h: th };
+  } finally {
+    bitmap.close();
+  }
+}
+
+async function buildThumbnailUrl(photoId) {
+  try {
+    const entry = state.entryMap.get(photoId);
+    if (!entry) return null;
+    const file = await entry.getFile();
+    const ori = state.resultMap.get(photoId)?.orientation || 1;
+    const res = await buildOrientedBlobUrl(file, ori, 480);
+    thumbCache.set(photoId, { url: res.url, width: res.w, height: res.h, byteSize: res.byteSize });
+    return res.url;
+  } catch (_) {
+    return null;
+  }
+}
+
 async function getFullPreviewUrl(photoId) {
   const entry = state.entryMap.get(photoId);
   if (!entry) return null;
   const file = await entry.getFile();
-  const { previewBlob } = await extractPhotoPreviewAndMeta(file);
-  return URL.createObjectURL(previewBlob);
+  const ori = state.resultMap.get(photoId)?.orientation || 1;
+  const res = await buildOrientedBlobUrl(file, ori, null);
+  return res.url;
 }
 
-// Virtualized Grid Layout Calculator (adaptif 4" 320px -> 4K 3840px)
-let lastMeasuredMetaH = 96;
+const thumbObserver = new IntersectionObserver(
+  (entriesObs) => {
+    for (const e of entriesObs) {
+      if (e.isIntersecting) {
+        const id = e.target.dataset.lazyId;
+        if (id) enqueueThumbLoad(id);
+        thumbObserver.unobserve(e.target);
+      }
+    }
+  },
+  { root: null, rootMargin: '260px' }
+);
+
+// Virtualized Grid Layout Calculator (4" 320px -> 4K 3840px)
+let lastMeasuredMetaH = 92;
 
 function getGridMetrics() {
   const vw = els.workspace.clientWidth;
@@ -391,22 +533,17 @@ function getGridMetrics() {
   const width = Math.max(260, vw - pad);
   const cols = Math.max(isMobile ? 2 : 1, Math.floor((width + gap) / (minW + gap)));
   const colW = (width - gap * (cols - 1)) / cols;
-  const thumbH = Math.round((colW * 2) / 3);
+  const thumbH = Math.round((colW * 3) / 4); // Sesuai aspect-ratio 4:3 wadah gambar
   const rowHeight = thumbH + lastMeasuredMetaH + gap;
   return { cols, rowHeight, gap };
 }
 
 function badgeMetaFor(item) {
-  const eff = getEffectiveStatus(item);
-  if (item.userStatus === 'picked') return { cls: 'badge-picked', text: 'Dipilih' };
+  if (item.userStatus === 'picked') return { cls: 'badge-picked', text: 'Terpilih' };
   if (item.userStatus === 'rejected') return { cls: 'badge-rej', text: 'Dilewati' };
-  if (item.isBestShot || item.aiCategory === 'best') return { cls: 'badge-best', text: 'Rekomendasi' };
-  if (eff === 'picked') return { cls: 'badge-picked', text: 'Lolos AI' };
-  if (eff === 'burst') return { cls: 'badge-burst', text: 'Pose Mirip' };
-  if (eff === 'eyes_closed') return { cls: 'badge-warn', text: 'Mata Tertutup' };
-  if (eff === 'blurry') return { cls: 'badge-warn', text: 'Kurang Tajam' };
-  if (eff === 'exposure') return { cls: 'badge-warn', text: 'Cahaya Ekstrem' };
-  return { cls: 'badge-rej', text: 'Tidak Dipilih' };
+  const ai = evaluateAiDecision(item);
+  if (ai.pass && item.isBestShot) return { cls: 'badge-best', text: 'Lolos AI · Terbaik' };
+  return { cls: ai.badgeCls, text: ai.label };
 }
 
 function renderVirtualGrid() {
@@ -421,11 +558,11 @@ function renderVirtualGrid() {
   els.vgridViewport.classList.remove('hidden');
 
   if (!items.length) {
-    els.vgridCanvas.style.height = '220px';
+    els.vgridCanvas.style.height = '200px';
     els.vgridWindow.style.transform = 'translateY(0px)';
     els.vgridWindow.style.gridTemplateColumns = '1fr';
     els.vgridWindow.innerHTML =
-      '<div class="empty-state" style="margin:24px auto;padding:24px"><p style="margin:0">Tidak ada foto pada filter ini.</p></div>';
+      '<div class="empty-state" style="margin:20px auto;padding:22px"><p style="margin:0">Tidak ada foto pada tab ini.</p></div>';
     return;
   }
 
@@ -435,8 +572,11 @@ function renderVirtualGrid() {
   const totalHeight = totalRows * rowHeight;
 
   const isPageScroll = window.innerWidth <= 768;
-  const scrollTop = isPageScroll ? Math.max(0, window.scrollY - els.vgridViewport.offsetTop) : els.workspace.scrollTop;
+  const scrollTop = isPageScroll
+    ? Math.max(0, window.scrollY - els.vgridViewport.offsetTop)
+    : els.workspace.scrollTop;
   const viewH = isPageScroll ? window.innerHeight : els.workspace.clientHeight;
+
   const startRow = Math.max(0, Math.floor(scrollTop / rowHeight) - 2);
   const endRow = Math.min(totalRows - 1, Math.ceil((scrollTop + viewH) / rowHeight) + 2);
 
@@ -449,31 +589,31 @@ function renderVirtualGrid() {
 
   const visibleIds = new Set();
   const htmlParts = [];
+  const doStagger = state.staggerReveal;
+  state.staggerReveal = false;
 
   for (let i = startIdx; i < endIdx; i++) {
     const item = items[i];
     visibleIds.add(item.photoId);
-    const eff = getEffectiveStatus(item);
     const badge = badgeMetaFor(item);
     const isSel = item.photoId === state.selectedId;
-    const isPicked = eff === 'picked';
-    const isRejected = eff === 'rejected';
+    const isPicked = item.userStatus === 'picked';
+    const isRejected = item.userStatus === 'rejected';
     const cached = thumbCache.get(item.photoId);
+    const staggerDelay = doStagger ? `style="animation-delay:${Math.min((i - startIdx) * 20, 220)}ms"` : '';
 
     htmlParts.push(`
-      <article class="photo-card ${isSel ? 'selected' : ''} ${isPicked ? 'is-picked' : ''} ${isRejected ? 'is-rejected' : ''}" data-id="${escapeHtml(item.photoId)}">
-        <div class="photo-thumb-box" data-act="select-zoom" data-id="${escapeHtml(item.photoId)}">
+      <article class="photo-card ${doStagger ? 'stagger-in' : ''} ${isSel ? 'selected' : ''} ${isPicked ? 'is-picked' : ''} ${isRejected ? 'is-rejected' : ''}" data-id="${escapeHtml(item.photoId)}" ${staggerDelay}>
+        <div class="photo-thumb-box" data-act="select-zoom" data-id="${escapeHtml(item.photoId)}" data-lazy-id="${escapeHtml(item.photoId)}">
           ${cached?.url ? `<img src="${cached.url}" alt="${escapeHtml(item.name)}" loading="lazy">` : '<div class="thumb-skeleton"></div>'}
           <span class="badge-top-left ${badge.cls}">${escapeHtml(badge.text)}</span>
           ${item.isRaw ? `<span class="badge-raw">${escapeHtml(item.ext)}</span>` : ''}
         </div>
         <div class="photo-meta">
-          <div class="photo-name-row">
-            <span class="photo-name" title="${escapeHtml(item.relativePath)}">${escapeHtml(item.name)}</span>
-          </div>
+          <div class="photo-name" title="${escapeHtml(item.relativePath)}">${escapeHtml(item.name)}</div>
           <div class="photo-metrics">
             <span>Tajam: ${Math.round(item.blurScore || 0)}</span>
-            <span>${item.earLeft != null ? `EAR: ${Math.min(item.earLeft, item.earRight ?? item.earLeft).toFixed(2)}` : `Cahaya: ${Math.round(item.brightness || 0)}`}</span>
+            <span>Cahaya: ${Math.round(item.brightness || 0)}</span>
           </div>
           <div class="photo-actions">
             <button type="button" class="act-btn ${isPicked ? 'on-pick' : ''}" data-act="pick" data-id="${escapeHtml(item.photoId)}">
@@ -490,32 +630,22 @@ function renderVirtualGrid() {
     `);
   }
 
+  thumbObserver.disconnect();
   els.vgridWindow.innerHTML = htmlParts.join('');
   renderLucide(els.vgridWindow);
+  thumbCache.trimOutsideViewport(visibleIds);
+
   const firstMeta = els.vgridWindow.querySelector('.photo-meta');
   if (firstMeta && firstMeta.offsetHeight > 50 && Math.abs(firstMeta.offsetHeight - lastMeasuredMetaH) > 2) {
     lastMeasuredMetaH = firstMeta.offsetHeight;
   }
-  thumbCache.trimOutsideViewport(visibleIds);
 
-  // Lazy load thumbnail yang belum masuk cache
-  for (let i = startIdx; i < endIdx; i++) {
-    const id = items[i].photoId;
-    if (!thumbCache.has(id)) {
-      getThumbnailUrl(id).then((url) => {
-        if (!url) return;
-        const cardImgBox = els.vgridWindow.querySelector(
-          `.photo-card[data-id="${CSS.escape(id)}"] .photo-thumb-box`
-        );
-        if (cardImgBox && cardImgBox.querySelector('.thumb-skeleton')) {
-          const img = document.createElement('img');
-          img.src = url;
-          img.alt = items[i].name;
-          cardImgBox.querySelector('.thumb-skeleton').replaceWith(img);
-        }
-      });
+  els.vgridWindow.querySelectorAll('.photo-thumb-box[data-lazy-id]').forEach((box) => {
+    const id = box.dataset.lazyId;
+    if (id && !thumbCache.has(id)) {
+      thumbObserver.observe(box);
     }
-  }
+  });
 }
 
 async function setPhotoUserStatus(photoId, newStatus) {
@@ -524,57 +654,98 @@ async function setPhotoUserStatus(photoId, newStatus) {
   item.userStatus = item.userStatus === newStatus ? 'auto' : newStatus;
   await updatePhotoUserStatus(state.sessionId, photoId, item.userStatus);
   applyFilter();
+  if (!els.zoomModal.classList.contains('hidden')) {
+    syncZoomModalButtons();
+  }
 }
 
 function selectRelative(delta) {
   if (!state.filtered.length) return;
   const idx = state.filtered.findIndex((r) => r.photoId === state.selectedId);
   const nextIdx = idx === -1 ? 0 : Math.max(0, Math.min(state.filtered.length - 1, idx + delta));
-  state.selectedId = state.filtered[nextIdx].photoId;
+  const nextItem = state.filtered[nextIdx];
+  if (!nextItem) return;
+  state.selectedId = nextItem.photoId;
 
   const { cols, rowHeight } = getGridMetrics();
   const targetRow = Math.floor(nextIdx / cols);
   const targetTop = targetRow * rowHeight;
-  if (targetTop < els.workspace.scrollTop || targetTop + rowHeight > els.workspace.scrollTop + els.workspace.clientHeight) {
-    els.workspace.scrollTop = Math.max(0, targetTop - rowHeight);
+  if (window.innerWidth > 768) {
+    if (targetTop < els.workspace.scrollTop || targetTop + rowHeight > els.workspace.scrollTop + els.workspace.clientHeight) {
+      els.workspace.scrollTop = Math.max(0, targetTop - rowHeight);
+    }
   }
   renderVirtualGrid();
+
+  if (!els.zoomModal.classList.contains('hidden')) {
+    openFaceZoomModal(nextItem.photoId);
+  }
 }
 
-// Modal: Cek Fokus Wajah (Spasi)
+// ============================================================================
+// Modal Fokus Wajah: Pinch-to-Zoom, Double-Tap, Pan/Drag, Swipe Kiri/Kanan
+// ============================================================================
 let activeZoomUrl = null;
+const zState = { scale: 1, tx: 0, ty: 0 };
+
+function applyZoomCss(animate = false) {
+  els.zoomImg.style.transition = animate ? 'transform .24s cubic-bezier(.22, 1, .36, 1)' : 'none';
+  els.zoomImg.style.transform = `translate3d(${zState.tx}px, ${zState.ty}px, 0) scale(${zState.scale})`;
+  els.zoomToggleScale.textContent = zState.scale > 1.05 ? 'Fit (1x)' : 'Zoom 100%';
+}
+
+function resetZoomToFit(animate = true) {
+  zState.scale = 1;
+  zState.tx = 0;
+  zState.ty = 0;
+  applyZoomCss(animate);
+}
+
+function focusZoomOnFace(item) {
+  const box = item?.faceBox;
+  const stageW = els.zoomStage.clientWidth || 360;
+  const stageH = els.zoomStage.clientHeight || 360;
+  const targetScale = 2.6;
+
+  zState.scale = targetScale;
+  if (box) {
+    const cx = (box.x + box.w / 2) - 0.5;
+    const cy = (box.y + box.h / 2) - 0.5;
+    zState.tx = Math.round(-cx * stageW * 0.85);
+    zState.ty = Math.round(-cy * stageH * 0.85);
+  } else {
+    zState.tx = 0;
+    zState.ty = 0;
+  }
+  applyZoomCss(true);
+}
+
+function syncZoomModalButtons() {
+  const item = state.resultMap.get(state.selectedId);
+  if (!item) return;
+  els.zoomPickBtn.classList.toggle('active-toggle', item.userStatus === 'picked');
+  els.zoomRejectBtn.classList.toggle('active-toggle', item.userStatus === 'rejected');
+}
+
 async function openFaceZoomModal(photoId = state.selectedId) {
   const item = state.resultMap.get(photoId) || state.filtered[0];
   if (!item) return;
   state.selectedId = item.photoId;
-  state.zoomedIn = true;
 
   if (activeZoomUrl) {
     URL.revokeObjectURL(activeZoomUrl);
     activeZoomUrl = null;
   }
 
-  els.zoomTitle.textContent = `Cek Fokus Wajah — ${item.name} (Tajam: ${Math.round(item.blurScore || 0)})`;
+  els.zoomTitle.textContent = `${item.name} · Tajam ${Math.round(item.blurScore || 0)} · Cahaya ${Math.round(item.brightness || 0)}`;
   els.zoomModal.classList.remove('hidden');
+  syncZoomModalButtons();
+  resetZoomToFit(false);
 
   const url = await getFullPreviewUrl(item.photoId);
   if (!url) return;
   activeZoomUrl = url;
   els.zoomImg.src = url;
-  applyZoomTransform(item);
-}
-
-function applyZoomTransform(item) {
-  if (!state.zoomedIn) {
-    els.zoomImg.style.transformOrigin = '50% 50%';
-    els.zoomImg.style.transform = 'scale(1)';
-    return;
-  }
-  const box = item?.faceBox;
-  const ox = box ? Math.round((box.x + box.w / 2) * 100) : 50;
-  const oy = box ? Math.round((box.y + box.h / 2) * 100) : 45;
-  els.zoomImg.style.transformOrigin = `${ox}% ${oy}%`;
-  els.zoomImg.style.transform = 'scale(2.6)';
 }
 
 function closeFaceZoomModal() {
@@ -586,13 +757,107 @@ function closeFaceZoomModal() {
   els.zoomImg.src = '';
 }
 
-// Modal: Bandingkan Foto (C)
+// Gesture Handling pada #zoomStage (Pinch, Double-Tap, Pan, Swipe)
+(() => {
+  let lastTapAt = 0;
+  let pointerMode = null; // 'pan' | 'swipe' | 'pinch'
+  let startX = 0;
+  let startY = 0;
+  let baseTx = 0;
+  let baseTy = 0;
+  let pinchStartDist = 0;
+  let pinchStartScale = 1;
+
+  function touchDist(t1, t2) {
+    return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+  }
+
+  els.zoomStage.addEventListener('touchstart', (ev) => {
+    if (ev.touches.length === 2) {
+      pointerMode = 'pinch';
+      pinchStartDist = touchDist(ev.touches[0], ev.touches[1]);
+      pinchStartScale = zState.scale;
+      return;
+    }
+    if (ev.touches.length === 1) {
+      const now = Date.now();
+      const t = ev.touches[0];
+      if (now - lastTapAt < 280) {
+        lastTapAt = 0;
+        if (zState.scale > 1.1) resetZoomToFit(true);
+        else focusZoomOnFace(state.resultMap.get(state.selectedId));
+        return;
+      }
+      lastTapAt = now;
+      startX = t.clientX;
+      startY = t.clientY;
+      baseTx = zState.tx;
+      baseTy = zState.ty;
+      pointerMode = zState.scale > 1.05 ? 'pan' : 'swipe';
+    }
+  }, { passive: true });
+
+  els.zoomStage.addEventListener('touchmove', (ev) => {
+    if (pointerMode === 'pinch' && ev.touches.length === 2) {
+      const d = touchDist(ev.touches[0], ev.touches[1]);
+      zState.scale = Math.max(1, Math.min(5, pinchStartScale * (d / Math.max(10, pinchStartDist))));
+      if (zState.scale <= 1.02) {
+        zState.tx = 0;
+        zState.ty = 0;
+      }
+      applyZoomCss(false);
+    } else if (pointerMode === 'pan' && ev.touches.length === 1) {
+      const t = ev.touches[0];
+      zState.tx = baseTx + (t.clientX - startX);
+      zState.ty = baseTy + (t.clientY - startY);
+      applyZoomCss(false);
+    }
+  }, { passive: true });
+
+  els.zoomStage.addEventListener('touchend', (ev) => {
+    if (pointerMode === 'swipe' && ev.changedTouches.length === 1 && zState.scale <= 1.05) {
+      const dx = ev.changedTouches[0].clientX - startX;
+      const dy = ev.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        selectRelative(dx < 0 ? 1 : -1);
+      }
+    }
+    if (ev.touches.length === 0) pointerMode = null;
+  });
+
+  // Mouse drag & wheel zoom untuk Desktop
+  let mouseDragging = false;
+  els.zoomStage.addEventListener('mousedown', (ev) => {
+    if (zState.scale <= 1.05) return;
+    mouseDragging = true;
+    startX = ev.clientX;
+    startY = ev.clientY;
+    baseTx = zState.tx;
+    baseTy = zState.ty;
+  });
+  window.addEventListener('mousemove', (ev) => {
+    if (!mouseDragging) return;
+    zState.tx = baseTx + (ev.clientX - startX);
+    zState.ty = baseTy + (ev.clientY - startY);
+    applyZoomCss(false);
+  });
+  window.addEventListener('mouseup', () => { mouseDragging = false; });
+
+  els.zoomStage.addEventListener('dblclick', () => {
+    if (zState.scale > 1.1) resetZoomToFit(true);
+    else focusZoomOnFace(state.resultMap.get(state.selectedId));
+  });
+})();
+
+// ============================================================================
+// Modal Bandingkan Foto (C)
+// ============================================================================
 let cmpUrls = [null, null];
 let cmpPairIds = [null, null];
 
 async function openCompareModal() {
   if (state.filtered.length < 2) {
-    showToast('Minimal butuh 2 foto di tampilan ini untuk membandingkan.');
+    showToast('Minimal butuh 2 foto di tab ini untuk membandingkan.');
     return;
   }
   const idx = Math.max(0, state.filtered.findIndex((r) => r.photoId === state.selectedId));
@@ -623,10 +888,56 @@ function closeCompareModal() {
   els.cmpRightImg.src = '';
 }
 
-// Memulai Sesi & Pemrosesan AI
+// ============================================================================
+// Sesi Pemindaian Folder + ETA + Cancel + Sheets Sync
+// ============================================================================
+async function syncSessionLogToSheets(manual = false) {
+  if (!state.results.length) return;
+  const creds = readSmartLogCredentials();
+  if (!creds.gasUrl) {
+    if (manual) showToast('URL Apps Script belum diatur di Pengaturan Smart Log.');
+    return;
+  }
+
+  const counts = computeCounts();
+  const payload = {
+    action: 'simpan_log_sortir_foto',
+    appToken: creds.appToken,
+    pinHash: creds.ownerPinHash,
+    role: 'owner',
+    data: {
+      sessionId: state.sessionId,
+      projectName: state.projectName || 'Sesi Sortir',
+      sessionDate: new Date().toISOString().slice(0, 10),
+      totalPhotos: state.results.length,
+      passedPhotos: counts.picked || counts.ai_pass,
+      rejectedPhotos: counts.ai_issue,
+      bestShots: state.results.filter((r) => r.isBestShot).length,
+      updatedBy: 'Owner'
+    }
+  };
+
+  try {
+    const res = await fetch(creds.gasUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (json?.ok && manual) {
+      showToast('Riwayat sesi tersimpan ke tab Log_Sortir_Foto.');
+    } else if (manual && !json?.ok) {
+      showToast(json?.message || json?.error || 'Gagal mencatat ke Google Sheets.');
+    }
+  } catch (_) {
+    if (manual) showToast('Gagal terhubung ke Google Sheets.');
+  }
+}
+
 async function startCullingSession(scanResult) {
   const { engine, rootName, rootHandle, entries } = scanResult;
   if (!entries.length) {
+    closeLoadingSplashSmooth();
     showToast('Tidak ditemukan file JPG/PNG/WEBP/RAW yang didukung di folder ini.');
     return;
   }
@@ -645,8 +956,11 @@ async function startCullingSession(scanResult) {
   state.activeFilter = 'all';
   state.isProcessing = true;
 
-  els.loadingSplash.classList.remove('hidden');
+  const scanStartAt = performance.now();
+  openLoadingSplash({ cancellable: true });
   els.loadingProgFill.style.width = '0%';
+  els.loadingPct.textContent = '0%';
+  els.loadingEta.textContent = 'Menghitung sisa waktu...';
   els.loadingText.textContent = `Memeriksa ketajaman dan ekspresi foto... (0 dari ${entries.length} foto)`;
   els.loadingSub.textContent = `Memproses ${entries.length} file lokal secara paralel`;
 
@@ -664,7 +978,12 @@ async function startCullingSession(scanResult) {
   const results = await state.pool.processAll(entries, {
     onProgress: (done, total, currentName) => {
       const pct = Math.round((done / total) * 100);
+      const elapsedSec = (performance.now() - scanStartAt) / 1000;
+      const etaSec = done >= 3 ? (elapsedSec / done) * (total - done) : -1;
+
       els.loadingProgFill.style.width = `${pct}%`;
+      els.loadingPct.textContent = `${pct}%`;
+      els.loadingEta.textContent = formatEta(etaSec);
       els.loadingText.textContent = `Memeriksa ketajaman dan ekspresi foto... (${done} dari ${total} foto)`;
       els.loadingSub.textContent = currentName;
     },
@@ -673,15 +992,21 @@ async function startCullingSession(scanResult) {
     }
   });
 
-  // Simpan hasil akhir setelah burst clustering
-  await savePhotoResultsBatch(state.sessionId, results);
+  const wasCancelled = state.pool?.aborted;
+  state.isProcessing = false;
+  closeLoadingSplashSmooth();
 
+  if (!results.length) {
+    showToast('Pemindaian dibatalkan.');
+    return;
+  }
+
+  await savePhotoResultsBatch(state.sessionId, results);
   state.results = results;
   state.resultMap = new Map(results.map((r) => [r.photoId, r]));
   state.selectedId = results[0]?.photoId || null;
-  state.isProcessing = false;
+  state.staggerReveal = true;
 
-  els.loadingSplash.classList.add('hidden');
   applyFilter();
 
   const counts = computeCounts();
@@ -695,35 +1020,50 @@ async function startCullingSession(scanResult) {
     stats: counts
   });
 
-  showToast(`Selesai menganalisis ${results.length} foto (${counts.best} Rekomendasi Terbaik).`);
+  showToast(
+    wasCancelled
+      ? `Pemindaian dihentikan (${results.length} foto berhasil dimuat).`
+      : `Selesai menganalisis ${results.length} foto (${counts.ai_pass} Lolos AI).`
+  );
   syncSessionLogToSheets(false);
 }
 
-// Ekspor Hasil
+// ============================================================================
+// Ekspor & Daftar Klien
+// ============================================================================
 async function handleMainExport() {
   const picked = getPickedResults();
   if (!picked.length) {
-    showToast('Belum ada foto berstatus Foto Lolos untuk diekspor.');
+    showToast('Belum ada foto berstatus Terpilih untuk diekspor.');
     return;
   }
   const entries = picked.map((r) => state.entryMap.get(r.photoId)).filter(Boolean);
-
   const targetFolder = els.exportStageSelect?.value || 'Foto_Terpilih';
+
   if (caps.hasDirectoryPicker && state.rootHandle) {
-    els.loadingSplash.classList.remove('hidden');
+    openLoadingSplash({ cancellable: false });
     els.loadingText.textContent = `Menyalin foto ke folder '${targetFolder}'... (0 dari ${entries.length})`;
+    els.loadingPct.textContent = '0%';
+    els.loadingEta.textContent = '';
     els.loadingProgFill.style.width = '0%';
     try {
-      const res = await copySelectedToFolderChromium(state.rootHandle, entries, (done, total, name) => {
-        els.loadingProgFill.style.width = `${Math.round((done / total) * 100)}%`;
-        els.loadingText.textContent = `Menyalin foto ke folder '${targetFolder}'... (${done} dari ${total})`;
-        els.loadingSub.textContent = name;
-      }, targetFolder);
+      const res = await copySelectedToFolderChromium(
+        state.rootHandle,
+        entries,
+        (done, total, name) => {
+          const pct = Math.round((done / total) * 100);
+          els.loadingProgFill.style.width = `${pct}%`;
+          els.loadingPct.textContent = `${pct}%`;
+          els.loadingText.textContent = `Menyalin foto ke folder '${targetFolder}'... (${done} dari ${total})`;
+          els.loadingSub.textContent = name;
+        },
+        targetFolder
+      );
       showToast(`${res.copied} foto berhasil disalin ke folder '${res.folderName}'.`);
     } catch (err) {
       showToast(err?.message || 'Gagal menyalin file ke folder.');
     } finally {
-      els.loadingSplash.classList.add('hidden');
+      closeLoadingSplashSmooth();
     }
   } else {
     els.fallbackExportModal.classList.remove('hidden');
@@ -739,15 +1079,19 @@ async function handleExportXmp() {
   );
 
   if (caps.hasDirectoryPicker && state.rootHandle) {
-    els.loadingSplash.classList.remove('hidden');
-    els.loadingText.textContent = `Membuat label Lightroom (.XMP)...`;
+    openLoadingSplash({ cancellable: false });
+    els.loadingText.textContent = 'Membuat label Lightroom (.XMP)...';
+    els.loadingPct.textContent = '0%';
+    els.loadingEta.textContent = '';
     try {
       const res = await writeXmpSidecarsChromium(entries, (e) => ratingMap.get(e.id), (done, total) => {
-        els.loadingProgFill.style.width = `${Math.round((done / total) * 100)}%`;
+        const pct = Math.round((done / total) * 100);
+        els.loadingProgFill.style.width = `${pct}%`;
+        els.loadingPct.textContent = `${pct}%`;
       });
       showToast(`${res.written} file label .XMP berhasil dibuat.`);
     } finally {
-      els.loadingSplash.classList.add('hidden');
+      closeLoadingSplashSmooth();
     }
   } else {
     exportXmpBundleAsZip(entries, (e) => ratingMap.get(e.id), `${state.projectName}_Label_XMP.zip`);
@@ -755,178 +1099,10 @@ async function handleExportXmp() {
   }
 }
 
-async function triggerPickFolder() {
-  if (caps.hasDirectoryPicker) {
-    try {
-      const scan = await openFolderChromium((count, name) => {
-        els.loadingSplash.classList.remove('hidden');
-        els.loadingText.textContent = `Memindai folder foto... (${count} file ditemukan)`;
-        els.loadingSub.textContent = name;
-      });
-      await startCullingSession(scan);
-    } catch (err) {
-      els.loadingSplash.classList.add('hidden');
-      if (err?.name !== 'AbortError') {
-        showToast(err?.message || 'Gagal membuka folder foto.');
-      }
-    }
-  } else {
-    els.fallbackInput.value = '';
-    els.fallbackInput.click();
-  }
-}
-
-// Event Listeners
-els.btnPickFolder.addEventListener('click', triggerPickFolder);
-els.btnPickFolderEmpty.addEventListener('click', triggerPickFolder);
-els.fallbackInput.addEventListener('change', async (ev) => {
-  const files = ev.target.files;
-  if (!files || !files.length) return;
-  const scan = parseFallbackFileList(files);
-  await startCullingSession(scan);
-});
-
-els.filterTabs.addEventListener('click', (ev) => {
-  const btn = ev.target.closest('.tab-btn');
-  if (!btn) return;
-  state.activeFilter = btn.dataset.filter;
-  applyFilter();
-});
-
-els.workspace.addEventListener('scroll', () => {
-  if (state.results.length) renderVirtualGrid();
-});
-window.addEventListener('scroll', () => {
-  if (window.innerWidth <= 768 && state.results.length) renderVirtualGrid();
-}, { passive: true });
-new ResizeObserver(() => {
-  if (state.results.length) renderVirtualGrid();
-}).observe(els.workspace);
-
-els.vgridWindow.addEventListener('click', (ev) => {
-  const btn = ev.target.closest('[data-act]');
-  if (btn) {
-    const act = btn.dataset.act;
-    const id = btn.dataset.id;
-    if (act === 'pick') setPhotoUserStatus(id, 'picked');
-    else if (act === 'reject') setPhotoUserStatus(id, 'rejected');
-    else if (act === 'select-zoom') {
-      state.selectedId = id;
-      renderVirtualGrid();
-      openFaceZoomModal(id);
-    }
-    return;
-  }
-  const card = ev.target.closest('.photo-card');
-  if (card) {
-    state.selectedId = card.dataset.id;
-    renderVirtualGrid();
-  }
-});
-
-els.btnFaceZoom.addEventListener('click', () => openFaceZoomModal());
-els.zoomToggleScale.addEventListener('click', () => {
-  state.zoomedIn = !state.zoomedIn;
-  applyZoomTransform(state.resultMap.get(state.selectedId));
-});
-els.zoomPickBtn.addEventListener('click', () => {
-  if (state.selectedId) setPhotoUserStatus(state.selectedId, 'picked');
-});
-els.zoomRejectBtn.addEventListener('click', () => {
-  if (state.selectedId) setPhotoUserStatus(state.selectedId, 'rejected');
-});
-els.zoomCloseBtn.addEventListener('click', closeFaceZoomModal);
-
-els.btnCompare.addEventListener('click', openCompareModal);
-els.compareCloseBtn.addEventListener('click', closeCompareModal);
-els.cmpPickLeft.addEventListener('click', () => {
-  if (cmpPairIds[0]) setPhotoUserStatus(cmpPairIds[0], 'picked');
-  closeCompareModal();
-});
-els.cmpPickRight.addEventListener('click', () => {
-  if (cmpPairIds[1]) setPhotoUserStatus(cmpPairIds[1], 'picked');
-  closeCompareModal();
-});
-
-els.btnExportMain.addEventListener('click', handleMainExport);
-els.btnExportXmp.addEventListener('click', handleExportXmp);
-els.btnLogSheets.addEventListener('click', () => syncSessionLogToSheets(true));
-
-// Fallback Export Modal Buttons
-els.fbCloseBtn.addEventListener('click', () => els.fallbackExportModal.classList.add('hidden'));
-els.fbBtnZip.addEventListener('click', async () => {
-  els.fallbackExportModal.classList.add('hidden');
-    els.clientListModal.classList.add('hidden');
-  const entries = getPickedResults().map((r) => state.entryMap.get(r.photoId)).filter(Boolean);
-  els.loadingSplash.classList.remove('hidden');
-  els.loadingText.textContent = `Mengemas ${entries.length} foto ke arsip ZIP...`;
-  try {
-    const tf = els.exportStageSelect?.value || 'Foto_Terpilih';
-    await exportSelectedAsZip(entries, `${state.projectName || 'Sortir'}_${tf}.zip`, (done, total, name) => {
-      els.loadingProgFill.style.width = `${Math.round((done / total) * 100)}%`;
-      els.loadingSub.textContent = name;
-    }, tf);
-    showToast('Paket Foto (ZIP) berhasil diunduh.');
-  } finally {
-    els.loadingSplash.classList.add('hidden');
-  }
-});
-els.fbBtnBat.addEventListener('click', () => {
-  const entries = getPickedResults().map((r) => state.entryMap.get(r.photoId)).filter(Boolean);
-  downloadOrganizerScript(entries, 'windows', els.exportStageSelect?.value || 'Foto_Terpilih');
-  showToast('Skrip Windows (.bat) diunduh. Letakkan di folder foto lalu klik 2x.');
-});
-els.fbBtnMac.addEventListener('click', () => {
-  const entries = getPickedResults().map((r) => state.entryMap.get(r.photoId)).filter(Boolean);
-  downloadOrganizerScript(entries, 'mac', els.exportStageSelect?.value || 'Foto_Terpilih');
-  showToast('Skrip macOS (.command) diunduh. Letakkan di folder foto.');
-});
-els.fbBtnXmp.addEventListener('click', () => {
-  els.fallbackExportModal.classList.add('hidden');
-  handleExportXmp();
-});
-
-// Keyboard Shortcuts
-document.addEventListener('keydown', (ev) => {
-  if (ev.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target.tagName)) return;
-  if (!state.results.length) return;
-
-  if (ev.key === 'Escape') {
-    closeFaceZoomModal();
-    closeCompareModal();
-    els.fallbackExportModal.classList.add('hidden');
-    return;
-  }
-
-  if (ev.key === 'ArrowRight') {
-    ev.preventDefault();
-    selectRelative(1);
-  } else if (ev.key === 'ArrowLeft') {
-    ev.preventDefault();
-    selectRelative(-1);
-  } else if (ev.key === 'p' || ev.key === 'P' || ev.key === '1') {
-    ev.preventDefault();
-    if (state.selectedId) setPhotoUserStatus(state.selectedId, 'picked');
-  } else if (ev.key === 'x' || ev.key === 'X' || ev.key === '0') {
-    ev.preventDefault();
-    if (state.selectedId) setPhotoUserStatus(state.selectedId, 'rejected');
-  } else if (ev.code === 'Space') {
-    ev.preventDefault();
-    if (els.zoomModal.classList.contains('hidden')) openFaceZoomModal();
-    else closeFaceZoomModal();
-  } else if (ev.key === 'c' || ev.key === 'C') {
-    ev.preventDefault();
-    if (els.compareModal.classList.contains('hidden')) openCompareModal();
-    else closeCompareModal();
-  }
-});
-
-
 function parseClientFilenameList(rawText) {
-  // Mendukung format chat WhatsApp: baris baru, koma, titik koma, spasi, nomor urut (1. / 2)), tanda kutip
   const tokens = String(rawText || '')
     .split(/[\r\n,;\t\s]+/)
-    .map((t) => t.trim().replace(/^[("'*\-]+|[)"'.,:;]+$/g, ''))
+    .map((t) => t.trim().replace(/^[("'*\\-]+|[)"'.,:;]+$/g, ''))
     .filter((t) => t && !/^\d+\.?$/.test(t));
 
   const unique = [];
@@ -975,7 +1151,6 @@ async function applyClientFilenameList() {
 
     const hitFull = wantedFull.has(full);
     const hitStem = wantedStem.has(stem);
-
     if (hitFull || hitStem) {
       matchedIds.add(r.photoId);
       if (hitFull) matchedTokens.add(full);
@@ -994,27 +1169,245 @@ async function applyClientFilenameList() {
   }
 
   for (const r of state.results) {
-    if (matchedIds.has(r.photoId)) {
-      r.userStatus = 'picked';
-    } else if (focusOnly) {
-      r.userStatus = 'rejected';
-    }
+    if (matchedIds.has(r.photoId)) r.userStatus = 'picked';
+    else if (focusOnly) r.userStatus = 'rejected';
   }
 
   await savePhotoResultsBatch(state.sessionId, state.results);
 
   els.clientMatchReport.classList.remove('hidden');
   els.clientMatchReport.innerHTML = `
-    <div><strong>${matchedIds.size} file cocok</strong> ditandai sebagai <em>Foto Lolos</em> dari ${names.length} nama di daftar klien.</div>
+    <div><strong>${matchedIds.size} file cocok</strong> ditandai sebagai <em>Terpilih</em> dari ${names.length} nama di daftar klien.</div>
     ${missing.length ? `<div class="match-missing">Tidak ditemukan di folder (${missing.length}): ${escapeHtml(missing.slice(0, 12).join(', '))}${missing.length > 12 ? ', ...' : ''}</div>` : ''}
   `;
 
   state.activeFilter = 'picked';
   applyFilter();
-  showToast(`${matchedIds.size} foto pilihan klien siap dipindah ke '${els.exportStageSelect?.value || 'Foto_Terpilih'}'.`);
+  showToast(`${matchedIds.size} foto pilihan klien siap disalin ke '${els.exportStageSelect?.value || 'Foto_Terpilih'}'.`);
 }
 
+async function triggerPickFolder() {
+  if (caps.hasDirectoryPicker) {
+    try {
+      const scan = await openFolderChromium((count, name) => {
+        openLoadingSplash({ cancellable: false });
+        els.loadingText.textContent = `Memindai folder foto... (${count} file ditemukan)`;
+        els.loadingPct.textContent = '';
+        els.loadingEta.textContent = '';
+        els.loadingSub.textContent = name;
+      });
+      await startCullingSession(scan);
+    } catch (err) {
+      closeLoadingSplashSmooth();
+      if (err?.name !== 'AbortError') {
+        showToast(err?.message || 'Gagal membuka folder foto.');
+      }
+    }
+  } else {
+    els.fallbackInput.value = '';
+    els.fallbackInput.click();
+  }
+}
+
+// ============================================================================
+// Event Listeners
+// ============================================================================
+els.btnPickFolder.addEventListener('click', triggerPickFolder);
+els.btnPickFolderEmpty.addEventListener('click', triggerPickFolder);
+els.fallbackInput.addEventListener('change', async (ev) => {
+  const files = ev.target.files;
+  if (!files || !files.length) return;
+  const scan = parseFallbackFileList(files);
+  await startCullingSession(scan);
+});
+
+els.btnCancelScan.addEventListener('click', () => {
+  if (state.pool) state.pool.abort();
+  closeLoadingSplashSmooth();
+});
+
+els.filterTabs.addEventListener('click', (ev) => {
+  const btn = ev.target.closest('.tab-btn');
+  if (!btn) return;
+  state.activeFilter = btn.dataset.filter;
+  applyFilter();
+});
+
+// Live Sensitivity Controls (0ms Re-Filter)
+els.btnToggleSens.addEventListener('click', () => {
+  const open = els.sensitivityPanel.classList.toggle('hidden');
+  els.btnToggleSens.classList.toggle('active-toggle', !open);
+});
+
+function syncSensitivityUiFromState() {
+  els.rngMinSharp.value = String(state.sensitivity.minSharp);
+  els.rngMinBright.value = String(state.sensitivity.minBright);
+  els.rngMaxBright.value = String(state.sensitivity.maxBright);
+  els.chkRequireEyes.checked = Boolean(state.sensitivity.requireEyes);
+  els.valMinSharp.textContent = String(state.sensitivity.minSharp);
+  els.valMinBright.textContent = String(state.sensitivity.minBright);
+  els.valMaxBright.textContent = String(state.sensitivity.maxBright);
+}
+
+function onSensitivityChange() {
+  state.sensitivity.minSharp = Number(els.rngMinSharp.value);
+  state.sensitivity.minBright = Math.min(Number(els.rngMinBright.value), Number(els.rngMaxBright.value) - 10);
+  state.sensitivity.maxBright = Math.max(Number(els.rngMaxBright.value), state.sensitivity.minBright + 10);
+  state.sensitivity.requireEyes = els.chkRequireEyes.checked;
+  syncSensitivityUiFromState();
+  els.sensitivityPanel.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('active-toggle'));
+  if (state.results.length) applyFilter();
+}
+
+[els.rngMinSharp, els.rngMinBright, els.rngMaxBright, els.chkRequireEyes].forEach((el) => {
+  el.addEventListener('input', onSensitivityChange);
+});
+
+els.sensitivityPanel.querySelectorAll('[data-preset]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.preset;
+    if (!PRESETS[key]) return;
+    state.sensitivity = { ...PRESETS[key] };
+    syncSensitivityUiFromState();
+    els.sensitivityPanel.querySelectorAll('[data-preset]').forEach((b) => {
+      b.classList.toggle('active-toggle', b === btn);
+    });
+    if (state.results.length) applyFilter();
+  });
+});
+
+// Batch Actions
+els.btnPickAllAi.addEventListener('click', async () => {
+  const targets = state.results.filter((r) => evaluateAiDecision(r).pass && r.userStatus !== 'picked');
+  if (!targets.length) {
+    showToast('Semua foto yang lolos AI sudah terpilih.');
+    return;
+  }
+  for (const item of targets) item.userStatus = 'picked';
+  await savePhotoResultsBatch(state.sessionId, targets);
+  applyFilter();
+  showToast(`${targets.length} foto Lolos AI ditambahkan ke Terpilih / Final.`);
+});
+
+els.btnCopyFilenames.addEventListener('click', async () => {
+  const picked = getPickedResults();
+  if (!picked.length) return;
+  const text = picked.map((r) => r.name).join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(`${picked.length} nama file disalin ke clipboard.`);
+  } catch (_) {
+    showToast('Gagal menyalin otomatis. Gunakan Daftar Klien untuk cek manual.');
+  }
+});
+
+// Scroll & Resize Listeners
+els.workspace.addEventListener('scroll', () => {
+  if (state.results.length) renderVirtualGrid();
+});
+window.addEventListener('scroll', () => {
+  if (window.innerWidth <= 768 && state.results.length) renderVirtualGrid();
+}, { passive: true });
+new ResizeObserver(() => {
+  if (state.results.length) renderVirtualGrid();
+}).observe(els.workspace);
+
+// Card Actions
+els.vgridWindow.addEventListener('click', (ev) => {
+  const btn = ev.target.closest('[data-act]');
+  if (btn) {
+    const act = btn.dataset.act;
+    const id = btn.dataset.id;
+    if (act === 'pick') setPhotoUserStatus(id, 'picked');
+    else if (act === 'reject') setPhotoUserStatus(id, 'rejected');
+    else if (act === 'select-zoom') {
+      state.selectedId = id;
+      renderVirtualGrid();
+      openFaceZoomModal(id);
+    }
+    return;
+  }
+  const card = ev.target.closest('.photo-card');
+  if (card) {
+    state.selectedId = card.dataset.id;
+    renderVirtualGrid();
+  }
+});
+
+// Modal Zoom Actions
+els.btnFaceZoom.addEventListener('click', () => openFaceZoomModal());
+els.zoomPrevBtn.addEventListener('click', () => selectRelative(-1));
+els.zoomNextBtn.addEventListener('click', () => selectRelative(1));
+els.zoomToggleScale.addEventListener('click', () => {
+  if (zState.scale > 1.05) resetZoomToFit(true);
+  else focusZoomOnFace(state.resultMap.get(state.selectedId));
+});
+els.zoomPickBtn.addEventListener('click', () => {
+  if (state.selectedId) setPhotoUserStatus(state.selectedId, 'picked');
+});
+els.zoomRejectBtn.addEventListener('click', () => {
+  if (state.selectedId) setPhotoUserStatus(state.selectedId, 'rejected');
+});
+els.zoomCloseBtn.addEventListener('click', closeFaceZoomModal);
+
+// Compare & Export Actions
+els.btnCompare.addEventListener('click', openCompareModal);
+els.compareCloseBtn.addEventListener('click', closeCompareModal);
+els.cmpPickLeft.addEventListener('click', () => {
+  if (cmpPairIds[0]) setPhotoUserStatus(cmpPairIds[0], 'picked');
+  closeCompareModal();
+});
+els.cmpPickRight.addEventListener('click', () => {
+  if (cmpPairIds[1]) setPhotoUserStatus(cmpPairIds[1], 'picked');
+  closeCompareModal();
+});
+
 els.exportStageSelect.addEventListener('change', () => updateCountsAndTabs());
+els.btnExportMain.addEventListener('click', handleMainExport);
+els.btnExportXmp.addEventListener('click', handleExportXmp);
+els.btnLogSheets.addEventListener('click', () => syncSessionLogToSheets(true));
+
+els.fbCloseBtn.addEventListener('click', () => els.fallbackExportModal.classList.add('hidden'));
+els.fbBtnZip.addEventListener('click', async () => {
+  els.fallbackExportModal.classList.add('hidden');
+  const entries = getPickedResults().map((r) => state.entryMap.get(r.photoId)).filter(Boolean);
+  const tf = els.exportStageSelect?.value || 'Foto_Terpilih';
+  openLoadingSplash({ cancellable: false });
+  els.loadingText.textContent = `Mengemas ${entries.length} foto ke arsip ZIP...`;
+  els.loadingPct.textContent = '0%';
+  els.loadingEta.textContent = '';
+  try {
+    await exportSelectedAsZip(
+      entries,
+      `${state.projectName || 'Sortir'}_${tf}.zip`,
+      (done, total, name) => {
+        const pct = Math.round((done / total) * 100);
+        els.loadingProgFill.style.width = `${pct}%`;
+        els.loadingPct.textContent = `${pct}%`;
+        els.loadingSub.textContent = name;
+      },
+      tf
+    );
+    showToast('Paket Foto (ZIP) berhasil diunduh.');
+  } finally {
+    closeLoadingSplashSmooth();
+  }
+});
+els.fbBtnBat.addEventListener('click', () => {
+  const entries = getPickedResults().map((r) => state.entryMap.get(r.photoId)).filter(Boolean);
+  downloadOrganizerScript(entries, 'windows', els.exportStageSelect?.value || 'Foto_Terpilih');
+  showToast('Skrip Windows (.bat) diunduh.');
+});
+els.fbBtnMac.addEventListener('click', () => {
+  const entries = getPickedResults().map((r) => state.entryMap.get(r.photoId)).filter(Boolean);
+  downloadOrganizerScript(entries, 'mac', els.exportStageSelect?.value || 'Foto_Terpilih');
+  showToast('Skrip macOS (.command) diunduh.');
+});
+els.fbBtnXmp.addEventListener('click', () => {
+  els.fallbackExportModal.classList.add('hidden');
+  handleExportXmp();
+});
+
 els.btnClientList.addEventListener('click', () => {
   els.clientMatchReport.classList.add('hidden');
   els.clientListModal.classList.remove('hidden');
@@ -1023,34 +1416,44 @@ els.btnClientList.addEventListener('click', () => {
 els.btnClientListClose.addEventListener('click', () => els.clientListModal.classList.add('hidden'));
 els.btnApplyClientList.addEventListener('click', applyClientFilenameList);
 
+// Keyboard Shortcuts (Desktop)
+document.addEventListener('keydown', (ev) => {
+  if (ev.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target.tagName)) return;
+  if (!state.results.length) return;
 
-function applySortirTabBranding() {
-  try {
-    const unified = JSON.parse(localStorage.getItem('smartlog.v4.unified') || '{}');
-    const cfg = unified?.cfg || {};
-    const vendor = unified?.vendor || {};
-    const brand = (cfg.tabTitle || cfg.brandName || 'Smart Log').trim();
-    document.title = `Sortir Foto · ${brand}`;
+  if (ev.key === 'Escape') {
+    closeFaceZoomModal();
+    closeCompareModal();
+    els.fallbackExportModal.classList.add('hidden');
+    els.clientListModal.classList.add('hidden');
+    return;
+  }
 
-    const acc = cfg.acc || '#7c3aed';
-    const ini = (cfg.brandName || 'SL').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'SL';
-    const svgCam = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${acc}"/><path d="M18 23h7l3-4h8l3 4h7a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V27a4 4 0 0 1 4-4z" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="32" cy="36" r="7" fill="none" stroke="#fff" stroke-width="3.5"/></svg>`)}`;
-    const svgIni = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${acc}"/><text x="32" y="42" text-anchor="middle" font-family="system-ui,sans-serif" font-size="26" font-weight="800" fill="#fff">${ini}</text></svg>`)}`;
-    const blankGif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-
-    const logoSrc = cfg.brandLogo || vendor.logoImg || '';
-    const tIcon = cfg.tabIcon || 'cam';
-    let favHref = svgCam;
-    if (tIcon === 'none') favHref = blankGif;
-    else if (tIcon === 'initials') favHref = svgIni;
-    else if (tIcon === 'logo' && logoSrc) favHref = logoSrc;
-
-    const favEl = document.getElementById('appFavicon');
-    if (favEl) favEl.setAttribute('href', favHref);
-  } catch (_) {}
-}
+  if (ev.key === 'ArrowRight') {
+    ev.preventDefault();
+    selectRelative(1);
+  } else if (ev.key === 'ArrowLeft') {
+    ev.preventDefault();
+    selectRelative(-1);
+  } else if (ev.key === 'p' || ev.key === 'P' || ev.key === '1') {
+    ev.preventDefault();
+    if (state.selectedId) setPhotoUserStatus(state.selectedId, 'picked');
+  } else if (ev.key === 'x' || ev.key === 'X' || ev.key === '0') {
+    ev.preventDefault();
+    if (state.selectedId) setPhotoUserStatus(state.selectedId, 'rejected');
+  } else if (ev.code === 'Space') {
+    ev.preventDefault();
+    if (els.zoomModal.classList.contains('hidden')) openFaceZoomModal();
+    else closeFaceZoomModal();
+  } else if (ev.key === 'c' || ev.key === 'C') {
+    ev.preventDefault();
+    if (els.compareModal.classList.contains('hidden')) openCompareModal();
+    else closeCompareModal();
+  }
+});
 
 // Boot
 applySortirTabBranding();
+syncSensitivityUiFromState();
 renderLucide(document);
 updateCountsAndTabs();
