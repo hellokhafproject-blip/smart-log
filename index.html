@@ -2063,6 +2063,7 @@ function buildNavItemsHtml() {
     isFeatOn('showSched') ? nav('sched','cal',t('navSched')) : '',
     (!isClient() && isFeatOn('showTasks')) ? nav('tasks','tasks',t('navTasks'), openTasks?`<span class="dot">${openTasks}</span>`:'') : '',
     isFeatOn('showInv') ? nav('inv','file',t('navInv')) : '',
+    !gMode ? `<a class="ni" href="./sortir/" style="text-decoration:none" title="${L('Sortir Foto Cerdas','Smart Photo Culling')}">${ic('cam')}<span>${L('Sortir Foto','Photo Culling')}</span></a>` : '',
     (!gMode && isFeatOn('showAi')) ? nav('ai','bot',t('navAi')) : '',
     (!gMode && isFeatOn('showSum')) ? nav('sum','chart',t('navSum')) : ''
   ].filter(Boolean);

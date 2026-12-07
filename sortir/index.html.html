@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sortir Foto Cerdas — Smart Log Studio</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand-group">
+        <a href="../index.html" class="back-btn" title="Kembali ke Smart Log">
+          <i data-lucide="arrow-left" width="15" height="15"></i>
+          <span>Smart Log</span>
+        </a>
+        <div class="title-wrap">
+          <h1>
+            <i data-lucide="aperture" width="18" height="18" style="color:#a78bfa"></i>
+            <span>Sortir Foto Cerdas</span>
+          </h1>
+          <p>Kurasi foto terbaik dari ribuan jepretan dalam hitungan menit. File asli tetap aman di perangkat Anda.</p>
+        </div>
+      </div>
+
+      <div class="trust-pill">
+        <i data-lucide="lock" width="13" height="13"></i>
+        <span>100% Privat &amp; Lokal — Foto tidak diunggah ke server dan folder asli tidak diubah.</span>
+      </div>
+
+      <div class="top-actions">
+        <input id="fallbackFolderInput" type="file" webkitdirectory directory multiple hidden>
+        <button type="button" class="btn btn-primary" id="btnPickFolder">
+          <i data-lucide="folder-open" width="16" height="16"></i>
+          <span>Pilih Folder Foto</span>
+        </button>
+        <button type="button" class="btn" id="btnFaceZoom" disabled>
+          <i data-lucide="scan-search" width="16" height="16"></i>
+          <span>Cek Fokus Wajah (Spasi)</span>
+        </button>
+        <button type="button" class="btn" id="btnCompare" disabled>
+          <i data-lucide="columns-2" width="16" height="16"></i>
+          <span>Bandingkan Foto (C)</span>
+        </button>
+        <button type="button" class="btn btn-emerald" id="btnExportMain" disabled>
+          <i data-lucide="folder-check" width="16" height="16"></i>
+          <span id="btnExportLabel">Simpan ke Folder 'Foto_Terpilih'</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Filter Tabs & Session Bar -->
+    <section class="toolbar">
+      <nav class="filter-tabs" id="filterTabs" aria-label="Filter Hasil Sortir">
+        <button type="button" class="tab-btn active" data-filter="all">
+          <i data-lucide="layout-grid" width="14" height="14"></i>
+          <span>Semua Foto</span>
+          <span class="tab-count" id="cnt-all">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-filter="best">
+          <i data-lucide="sparkles" width="14" height="14"></i>
+          <span>Rekomendasi Terbaik</span>
+          <span class="tab-count" id="cnt-best">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-filter="picked">
+          <i data-lucide="check-circle-2" width="14" height="14"></i>
+          <span>Foto Lolos</span>
+          <span class="tab-count" id="cnt-picked">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-filter="burst">
+          <i data-lucide="layers" width="14" height="14"></i>
+          <span>Pose Mirip</span>
+          <span class="tab-count" id="cnt-burst">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-filter="eyes_closed">
+          <i data-lucide="eye-off" width="14" height="14"></i>
+          <span>Mata Tertutup</span>
+          <span class="tab-count" id="cnt-eyes_closed">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-filter="blurry">
+          <i data-lucide="focus" width="14" height="14"></i>
+          <span>Kurang Tajam</span>
+          <span class="tab-count" id="cnt-blurry">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-filter="exposure">
+          <i data-lucide="sun-medium" width="14" height="14"></i>
+          <span>Cahaya Ekstrem</span>
+          <span class="tab-count" id="cnt-exposure">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-filter="rejected">
+          <i data-lucide="x-circle" width="14" height="14"></i>
+          <span>Tidak Dipilih</span>
+          <span class="tab-count" id="cnt-rejected">0</span>
+        </button>
+      </nav>
+
+      <div class="toolbar-right">
+        <button type="button" class="btn btn-sm" id="btnExportXmp" disabled>
+          <i data-lucide="tag" width="14" height="14"></i>
+          <span>Ekspor Label Lightroom (.XMP)</span>
+        </button>
+        <button type="button" class="btn btn-sm" id="btnLogSheets" disabled>
+          <i data-lucide="cloud-upload" width="14" height="14"></i>
+          <span>Catat Sesi ke Sheets</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Virtualized Workspace -->
+    <main class="workspace" id="workspace">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon-wrap">
+          <i data-lucide="images" width="26" height="26"></i>
+        </div>
+        <h2>Siap Menyortir Ribuan Foto Secara Lokal</h2>
+        <p>Pilih folder hasil pemotretan (JPG, PNG, WEBP, CR2, CR3, NEF, ARW, RAF, atau DNG). AI akan menilai ketajaman wajah, kedipan mata, pencahayaan, dan pose mirip langsung di perangkat Anda.</p>
+        <button type="button" class="btn btn-primary" id="btnPickFolderEmpty">
+          <i data-lucide="folder-open" width="16" height="16"></i>
+          <span>Pilih Folder Foto</span>
+        </button>
+
+        <div class="empty-specs">
+          <div class="spec-card">
+            <strong><i data-lucide="cpu" width="14" height="14" style="color:#a78bfa"></i> Pemrosesan Paralel</strong>
+            <span>Ekstraksi pratinjau RAW cepat dan analisis wajah MediaPipe langsung di Web Worker.</span>
+          </div>
+          <div class="spec-card">
+            <strong><i data-lucide="shield-check" width="14" height="14" style="color:#10b981"></i> Folder Asli Utuh</strong>
+            <span>Mode salin default menjaga file asli tetap aman tanpa modifikasi atau unggah ke cloud.</span>
+          </div>
+          <div class="spec-card">
+            <strong><i data-lucide="hard-drive" width="14" height="14" style="color:#a78bfa"></i> Hemat Memori</strong>
+            <span>Grid tervirtualisasi dan LRU Cache 150 thumbnail aman untuk 1.000–5.000 foto.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="vgrid-viewport hidden" id="vgridViewport">
+        <div class="vgrid-canvas" id="vgridCanvas">
+          <div class="vgrid-window" id="vgridWindow"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Keyboard Shortcut Bar -->
+    <footer class="shortcut-bar">
+      <div class="kbd-list">
+        <span class="kbd-item"><kbd>&larr;</kbd><kbd>&rarr;</kbd> Navigasi</span>
+        <span class="kbd-item"><kbd>P</kbd> / <kbd>1</kbd> Foto Lolos</span>
+        <span class="kbd-item"><kbd>X</kbd> / <kbd>0</kbd> Tidak Dipilih</span>
+        <span class="kbd-item"><kbd>Spasi</kbd> Cek Fokus Wajah</span>
+        <span class="kbd-item"><kbd>C</kbd> Bandingkan Foto</span>
+      </div>
+      <div id="sessionMetaText">Menunggu folder foto...</div>
+    </footer>
+  </div>
+
+  <!-- 5-Dot Seamless Wave Loading Splash -->
+  <div class="splash-overlay hidden" id="loadingSplash">
+    <div class="dots-stage" aria-hidden="true">
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+    </div>
+    <div class="splash-text" id="loadingText">Memeriksa ketajaman dan ekspresi foto... (0 dari 0 foto)</div>
+    <div class="prog-track">
+      <div class="prog-fill" id="loadingProgFill"></div>
+    </div>
+    <div class="splash-sub" id="loadingSub">Menyiapkan pratinjau lokal &amp; analisis wajah</div>
+  </div>
+
+  <!-- Modal Cek Fokus Wajah (Spasi) -->
+  <div class="modal-backdrop hidden" id="zoomModal">
+    <div class="modal-header">
+      <div class="modal-title">
+        <i data-lucide="scan-search" width="18" height="18" style="color:#a78bfa"></i>
+        <span id="zoomTitle">Cek Fokus Wajah</span>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn btn-sm" id="zoomToggleScale">Zoom 100% / Fit</button>
+        <button type="button" class="btn btn-sm" id="zoomPickBtn">
+          <i data-lucide="check-circle-2" width="14" height="14"></i>
+          <span>Pilih (P)</span>
+        </button>
+        <button type="button" class="btn btn-sm" id="zoomRejectBtn">
+          <i data-lucide="x-circle" width="14" height="14"></i>
+          <span>Lewati (X)</span>
+        </button>
+        <button type="button" class="btn btn-sm" id="zoomCloseBtn">
+          <i data-lucide="x" width="15" height="15"></i>
+          <span>Tutup (Esc)</span>
+        </button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="zoom-stage">
+        <img id="zoomImg" alt="Pratinjau Fokus Wajah">
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Bandingkan Foto (C) -->
+  <div class="modal-backdrop hidden" id="compareModal">
+    <div class="modal-header">
+      <div class="modal-title">
+        <i data-lucide="columns-2" width="18" height="18" style="color:#a78bfa"></i>
+        <span>Bandingkan Foto (Side-by-Side)</span>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn btn-sm" id="compareCloseBtn">
+          <i data-lucide="x" width="15" height="15"></i>
+          <span>Tutup (Esc)</span>
+        </button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="compare-grid">
+        <div class="compare-pane">
+          <div class="compare-pane-head">
+            <span id="cmpLeftName">-</span>
+            <button type="button" class="btn btn-sm" id="cmpPickLeft">Pilih Kiri</button>
+          </div>
+          <div class="compare-pane-img">
+            <img id="cmpLeftImg" alt="Foto Kiri">
+          </div>
+        </div>
+        <div class="compare-pane">
+          <div class="compare-pane-head">
+            <span id="cmpRightName">-</span>
+            <button type="button" class="btn btn-sm" id="cmpPickRight">Pilih Kanan</button>
+          </div>
+          <div class="compare-pane-img">
+            <img id="cmpRightImg" alt="Foto Kanan">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Opsi Ekspor Universal Fallback (Safari/Firefox) -->
+  <div class="modal-backdrop hidden" id="fallbackExportModal">
+    <div class="dialog-card">
+      <h3>Ekspor Foto Terpilih</h3>
+      <p>Browser ini menggunakan mode kompatibilitas universal. Pilih metode penyimpanan yang paling nyaman (file asli di komputer tetap aman):</p>
+      <div class="export-stack">
+        <button type="button" class="btn btn-emerald" id="fbBtnZip">
+          <i data-lucide="archive" width="16" height="16"></i>
+          <span>Unduh Paket Foto (ZIP)</span>
+        </button>
+        <button type="button" class="btn" id="fbBtnBat">
+          <i data-lucide="file-code-2" width="16" height="16"></i>
+          <span>Unduh Skrip Rapikan Otomatis (Windows .BAT)</span>
+        </button>
+        <button type="button" class="btn" id="fbBtnMac">
+          <i data-lucide="terminal" width="16" height="16"></i>
+          <span>Unduh Skrip Rapikan Otomatis (macOS .command)</span>
+        </button>
+        <button type="button" class="btn" id="fbBtnXmp">
+          <i data-lucide="tag" width="16" height="16"></i>
+          <span>Ekspor Label Lightroom (.XMP)</span>
+        </button>
+        <button type="button" class="btn btn-sm" id="fbCloseBtn" style="margin-top:6px">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toastBox"></div>
+
+  <script type="module" src="./js/studio-ui.js"></script>
+</body>
+</html>
