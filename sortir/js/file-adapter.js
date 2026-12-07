@@ -12,6 +12,7 @@ export const RAW_EXTS = new Set(['cr2', 'cr3', 'nef', 'arw', 'raf', 'dng']);
 export const ALL_SUPPORTED_EXTS = new Set([...IMAGE_EXTS, ...RAW_EXTS]);
 
 const EXPORT_FOLDER_NAME = 'Foto_Terpilih';
+const RESERVED_EXPORT_FOLDERS = new Set(['Foto_Terpilih', 'Siap_Edit', 'Siap_Upload']);
 
 export function detectFileEngineCapabilities() {
   const hasDirectoryPicker = typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
@@ -78,7 +79,7 @@ export async function openFolderChromium(onScanProgress = null) {
     for await (const [name, handle] of dirHandle.entries()) {
       if (name.startsWith('.')) continue;
       if (handle.kind === 'directory') {
-        if (name === EXPORT_FOLDER_NAME) continue;
+        if (RESERVED_EXPORT_FOLDERS.has(name)) continue;
         await walk(handle, prefixPath ? `${prefixPath}/${name}` : name);
       } else if (handle.kind === 'file') {
         const ext = getExt(name);
@@ -134,7 +135,7 @@ export function parseFallbackFileList(fileList, onScanProgress = null) {
     if (i === 0 && parts.length > 1) {
       rootName = parts[0];
     }
-    if (parts.some((p) => p === EXPORT_FOLDER_NAME || p.startsWith('.'))) {
+    if (parts.some((p) => RESERVED_EXPORT_FOLDERS.has(p) || p.startsWith('.'))) {
       continue;
     }
 
@@ -176,9 +177,10 @@ export function parseFallbackFileList(fileList, onScanProgress = null) {
  * Chromium: Menyalin file lolos secara aman ke subfolder baru `Foto_Terpilih`
  * tanpa mengubah atau memindahkan file asli.
  */
-export async function copySelectedToFolderChromium(rootHandle, selectedEntries, onProgress = null) {
+export async function copySelectedToFolderChromium(rootHandle, selectedEntries, onProgress = null, targetFolder = EXPORT_FOLDER_NAME) {
   if (!rootHandle) throw new Error('Directory handle tidak tersedia.');
-  const targetDir = await rootHandle.getDirectoryHandle(EXPORT_FOLDER_NAME, { create: true });
+  const safeFolder = String(targetFolder || EXPORT_FOLDER_NAME).trim() || EXPORT_FOLDER_NAME;
+  const targetDir = await rootHandle.getDirectoryHandle(safeFolder, { create: true });
 
   const usedNames = new Set();
   let copied = 0;
@@ -208,7 +210,7 @@ export async function copySelectedToFolderChromium(rootHandle, selectedEntries, 
     if (onProgress) onProgress(copied, total, destName);
   }
 
-  return { folderName: EXPORT_FOLDER_NAME, copied };
+  return { folderName: safeFolder, copied };
 }
 
 /**
@@ -240,7 +242,7 @@ export async function writeXmpSidecarsChromium(entries, ratingResolver, onProgre
  * Universal Fallback: Ekspor paket foto lolos sebagai Zero-Compression Streaming ZIP via fflate.
  * Menggunakan level Store (ZipPassThrough) agar ratusan foto beresolusi penuh cepat dikemas & hemat RAM.
  */
-export async function exportSelectedAsZip(selectedEntries, zipFilename = 'Foto_Terpilih.zip', onProgress = null) {
+export async function exportSelectedAsZip(selectedEntries, zipFilename = 'Foto_Terpilih.zip', onProgress = null, targetFolder = EXPORT_FOLDER_NAME) {
   const chunks = [];
   let doneResolve;
   let doneReject;
@@ -271,7 +273,8 @@ export async function exportSelectedAsZip(selectedEntries, zipFilename = 'Foto_T
 
     const file = await entry.getFile();
     const buf = new Uint8Array(await file.arrayBuffer());
-    const passFile = new ZipPassThrough(`${EXPORT_FOLDER_NAME}/${destName}`);
+    const safeFolder = String(targetFolder || EXPORT_FOLDER_NAME).trim() || EXPORT_FOLDER_NAME;
+    const passFile = new ZipPassThrough(`${safeFolder}/${destName}`);
     zip.add(passFile);
     passFile.push(buf, true);
 
@@ -350,14 +353,15 @@ export function generateOrganizerScripts(selectedEntries, targetFolder = EXPORT_
   };
 }
 
-export function downloadOrganizerScript(selectedEntries, platform = 'windows') {
-  const { batContent, commandContent } = generateOrganizerScripts(selectedEntries);
+export function downloadOrganizerScript(selectedEntries, platform = 'windows', targetFolder = EXPORT_FOLDER_NAME) {
+  const safeFolder = String(targetFolder || EXPORT_FOLDER_NAME).trim() || EXPORT_FOLDER_NAME;
+  const { batContent, commandContent } = generateOrganizerScripts(selectedEntries, safeFolder);
   if (platform === 'mac') {
     const blob = new Blob([commandContent], { type: 'text/plain;charset=utf-8' });
-    triggerBrowserDownload(blob, 'Rapikan_Foto_Terpilih_Mac.command');
+    triggerBrowserDownload(blob, `Rapikan_${safeFolder}_Mac.command`);
   } else {
     const blob = new Blob([batContent], { type: 'text/plain;charset=utf-8' });
-    triggerBrowserDownload(blob, 'Rapikan_Foto_Terpilih_Windows.bat');
+    triggerBrowserDownload(blob, `Rapikan_${safeFolder}_Windows.bat`);
   }
 }
 

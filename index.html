@@ -2107,6 +2107,7 @@ function renderMobDrawer() {
     (!gMode && isFeatOn('showLog')) ? item('log','list',t('navLog')) : '',
     (!tabHas.has('sched') && isFeatOn('showSched')) ? item('sched','cal',t('navSched')) : '',
     (!isClient() && !tabHas.has('tasks') && isFeatOn('showTasks')) ? item('tasks','tasks',t('navTasks'), openTasks?`<span class="nb">${openTasks}</span>`:'') : '',
+    !gMode ? `<a class="ni" href="./sortir/" style="text-decoration:none">${ic('cam',17)}<span style="flex:1">${L('Sortir Foto','Photo Culling')}</span></a>` : '',
     (!gMode && isFeatOn('showSum')) ? item('sum','chart',t('navSum')) : '',
     (!gMode && isFeatOn('showAi')) ? item('ai','bot',t('navAi')) : '',
     (!gMode && isFeatOn('showNotif')) ? item('notif','bell',t('navNotif'), alertsCount?`<span class="nb">${alertsCount}</span>`:'') : '',

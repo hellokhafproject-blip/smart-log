@@ -63,8 +63,17 @@ const els = {
   btnCompare: $('#btnCompare'),
   btnExportMain: $('#btnExportMain'),
   btnExportLabel: $('#btnExportLabel'),
+  btnClientList: $('#btnClientList'),
+  exportStageSelect: $('#exportStageSelect'),
   btnExportXmp: $('#btnExportXmp'),
   btnLogSheets: $('#btnLogSheets'),
+  clientListModal: $('#clientListModal'),
+  clientListInput: $('#clientListInput'),
+  chkPairRaw: $('#chkPairRaw'),
+  chkFocusOnly: $('#chkFocusOnly'),
+  clientMatchReport: $('#clientMatchReport'),
+  btnClientListClose: $('#btnClientListClose'),
+  btnApplyClientList: $('#btnApplyClientList'),
   filterTabs: $('#filterTabs'),
   sessionMetaText: $('#sessionMetaText'),
   loadingSplash: $('#loadingSplash'),
@@ -247,14 +256,16 @@ function updateCountsAndTabs() {
   const pickedCount = counts.picked;
   els.btnFaceZoom.disabled = !hasPhotos;
   els.btnCompare.disabled = state.filtered.length < 2;
+  els.btnClientList.disabled = !hasPhotos;
   els.btnExportMain.disabled = pickedCount === 0;
   els.btnExportXmp.disabled = pickedCount === 0;
   els.btnLogSheets.disabled = !hasPhotos;
 
+  const targetFolder = els.exportStageSelect?.value || 'Foto_Terpilih';
   if (caps.hasDirectoryPicker) {
-    els.btnExportLabel.textContent = `Simpan ke Folder 'Foto_Terpilih' (${pickedCount})`;
+    els.btnExportLabel.textContent = `Simpan ke Folder '${targetFolder}' (${pickedCount})`;
   } else {
-    els.btnExportLabel.textContent = `Ekspor Foto Lolos (${pickedCount})`;
+    els.btnExportLabel.textContent = `Ekspor ke '${targetFolder}' (${pickedCount})`;
   }
 
   if (hasPhotos) {
@@ -345,18 +356,20 @@ async function getFullPreviewUrl(photoId) {
   return URL.createObjectURL(previewBlob);
 }
 
-// Virtualized Grid Layout Calculator
-const CARD_MIN_WIDTH = 228;
-const CARD_GAP = 14;
+// Virtualized Grid Layout Calculator (2 kolom nyaman di layar HP, multi-kolom di desktop)
 const CARD_META_HEIGHT = 96;
 
 function getGridMetrics() {
-  const width = Math.max(300, els.workspace.clientWidth - 40);
-  const cols = Math.max(1, Math.floor((width + CARD_GAP) / (CARD_MIN_WIDTH + CARD_GAP)));
-  const colW = (width - CARD_GAP * (cols - 1)) / cols;
+  const isMobile = els.workspace.clientWidth <= 560;
+  const pad = isMobile ? 24 : 40;
+  const gap = isMobile ? 10 : 14;
+  const minW = isMobile ? 152 : 228;
+  const width = Math.max(280, els.workspace.clientWidth - pad);
+  const cols = Math.max(isMobile ? 2 : 1, Math.floor((width + gap) / (minW + gap)));
+  const colW = (width - gap * (cols - 1)) / cols;
   const thumbH = Math.round((colW * 2) / 3);
-  const rowHeight = thumbH + CARD_META_HEIGHT + CARD_GAP;
-  return { cols, rowHeight };
+  const rowHeight = thumbH + (isMobile ? 88 : CARD_META_HEIGHT) + gap;
+  return { cols, rowHeight, gap };
 }
 
 function badgeMetaFor(item) {
@@ -392,7 +405,8 @@ function renderVirtualGrid() {
     return;
   }
 
-  const { cols, rowHeight } = getGridMetrics();
+  const { cols, rowHeight, gap } = getGridMetrics();
+  els.vgridWindow.style.gap = `${gap}px`;
   const totalRows = Math.ceil(items.length / cols);
   const totalHeight = totalRows * rowHeight;
 
@@ -665,16 +679,17 @@ async function handleMainExport() {
   }
   const entries = picked.map((r) => state.entryMap.get(r.photoId)).filter(Boolean);
 
+  const targetFolder = els.exportStageSelect?.value || 'Foto_Terpilih';
   if (caps.hasDirectoryPicker && state.rootHandle) {
     els.loadingSplash.classList.remove('hidden');
-    els.loadingText.textContent = `Menyalin foto ke folder 'Foto_Terpilih'... (0 dari ${entries.length})`;
+    els.loadingText.textContent = `Menyalin foto ke folder '${targetFolder}'... (0 dari ${entries.length})`;
     els.loadingProgFill.style.width = '0%';
     try {
       const res = await copySelectedToFolderChromium(state.rootHandle, entries, (done, total, name) => {
         els.loadingProgFill.style.width = `${Math.round((done / total) * 100)}%`;
-        els.loadingText.textContent = `Menyalin foto ke folder 'Foto_Terpilih'... (${done} dari ${total})`;
+        els.loadingText.textContent = `Menyalin foto ke folder '${targetFolder}'... (${done} dari ${total})`;
         els.loadingSub.textContent = name;
-      });
+      }, targetFolder);
       showToast(`${res.copied} foto berhasil disalin ke folder '${res.folderName}'.`);
     } catch (err) {
       showToast(err?.message || 'Gagal menyalin file ke folder.');
@@ -809,14 +824,16 @@ els.btnLogSheets.addEventListener('click', () => syncSessionLogToSheets(true));
 els.fbCloseBtn.addEventListener('click', () => els.fallbackExportModal.classList.add('hidden'));
 els.fbBtnZip.addEventListener('click', async () => {
   els.fallbackExportModal.classList.add('hidden');
+    els.clientListModal.classList.add('hidden');
   const entries = getPickedResults().map((r) => state.entryMap.get(r.photoId)).filter(Boolean);
   els.loadingSplash.classList.remove('hidden');
   els.loadingText.textContent = `Mengemas ${entries.length} foto ke arsip ZIP...`;
   try {
-    await exportSelectedAsZip(entries, `${state.projectName || 'Foto_Terpilih'}.zip`, (done, total, name) => {
+    const tf = els.exportStageSelect?.value || 'Foto_Terpilih';
+    await exportSelectedAsZip(entries, `${state.projectName || 'Sortir'}_${tf}.zip`, (done, total, name) => {
       els.loadingProgFill.style.width = `${Math.round((done / total) * 100)}%`;
       els.loadingSub.textContent = name;
-    });
+    }, tf);
     showToast('Paket Foto (ZIP) berhasil diunduh.');
   } finally {
     els.loadingSplash.classList.add('hidden');
@@ -824,12 +841,12 @@ els.fbBtnZip.addEventListener('click', async () => {
 });
 els.fbBtnBat.addEventListener('click', () => {
   const entries = getPickedResults().map((r) => state.entryMap.get(r.photoId)).filter(Boolean);
-  downloadOrganizerScript(entries, 'windows');
+  downloadOrganizerScript(entries, 'windows', els.exportStageSelect?.value || 'Foto_Terpilih');
   showToast('Skrip Windows (.bat) diunduh. Letakkan di folder foto lalu klik 2x.');
 });
 els.fbBtnMac.addEventListener('click', () => {
   const entries = getPickedResults().map((r) => state.entryMap.get(r.photoId)).filter(Boolean);
-  downloadOrganizerScript(entries, 'mac');
+  downloadOrganizerScript(entries, 'mac', els.exportStageSelect?.value || 'Foto_Terpilih');
   showToast('Skrip macOS (.command) diunduh. Letakkan di folder foto.');
 });
 els.fbBtnXmp.addEventListener('click', () => {
@@ -871,6 +888,107 @@ document.addEventListener('keydown', (ev) => {
     else closeCompareModal();
   }
 });
+
+
+function parseClientFilenameList(rawText) {
+  const tokens = String(rawText || '')
+    .split(/[\r\n,;\t]+/)
+    .map((t) => t.trim().replace(/^["']|["']$/g, ''))
+    .filter(Boolean);
+
+  const unique = [];
+  const seen = new Set();
+  for (const tok of tokens) {
+    const base = tok.split(/[\\/]/).pop().trim();
+    const low = base.toLowerCase();
+    if (low && !seen.has(low)) {
+      seen.add(low);
+      unique.push(base);
+    }
+  }
+  return unique;
+}
+
+async function applyClientFilenameList() {
+  const names = parseClientFilenameList(els.clientListInput.value);
+  if (!names.length) {
+    showToast('Tempel minimal 1 nama file dari daftar klien.');
+    return;
+  }
+
+  const pairRaw = els.chkPairRaw.checked;
+  const focusOnly = els.chkFocusOnly.checked;
+
+  const wantedFull = new Set();
+  const wantedStem = new Set();
+  for (const n of names) {
+    const low = n.toLowerCase();
+    const dot = low.lastIndexOf('.');
+    if (dot > 0) {
+      wantedFull.add(low);
+      if (pairRaw) wantedStem.add(low.slice(0, dot));
+    } else {
+      wantedStem.add(low);
+    }
+  }
+
+  const matchedIds = new Set();
+  const matchedTokens = new Set();
+
+  for (const r of state.results) {
+    const full = String(r.name || '').toLowerCase();
+    const dot = full.lastIndexOf('.');
+    const stem = dot > 0 ? full.slice(0, dot) : full;
+
+    const hitFull = wantedFull.has(full);
+    const hitStem = wantedStem.has(stem);
+
+    if (hitFull || hitStem) {
+      matchedIds.add(r.photoId);
+      if (hitFull) matchedTokens.add(full);
+      if (hitStem) matchedTokens.add(stem);
+    }
+  }
+
+  const missing = [];
+  for (const n of names) {
+    const low = n.toLowerCase();
+    const dot = low.lastIndexOf('.');
+    const stem = dot > 0 ? low.slice(0, dot) : low;
+    if (!matchedTokens.has(low) && !matchedTokens.has(stem)) {
+      missing.push(n);
+    }
+  }
+
+  for (const r of state.results) {
+    if (matchedIds.has(r.photoId)) {
+      r.userStatus = 'picked';
+    } else if (focusOnly) {
+      r.userStatus = 'rejected';
+    }
+  }
+
+  await savePhotoResultsBatch(state.sessionId, state.results);
+
+  els.clientMatchReport.classList.remove('hidden');
+  els.clientMatchReport.innerHTML = `
+    <div><strong>${matchedIds.size} file cocok</strong> ditandai sebagai <em>Foto Lolos</em> dari ${names.length} nama di daftar klien.</div>
+    ${missing.length ? `<div class="match-missing">Tidak ditemukan di folder (${missing.length}): ${escapeHtml(missing.slice(0, 12).join(', '))}${missing.length > 12 ? ', ...' : ''}</div>` : ''}
+  `;
+
+  state.activeFilter = 'picked';
+  applyFilter();
+  showToast(`${matchedIds.size} foto pilihan klien siap dipindah ke '${els.exportStageSelect?.value || 'Foto_Terpilih'}'.`);
+}
+
+els.exportStageSelect.addEventListener('change', () => updateCountsAndTabs());
+els.btnClientList.addEventListener('click', () => {
+  els.clientMatchReport.classList.add('hidden');
+  els.clientListModal.classList.remove('hidden');
+  els.clientListInput.focus();
+});
+els.btnClientListClose.addEventListener('click', () => els.clientListModal.classList.add('hidden'));
+els.btnApplyClientList.addEventListener('click', applyClientFilenameList);
 
 // Boot
 renderLucide(document);

@@ -96,6 +96,15 @@
       </nav>
 
       <div class="toolbar-right">
+        <button type="button" class="btn btn-sm" id="btnClientList" disabled>
+          <i data-lucide="list-checks" width="14" height="14"></i>
+          <span>Cocokkan Daftar Klien</span>
+        </button>
+        <select id="exportStageSelect" class="stage-select" title="Folder Tujuan Salin / Ekspor">
+          <option value="Foto_Terpilih">Folder: Foto_Terpilih</option>
+          <option value="Siap_Edit">Folder: Siap_Edit (Proses Edit)</option>
+          <option value="Siap_Upload">Folder: Siap_Upload (Final)</option>
+        </select>
         <button type="button" class="btn btn-sm" id="btnExportXmp" disabled>
           <i data-lucide="tag" width="14" height="14"></i>
           <span>Ekspor Label Lightroom (.XMP)</span>
@@ -263,6 +272,32 @@
           <span>Ekspor Label Lightroom (.XMP)</span>
         </button>
         <button type="button" class="btn btn-sm" id="fbCloseBtn" style="margin-top:6px">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Modal Cocokkan Daftar Nama Foto Klien -->
+  <div class="modal-backdrop hidden" id="clientListModal">
+    <div class="dialog-card">
+      <h3>Cocokkan Daftar Nama Foto Klien</h3>
+      <p>Tempel daftar nama file kiriman klien (dipisah koma, baris baru, atau titik koma). Ekstensi opsional—misal <code>IMG_0123</code> otomatis mencocokkan JPG &amp; RAW.</p>
+      <textarea id="clientListInput" class="client-ta" placeholder="Contoh:&#10;IMG_0104, IMG_0112.JPG&#10;DSC_0458&#10;DSC_0490"></textarea>
+      <label class="check-row">
+        <input type="checkbox" id="chkPairRaw" checked>
+        <span>Sertakan file RAW pasangannya jika ada (JPG + RAW)</span>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="chkFocusOnly" checked>
+        <span>Reset pilihan lain &amp; fokuskan hanya pada daftar klien ini</span>
+      </label>
+      <div class="match-report hidden" id="clientMatchReport"></div>
+      <div class="top-actions" style="justify-content:flex-end;margin-top:14px">
+        <button type="button" class="btn btn-sm" id="btnClientListClose">Tutup</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnApplyClientList">
+          <i data-lucide="check-circle-2" width="14" height="14"></i>
+          <span>Tandai Foto Lolos</span>
+        </button>
       </div>
     </div>
   </div>
