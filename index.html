@@ -94,6 +94,8 @@ label small.hint{display:block;font-weight:400;font-size:11.5px;color:var(--mu);
 .tag-inp{font-size:10px;padding:1px 6px;border-radius:6px;background:rgba(15,157,104,.15);color:var(--ok);font-weight:700;margin-left:4px;vertical-align:middle}
 .tag-auto{font-size:10px;padding:1px 6px;border-radius:6px;background:rgba(106,71,224,.15);color:var(--pr);font-weight:700;margin-left:4px;vertical-align:middle}
 input,select,textarea{width:100%;min-height:42px;margin-top:4px;padding:8px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--p2);font-size:14px;color:var(--tx)}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23504d68' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:14px 14px}
+[data-theme="dark"] select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23c8c6da' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")}
 .rp-inp{font-variant-numeric:tabular-nums;font-weight:600}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--pr);outline-offset:2px}
 .btn{user-select:none;-webkit-user-select:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--pr);color:var(--on);font-weight:700;font-size:13.5px;cursor:pointer;text-decoration:none}
@@ -374,6 +376,12 @@ table.dt tr:hover td{background:var(--p2)}
 [data-anim="on"] .pkg-card:hover,[data-anim="on"] .st:hover,[data-anim="on"] .tile:hover{transform:translateY(-2px)}
 [data-anim="on"] .btn,[data-anim="on"] .pill,[data-anim="on"] .ib{transition:transform .16s cubic-bezier(.22,1,.36,1),background-color .18s ease,border-color .18s ease,filter .18s ease}
 [data-anim="on"] .btn:active,[data-anim="on"] .pill:active,[data-anim="on"] .ib:active{transform:scale(.96)}
+.ib[data-a="toggleTheme"] svg{transition:transform .26s cubic-bezier(.22,1,.36,1)}
+.ib[data-a="toggleTheme"]:hover svg{transform:rotate(16deg) scale(1.08)}
+@keyframes themePop{0%{transform:scale(.7) rotate(-42deg);opacity:.5}65%{transform:scale(1.14) rotate(12deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes langPop{0%{transform:scale(.82) translateY(3px);opacity:.45}60%{transform:scale(1.1) translateY(-1px);opacity:1}100%{transform:scale(1) translateY(0);opacity:1}}
+.ib.theme-pop svg{animation:themePop .42s cubic-bezier(.22,1,.36,1)}
+.ib.lang-pop{animation:langPop .34s cubic-bezier(.22,1,.36,1)}
 [data-anim="on"] .tabbar button.on svg{transform:scale(1.14) translateY(-1px);transition:transform .2s cubic-bezier(.22,1,.36,1)}
 [data-anim="on"] .cal-cell.selected,[data-anim="on"] .mc-day.on{animation:popIn .18s cubic-bezier(.22,1,.36,1)}
 [data-anim="on"] .ni{transition:background .18s ease,color .18s ease,transform .15s ease}
@@ -654,7 +662,7 @@ html,body{max-width:100%;overflow-x:clip;overscroll-behavior-y:contain}
   [data-anim="on"] .modal-card{animation:slideUpSheet .22s cubic-bezier(.2,0,0,1)}
 }
 @media(prefers-reduced-motion:reduce){
-  #view.anim-enter,.sub-anim,.modal-card,.diag-list,.diag-acc[open] pre{animation:none !important;transition:none !important}
+  #view.anim-enter,.sub-anim,.modal-card,.diag-list,.diag-acc[open] pre,.ib.theme-pop svg,.ib.lang-pop{animation:none !important;transition:none !important}
   *{scroll-behavior:auto !important}
 }
 
@@ -705,7 +713,7 @@ label .rp-box{display:flex;width:100%;margin-top:5px}
 .file-pick-lbl:hover{filter:brightness(1.08)}
 .kop-prev{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;margin-top:12px;background:var(--p2);border:1px solid var(--ln);border-radius:12px}
 .kop-prev-brand{display:flex;align-items:center;gap:12px;min-width:0}
-.kop-prev-logo{height:40px;max-width:110px;object-fit:contain;border-radius:8px;background:#fff;padding:3px}
+.kop-prev-logo{height:40px;max-width:120px;object-fit:contain;border-radius:8px;background:repeating-conic-gradient(#38374a 0% 25%,#48475e 0% 50%) 50%/10px 10px;padding:4px;border:1px solid var(--ln)}
 .kop-prev-txt{background:#fff;color:#000;font-weight:800;font-size:11px;line-height:1.15;padding:6px 10px;border-radius:6px;letter-spacing:.4px}
 .pin-ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pin-wrap{position:relative;display:inline-flex;align-items:center}
@@ -2029,6 +2037,7 @@ function switchThemeSmooth(nextTheme) {
   applyThemeTokens();
   applyTabBranding();
   renderTop();
+  if (allowAnim) { document.querySelectorAll('[data-a="toggleTheme"]').forEach(b => { b.classList.remove('theme-pop'); void b.offsetWidth; b.classList.add('theme-pop'); setTimeout(() => b.classList.remove('theme-pop'), 450); }); }
   updateSaveBadge(false);
   updateConnBadge();
   const sel = $('#setThemeSel'); if (sel && sel.value !== S.theme) sel.value = S.theme;
@@ -2069,7 +2078,7 @@ function renderBrandLogo(sz=22) {
   const logoSrc = S.cfg.brandLogo || S.vendor.logoImg;
   let icoHtml = '';
   if (icoKey === 'logo' && logoSrc) {
-    icoHtml = `<img src="${logoSrc}" alt="Logo" style="height:${sz+6}px;width:${sz+6}px;object-fit:cover;border-radius:7px;flex:none">`;
+    icoHtml = `<img src="${logoSrc}" alt="Logo" style="max-height:${sz+6}px;max-width:${sz+46}px;width:auto;height:auto;object-fit:contain;border-radius:7px;flex:none">`;
   } else if (icoKey === 'initials') {
     const ini = (S.cfg.brandName || 'SL').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
     icoHtml = `<span style="width:${sz+6}px;height:${sz+6}px;border-radius:8px;background:var(--pr);color:var(--on);display:inline-grid;place-items:center;font-size:${Math.round(sz*0.52)}px;font-weight:800;flex:none">${esc(ini)}</span>`;
@@ -3351,7 +3360,7 @@ function calcInvTotals() {
 }
 function buildInvPreviewHtml() {
   const { sub, disc, dp, due } = calcInvTotals(), v = S.vendor;
-  return `<div class="inv-sheet"><img class="inv-wave" src="${INV_WAVE_SRC}" alt="Wave"><div class="inv-body">${v.logoImg?`<img src="${v.logoImg}" alt="Logo" style="max-height:46px;margin-bottom:8px;display:block">`:`<div class="inv-logo-box">${esc(v.logoText).replace(/\n/g,'<br>')}</div>`}<div class="inv-title">INVOICE</div><div class="inv-meta"><div><small>FROM</small><b>${esc(v.name)}</b><br><span style="color:#a1a1b5">${esc(v.email)}<br>${esc(v.ig)}<br>${esc(v.addr)}</span></div><div><small>BILL TO</small><b>${esc(INV.clientName||'-')}</b><br><span style="color:#a1a1b5">${esc(INV.clientWa)}${INV.clientIg?'<br>'+esc(INV.clientIg):''}${INV.clientAddr?'<br>'+esc(INV.clientAddr):''}</span></div><div><small>DETAILS</small><b>No Invoice:</b> ${esc(INV.no)}<br><b>${L('Tanggal','Date')}:</b> ${esc(fmtInvDate(INV.date))}<br><b>${L('Jatuh Tempo','Due Date')}:</b> ${esc(fmtInvDate(INV.due))}</div></div><table class="inv-tbl"><thead><tr><th>DESCRIPTION</th><th>QTY</th><th>RATE</th><th style="text-align:right">AMOUNT</th></tr></thead><tbody>${INV.items.length ? INV.items.map(it=>`<tr><td>${esc(it.desc||'-')}</td><td>${String(it.qty).padStart(2,'0')}</td><td>${rp(it.rate)}</td><td style="text-align:right"><b>${rp((+it.qty||0)*(+it.rate||0))}</b></td></tr>`).join('') : `<tr><td colspan="4" style="color:#8e8ea0;text-align:center">${L('Belum ada item tagihan. Klik + Tambah Item.','No invoice items yet. Click + Add Item.')}</td></tr>`}</tbody></table><div class="inv-foot"><div><small style="color:#8e8ea0;text-transform:uppercase;font-size:10px">PAYMENT DETAILS</small><br><b>Payment Method : BANK / E-WALLET</b><br><span style="color:#a1a1b5;white-space:pre-line">${esc(v.bank)}</span></div><div style="text-align:right;font-size:13px">${(disc>0||dp>0)?`<span style="color:#8e8ea0">Subtotal: ${rp(sub)}</span><br>`:''}${disc>0?`<span style="color:#f59e0b">${L('Diskon','Discount')}: -${rp(disc)}</span><br>`:''}${dp>0?`<span style="color:#10b981">DP: -${rp(dp)}</span><br>`:''}<span style="color:#8e8ea0">${dp>0?L('Sisa Tagihan','Balance Due'):'Total Price'}</span><br><b style="font-size:20px">${rp(due)}</b></div></div><div class="inv-quote">"${esc(INV.quote)}"</div></div></div>`;
+  return `<div class="inv-sheet"><img class="inv-wave" src="${INV_WAVE_SRC}" alt="Wave"><div class="inv-body">${v.logoImg?`<img src="${v.logoImg}" alt="Logo" style="max-height:64px;max-width:220px;width:auto;height:auto;object-fit:contain;margin-bottom:10px;display:block">`:`<div class="inv-logo-box">${esc(v.logoText).replace(/\n/g,'<br>')}</div>`}<div class="inv-title">INVOICE</div><div class="inv-meta"><div><small>FROM</small><b>${esc(v.name)}</b><br><span style="color:#a1a1b5">${esc(v.email)}<br>${esc(v.ig)}<br>${esc(v.addr)}</span></div><div><small>BILL TO</small><b>${esc(INV.clientName||'-')}</b><br><span style="color:#a1a1b5">${esc(INV.clientWa)}${INV.clientIg?'<br>'+esc(INV.clientIg):''}${INV.clientAddr?'<br>'+esc(INV.clientAddr):''}</span></div><div><small>DETAILS</small><b>No Invoice:</b> ${esc(INV.no)}<br><b>${L('Tanggal','Date')}:</b> ${esc(fmtInvDate(INV.date))}<br><b>${L('Jatuh Tempo','Due Date')}:</b> ${esc(fmtInvDate(INV.due))}</div></div><table class="inv-tbl"><thead><tr><th>DESCRIPTION</th><th>QTY</th><th>RATE</th><th style="text-align:right">AMOUNT</th></tr></thead><tbody>${INV.items.length ? INV.items.map(it=>`<tr><td>${esc(it.desc||'-')}</td><td>${String(it.qty).padStart(2,'0')}</td><td>${rp(it.rate)}</td><td style="text-align:right"><b>${rp((+it.qty||0)*(+it.rate||0))}</b></td></tr>`).join('') : `<tr><td colspan="4" style="color:#8e8ea0;text-align:center">${L('Belum ada item tagihan. Klik + Tambah Item.','No invoice items yet. Click + Add Item.')}</td></tr>`}</tbody></table><div class="inv-foot"><div><small style="color:#8e8ea0;text-transform:uppercase;font-size:10px">PAYMENT DETAILS</small><br><b>Payment Method : BANK / E-WALLET</b><br><span style="color:#a1a1b5;white-space:pre-line">${esc(v.bank)}</span></div><div style="text-align:right;font-size:13px">${(disc>0||dp>0)?`<span style="color:#8e8ea0">Subtotal: ${rp(sub)}</span><br>`:''}${disc>0?`<span style="color:#f59e0b">${L('Diskon','Discount')}: -${rp(disc)}</span><br>`:''}${dp>0?`<span style="color:#10b981">DP: -${rp(dp)}</span><br>`:''}<span style="color:#8e8ea0">${dp>0?L('Sisa Tagihan','Balance Due'):'Total Price'}</span><br><b style="font-size:20px">${rp(due)}</b></div></div><div class="inv-quote">"${esc(INV.quote)}"</div></div></div>`;
 }
 function patchInvPreview() { const w = $('#invPreviewWrap'); if (w) w.innerHTML = buildInvPreviewHtml(); }
 
@@ -3388,8 +3397,9 @@ function renderInvoiceCanvas(cb) {
     const v = S.vendor;
     ctx.textAlign = 'left';
     if (logoObj) {
-      const sc = Math.min(180 / logoObj.naturalWidth, 62 / logoObj.naturalHeight);
-      ctx.drawImage(logoObj, 72, 252, Math.round(logoObj.naturalWidth * sc), Math.round(logoObj.naturalHeight * sc));
+      const sc = Math.min(280 / logoObj.naturalWidth, 84 / logoObj.naturalHeight);
+      const dw = Math.round(logoObj.naturalWidth * sc), dh = Math.round(logoObj.naturalHeight * sc);
+      ctx.drawImage(logoObj, 72, 234 + Math.round((84 - dh) / 2), dw, dh);
     } else {
       ctx.fillStyle = '#ffffff'; ctx.fillRect(72, 260, 136, 50);
       ctx.fillStyle = '#000000'; ctx.font = '800 17px Inter,sans-serif';
@@ -4010,14 +4020,14 @@ function renderSettings() {
           <label>${L('Judul Tab Browser','Browser Tab Title')}<input data-cfg="tabTitle" value="${esc(c.tabTitle||'')}" placeholder="${L('Default: Ikuti Nama Aplikasi','Default: Follow App Name')}"></label>
           <label>${L('Ikon Tab Browser (Favicon)','Browser Tab Icon (Favicon)')}<select data-cfg="tabIcon"><option value="none" ${(c.tabIcon||'none')==='none'?'selected':''}>${L('Tanpa Ikon (Teks Saja — Default)','Text Only (No Icon — Default)')}</option><option value="cam" ${c.tabIcon==='cam'?'selected':''}>${L('Ikon Kamera Studio','Studio Camera Icon')}</option><option value="initials" ${c.tabIcon==='initials'?'selected':''}>${L('Inisial Brand (2 Huruf)','Brand Initials Badge')}</option><option value="logo" ${c.tabIcon==='logo'?'selected':''}>${L('Logo Kustom / Invoice','Custom / Invoice Logo')}</option></select></label>
         </div>
-        ${c.brandIcon==='logo' ? `<div class="pv" style="margin:0 0 12px"><div style="font-size:12px;font-weight:600;color:var(--mu);margin-bottom:4px">${L('Logo Sidebar (PNG/JPG/WEBP)','Sidebar Logo (PNG/JPG/WEBP)')}</div><div class="file-pick"><label class="file-pick-lbl" for="uploadBrandLogo">${L('Pilih Gambar','Choose Image')}</label><input id="uploadBrandLogo" type="file" accept="image/png,image/jpeg,image/webp">${(c.brandLogo||v.logoImg)?`<img src="${c.brandLogo||v.logoImg}" alt="Preview" style="height:36px;width:36px;object-fit:contain;border-radius:8px;border:1px solid var(--ln);background:#fff;padding:2px"><small class="ok">${L('Logo aktif terpasang','Active logo set')}</small>${c.brandLogo?`<button type="button" class="btn sm ghost" data-a="clearBrandLogo">${L('Hapus','Remove')}</button>`:''}`:`<small class="mu">${L('Belum ada logo khusus (memakai logo invoice jika ada).','No custom logo yet (falls back to invoice logo).')}</small>`}</div></div>` : ''}
+        ${c.brandIcon==='logo' ? `<div class="pv" style="margin:0 0 12px"><div style="font-size:12px;font-weight:600;color:var(--mu);margin-bottom:4px">${L('Logo Sidebar (PNG/JPG/WEBP)','Sidebar Logo (PNG/JPG/WEBP)')}</div><div class="file-pick"><label class="file-pick-lbl" for="uploadBrandLogo">${L('Pilih Gambar','Choose Image')}</label><input id="uploadBrandLogo" type="file" accept="image/png,image/jpeg,image/webp">${(c.brandLogo||v.logoImg)?`<img src="${c.brandLogo||v.logoImg}" alt="Preview" style="height:36px;min-width:36px;max-width:96px;object-fit:contain;border-radius:8px;border:1px solid var(--ln);background:repeating-conic-gradient(#38374a 0% 25%,#48475e 0% 50%) 50%/10px 10px;padding:4px"><small class="ok">${L('Logo aktif terpasang','Active logo set')}</small>${c.brandLogo?`<button type="button" class="btn sm ghost" data-a="clearBrandLogo">${L('Hapus','Remove')}</button>`:''}`:`<small class="mu">${L('Belum ada logo khusus (memakai logo invoice jika ada).','No custom logo yet (falls back to invoice logo).')}</small>`}</div></div>` : ''}
         <div class="g2">
           <label>${L('Nama Bisnis','Business Name')}<input data-vnd="name" value="${esc(v.name)}" placeholder="${L('Contoh: Kudus Studio Foto','e.g. Kudus Photo Studio')}"></label>
           <label>Email<input type="email" data-vnd="email" value="${esc(v.email)}" placeholder="${L('Contoh: halo@studio.id','e.g. hello@studio.id')}"></label>
           <label>Instagram<input data-vnd="ig" value="${esc(v.ig)}" placeholder="${L('Contoh: @kudusstudio.id','e.g. @kudusstudio.id')}"></label>
           <label>${L('Alamat Studio','Studio Address')}<input data-vnd="addr" value="${esc(v.addr)}" placeholder="${L('Contoh: Kab. Kudus, Jawa Tengah','e.g. Kudus, Central Java')}"></label>
         </div>
-        <label>${L('Rekening Bank / E-Wallet','Bank / E-Wallet')}<textarea data-vnd="bank" rows="2" placeholder="${L('Contoh: BCA 1234567890 a.n. Studio','e.g. Bank Account / Payment Details')}">${esc(v.bank)}</textarea></label>
+        <label>${L('Rekening Bank / E-Wallet','Bank / E-Wallet')}<textarea data-vnd="bank" rows="3" style="min-height:80px;line-height:1.45" placeholder="${L('Contoh: BCA 1234567890 a.n. Studio','e.g. Bank Account / Payment Details')}">${esc(v.bank)}</textarea></label>
         <div class="g2" style="margin-top:10px">
           <label>${L('Teks Logo Invoice','Invoice Logo Text')} ${hp('logoText')}<textarea data-vnd="logoText" rows="2" placeholder="STUDIO">${esc(v.logoText)}</textarea></label>
           <div>
@@ -4025,7 +4035,7 @@ function renderSettings() {
             <div class="file-pick">
               <label class="file-pick-lbl" for="uploadLogo">${L('Unggah Logo','Upload Logo')}</label>
               <input id="uploadLogo" type="file" accept="image/png,image/jpeg,image/webp">
-              ${v.logoImg ? `<img src="${v.logoImg}" alt="Logo" style="height:36px;max-width:96px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;border:1px solid var(--ln)"><button type="button" class="btn sm ghost" data-a="clearLogo">${L('Hapus Logo','Remove Logo')}</button>` : `<small class="mu">${L('PNG transparan / JPG, maks 8 MB','Transparent PNG / JPG, max 8 MB')}</small>`}
+              ${v.logoImg ? `<img src="${v.logoImg}" alt="Logo" style="height:36px;min-width:36px;max-width:110px;object-fit:contain;border-radius:6px;background:repeating-conic-gradient(#38374a 0% 25%,#48475e 0% 50%) 50%/10px 10px;padding:4px;border:1px solid var(--ln)"><button type="button" class="btn sm ghost" data-a="clearLogo">${L('Hapus Logo','Remove Logo')}</button>` : `<small class="mu">${L('PNG transparan / JPG, maks 8 MB','Transparent PNG / JPG, max 8 MB')}</small>`}
             </div>
           </div>
         </div>
@@ -4626,7 +4636,7 @@ document.addEventListener('click', e => {
   else if (a === 'toggleMstEdit') { MASTER_OPEN[v] = !MASTER_OPEN[v]; render(); }
   else if (a === 'sumPeriod') { SUB_ANIM = true; SUM_PERIOD = v; render(); }
   else if (a === 'toggleTheme') { switchThemeSmooth(document.documentElement.dataset.theme==='dark'?'light':'dark'); }
-  else if (a === 'toggleLang') { S.lang = S.lang==='id'?'en':'id'; save('lang_change'); render(); }
+  else if (a === 'toggleLang') { S.lang = S.lang==='id'?'en':'id'; save('lang_change'); render(); if (S.cfg.anim !== 'none') { document.querySelectorAll('[data-a="toggleLang"]').forEach(b => { b.classList.remove('lang-pop'); void b.offsetWidth; b.classList.add('lang-pop'); setTimeout(() => b.classList.remove('lang-pop'), 380); }); } }
   else if (a === 'setLang') { S.lang = v; save('lang_change'); render(); }
   else if (a === 'openRoleModal') { showRoleModal(); }
   else if (a === 'switchRole') {
