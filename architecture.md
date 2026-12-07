@@ -1,6 +1,6 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.8.1`
+* **App Version**: `2.8.2`
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 * **Backend**: Google Apps Script (`Code.gs.txt` → Web App `/exec`) + Google Sheets RDBMS + Gemini API (`gemini-2.5-flash`)
 * **RBAC Model**: 2-Role Architecture (**Owner** & **Client**) — Crew role removed to maximize core stability, bundle efficiency, and cross-device performance.
@@ -9,13 +9,15 @@
 
 | File | Role | Size |
 | ----- | ----- | ----- |
-| `index.html` (`smart-log-v2.html`) | Core SPA: CSS, UI views, calibrated V2 pricing, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel('smartlog_realtime_bus')`, 800ms pref debounce, 100% Inspect/Edit parity, `showConfirm`, `.row-removing` | 6,467 lines (~889.4 KB) |
+| `index.html` (`smart-log-v2.html`) | Core SPA: CSS, UI views, calibrated V2 pricing, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel('smartlog_realtime_bus')`, 800ms pref debounce, 100% Inspect/Edit parity, `showConfirm`, `.row-removing`, Custom Brand Logo & Launch Screen, `firePreWarmPing()` | 6,568 lines (~899 KB) |
+| `manifest.json` | Static PWA manifest (`#121216`, `display: "standalone"`, `assets/icon-192.png`, `assets/icon-512.png`, 3 app shortcuts) | 40 lines (~991 B) |
+| `assets/icon-192.png` & `assets/icon-512.png` | Physical PNG PWA icons (KHAF studio camera logo with 20% safe padding on `#121216`) | 1.3 KB & 3.6 KB |
 | `404.html` | GitHub Pages fallback for unknown subpaths (borderless, auto-theme, SVG plug) | 76 lines (~5.5 KB) |
 | `offline.html` | Service Worker fallback for offline refresh / shortcut launch (auto-reload on `online`) | 74 lines (~5.6 KB) |
 | `sw.js` | Network-First navigation SW (`smartlog-offline-v4`; **must remain at root** on GitHub Pages due to SW scope rules) | 37 lines (~1.9 KB) |
 | `js/store.js` | Modular ES Reactive Store: `safeStorageGet/Set`, auto-recovery, `AppState` (5 themes + ID/EN), `BroadcastChannel` | 194 lines (~6.0 KB) |
 | `js/sync-engine.js` | Modular ES Delta Sync: Outbox `CloudQueue`, 800ms pref debounce, `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `runDiagnosticAutoFix` | 284 lines (~9.0 KB) |
-| `Code.gs.txt` | GAS RDBMS backend (11 tables incl. `Sync_Meta` & `Log_Sortir_Foto`), `safeParseJson_`, `LockService` (`15000ms`), `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `heal_db_json` | 996 lines (~46.4 KB) |
+| `Code.gs.txt` | GAS RDBMS backend (11 tables incl. `Sync_Meta` & `Log_Sortir_Foto`), fast `PING` (zero SpreadsheetApp), 600s `CacheService` (`sl_global_ver`, `sl_srv_ms`), `safeParseJson_`, `LockService` (`15000ms`), `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `heal_db_json` | 1,013 lines (~48 KB) |
 | `sortir/index.html` | **Sortir Foto Cerdas** SPA with inlined 4"–4K CSS, Loader `%` + ETA + Cancel, Sensitivity Panel, 4 Quick Tabs + Batch Bar, Thumb-Zone Zoom Modal | 944 lines (~36.8 KB) |
 | `sortir/js/file-adapter.js` | Hybrid File Engine (`showDirectoryPicker` + `<input webkitdirectory>`), Copy to `Foto_Terpilih` / `Siap_Edit` / `Siap_Upload`, `.xmp`, streaming ZIP, `.bat`/`.command` | 381 lines (~12.5 KB) |
 | `sortir/js/raw-extractor.js` | Pure `DataView` binary EXIF (`DateTimeOriginal`, `Orientation`) & embedded JPEG preview extractor for JPG/PNG/WEBP & RAW | 365 lines (~12.0 KB) |
@@ -38,8 +40,8 @@
 
 * **Same-Device & Cross-Device Sync**:
   * **Same-Device Multi-Tab**: `BroadcastChannel('smartlog_realtime_bus')` syncs `save()` updates across open tabs in `0ms`.
-  * **Preference Debounce**: `lang_change` & `theme_update` are debounced (`800ms`) before pushing to GAS.
-  * **Anti-Corrupt JSON & LockService**: `Code.gs.txt` wraps writes in `LockService.getScriptLock().tryLock(15000)`, validates & unwraps JSON via `safeParseJson_()` / `safeStringifyJson_()`, clears old `SmartLog_DB` rows before chunking (`45,000` chars/cell), and increments `global_version` in `Sync_Meta`.
+  * **Preference Debounce**: `lang_change` & `theme_update` (including Custom Brand Logo & Launch Screen metadata) are debounced (`800ms`) before pushing to GAS.
+  * **Anti-Corrupt JSON & LockService**: `Code.gs.txt` wraps writes in `LockService.getScriptLock().tryLock(15000)`, validates & unwraps JSON via `safeParseJson_()` / `safeStringifyJson_()`, clears old `SmartLog_DB` rows before chunking (`45,000` chars/cell), and increments `global_version` in `Sync_Meta` while refreshing `CacheService`.
 
 ## 3. Navigation & Global UX Standards (`index.html` + `/sortir/`)
 
@@ -55,6 +57,7 @@
 ## 4. Google Sheets RDBMS & Backend (`Code.gs.txt`)
 
 * **11 Normalized Tables (`SCHEMA_SPECS`)**: `SmartLog_DB`, `AI_System_Prompt`, `Users`, `Packages`, `Projects`, `Projects_Archive`, `Logs`, `Tasks`, `ChatHistory`, `Log_Sortir_Foto`, and `Sync_Meta`.
+* **Fast Ping & CacheService (600s TTL)**: `doGet` / `doPost` short-circuit `action=PING` before touching `SpreadsheetApp`; `getGlobalVersion_()` and `CHECK_VERSION` serve `sl_global_ver` / `sl_srv_ms` from `CacheService.getScriptCache()` (600s TTL) and update/invalidate on `bumpGlobalVersion_()`, `sync_push`, and `DELTA_PUSH`.
 * **Diagnostics & Auto-Heal**: `runDeepSelfCheck` validates all headers; `autoHealSystem('heal_db_json')` repairs corrupted `SmartLog_DB` JSON, bumps `global_version`, and pairs with client-side `CloudQueue` cleanup.
 
 ## 5. Hard-Won Rules & Regression Guards (Do Not Break)
@@ -64,11 +67,16 @@
 3. **Zero `style.css` in `sortir/`**: CSS is inlined inside `sortir/index.html` to prevent external CSS cache drift across updates.
 4. **Always validate before deploy**: Run `check_web_app.py` (`OK: no issues found.`), run `node --check` on ES Modules (`js/*.js`, `sortir/js/*.js`), run `setupDatabase()` once after RDBMS updates, and redeploy GAS via **Manage deployments → Edit → New version**.
 
-## 6. Navigation Choreography, 5 Themes & Smart Assistant v2.8
+## 6. Navigation Choreography, 5 Themes, Custom Brand & Latency (v2.8.2)
+
 * **Gemini-Style Mini-Rail Sidebar**: `--sidebar-expanded: 260px` <-> `--sidebar-collapsed: 72px` animated via `width` + `.app` `padding-left` (`280ms cubic-bezier(0.2, 0, 0, 1)`), anchored left icons (`20px` + `14px` horizontal padding), staggered `140ms` label fade (`translateX(-6px)`), and floating hover tooltips when collapsed.
-* **Frosted Glass Topbar & 104px Mobile Bottom Scrim**: Sticky `.top` with `backdrop-filter: blur(16px) saturate(160%)` + `html.is-scrolled` elevation, and `.mob-bottom-scrim` (`z-index: 39`, progressive blur + `mask-image`) behind all 4 mobile tab styles (`classic`, `pill`, `floating`, `fab`).
+* **Frosted Glass Topbar & 104px Mobile Bottom Scrim**: Sticky `.top` with `backdrop-filter: blur(16px) saturate(160%)` + `html.is-scrolled` elevation, and `#mobile-nav-scrim` (`z-index: 39`, solid-to-transparent `getComputedStyle(document.body).backgroundColor`) + `115px` mobile scroll padding.
 * **5 Calibrated Themes + Auto-Contrast YIQ Guard**: `studio-default`, `midnight-peach`, `cobalt-cyber`, `velvet-obsidian`, `nordic-alabaster`, 10 curated accents & hero gradients with directional left-to-right scrim, and automatic `--accent-fg` / `--accent-text-safe` WCAG AA contrast guard.
 * **Smart Assistant (`ASK_ASSISTANT`) & Diagnostics `rAF` Bar**: Gemini API Key/Model/Persona moved to `Settings -> Data & Cloud`, automatic model fallback chain in `Code.gs.txt`, 6 live studio shortcuts, actionable output buttons, and `requestAnimationFrame` GPU `scaleX` progress bar with `L7 · UI/UX` viewport/overflow detector.
 * **Custom Theme-Matched Forms (`enhanceCustomSelects`)**: Progressive replacement of native `<select>` popups with Mobile Bottom Sheet (`< 768px`, drag handle + checkmark) & Desktop Floating Popover (`>= 768px`, 160ms), standardized `40px` right-padded Calendar/Clock SVG icons (`right: 14px`) on `date`/`time` inputs, and `.pills.tpl-scroll` horizontal scrolling for Quick Templates.
 * **Mobile Ergonomics (5 Principles)**: Enforces `44px × 44px` touch targets & `>= 8px` spacing on `<= 767px`, touch swipe-down dismissal on Bottom Sheet `<select>` menus & mobile `.modal-card` dialogs, and Progressive Disclosure (`<details class="adv">` collapsed by default on mobile `< 768px`) for `Catat Pekerjaan` & `Editor Invoice`.
-* **v2.8.1 Branded Launch Screen, PWA & Samsung A20s Scrim**: Added `#app-launch-screen` (`z-index: 9999`, `#121216`, ambient glows, 5-dot `.dot-wave` Continuous Wave + Elastic Magnetic Merge signature, `1100ms` auto-exit + `350ms` smooth transition), static `manifest.json` + dynamic `192×192` & `512×512` PNGs (20% padding on `#121216` + 3 shortcuts), `beforeinstallprompt` + iOS install guide in Settings, and `#mobile-nav-scrim` (`z-index: 39`, solid-to-transparent `getComputedStyle(document.body).backgroundColor` without `backdrop-filter` dependency) + `115px` mobile scroll padding.
+* **v2.8.2 Custom Brand Identity, Local-First Boot & GAS Latency Optimization**:
+  * **Physical PWA Icons**: `assets/icon-192.png` and `assets/icon-512.png` referenced by `manifest.json` (`#121216`, `standalone`) + `<link rel="apple-touch-icon" href="./assets/icon-192.png">` eliminating Android/iOS fallback "SL" boxes and white flash.
+  * **Settings -> Appearance (Section 3: Identitas Brand & Launch Screen)**: Live Mini Preview, 8 Studio Preset SVG icons (`BRAND_PRESET_ICONS`), 5 Recording Dot colors (`BRAND_REC_DOTS`), custom logo upload auto-compressed via HTML5 Canvas to `256×256px` (`< 35 KB`), editable `launchTitle`/`launchSub`, `Reset ke Default`, and `Unduh Ikon APK/PWA (512px & 192px)` Canvas PNG exporter — synced across `#app-launch-screen` and sidebar brand logo.
+  * **Local-First Boot (`< 20ms`) + `firePreWarmPing()`**: Renders `SmartLog_DB` locally in `< 20ms` while firing a non-blocking `?action=PING` request to pre-warm the GAS container in parallel.
+  * **Calibrated `GAS_Latency` Thresholds**: `<= 3500ms` (Optimal Warm), `3501–6500ms` (Normal Cold Start), `> 6500ms` (High Latency).

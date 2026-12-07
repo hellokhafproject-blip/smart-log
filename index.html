@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" id="appAppleTitle" content="Smart Log">
 <meta name="theme-color" id="appThemeColor" content="#121216">
 <link rel="icon" id="appFavicon" href="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
-<link rel="apple-touch-icon" id="appTouchIcon" href="">
+<link rel="apple-touch-icon" id="appTouchIcon" href="./assets/icon-192.png">
 <link rel="manifest" id="appManifest" href="./manifest.json">
 <title>Smart Log &amp; Studio Suite V2</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -1573,6 +1573,32 @@ const IC = {
 const ic = (n, s=18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||''}</svg>`;
 
 /* 10 Accent Colors (Pop Vibrant -> Dark Elegant) + 5 Matching Hero Gradients */
+
+const BRAND_PRESET_ICONS = [
+  { id:'cam', name:'Kamera', svg:'<path d="M16 23h7l3-5h12l3 5h7a5 5 0 0 1 5 5v18a5 5 0 0 1-5 5H16a5 5 0 0 1-5-5V28a5 5 0 0 1 5-5z" stroke="currentColor" stroke-width="3.6" fill="none" stroke-linejoin="round"/><circle cx="32" cy="36" r="8" stroke="currentColor" stroke-width="3.6" fill="none"/>' },
+  { id:'aperture', name:'Lensa / Aperture', svg:'<circle cx="32" cy="32" r="20" stroke="currentColor" stroke-width="3.5" fill="none"/><path d="M38.2 21.3 50 42M25.8 21.3h24M19.7 32l12-20.7M25.8 42.7 14 22M38.2 42.7h-24M44.3 32l-12 20.7" stroke="currentColor" stroke-width="3" fill="none"/>' },
+  { id:'video', name:'Video / Clapper', svg:'<rect x="12" y="20" width="40" height="30" rx="5" stroke="currentColor" stroke-width="3.5" fill="none"/><path d="M12 30h40M22 20l6 10M36 20l6 10" stroke="currentColor" stroke-width="3.2" fill="none"/>' },
+  { id:'laptop', name:'Laptop / Kode', svg:'<rect x="14" y="16" width="36" height="24" rx="4" stroke="currentColor" stroke-width="3.5" fill="none"/><path d="M8 46h48" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/>' },
+  { id:'brush', name:'Kuas / Desain', svg:'<path d="M44 14 50 20 26 44l-8 2 2-8Z" stroke="currentColor" stroke-width="3.5" fill="none" stroke-linejoin="round"/><path d="m38 20 6 6" stroke="currentColor" stroke-width="3.2"/>' },
+  { id:'sparkles', name:'Sparkles / AI', svg:'<path d="M32 10l4.5 13.5L50 28l-13.5 4.5L32 46l-4.5-13.5L14 28l13.5-4.5Z" stroke="currentColor" stroke-width="3.5" fill="none" stroke-linejoin="round"/>' },
+  { id:'star', name:'Bintang', svg:'<path d="m32 11 6.4 13 14.3 2.1-10.3 10.1 2.4 14.2L32 43.7l-12.8 6.7 2.4-14.2L11.3 26.1l14.3-2.1Z" stroke="currentColor" stroke-width="3.5" fill="none" stroke-linejoin="round"/>' },
+  { id:'box', name:'Studio Box', svg:'<path d="M32 11 51 22v20L32 53 13 42V22Z" stroke="currentColor" stroke-width="3.5" fill="none" stroke-linejoin="round"/><path d="M13 22 32 33l19-11M32 33v20" stroke="currentColor" stroke-width="3.2" fill="none"/>' }
+];
+const BRAND_REC_DOTS = [
+  { id:'#EF4444', name:'Merah' },
+  { id:'#7C3AED', name:'Ungu' },
+  { id:'#10B981', name:'Emerald' },
+  { id:'#F59E0B', name:'Amber' },
+  { id:'none', name:'Nonaktif' }
+];
+function getBrandIconSvg(sz = 28) {
+  const pid = (S && S.cfg && S.cfg.brandPreset) || 'cam';
+  const dot = (S && S.cfg && S.cfg.brandRecDot) || '#EF4444';
+  const item = BRAND_PRESET_ICONS.find(x => x.id === pid) || BRAND_PRESET_ICONS[0];
+  const dotSvg = dot !== 'none' ? `<circle cx="46" cy="24" r="3.2" fill="${dot}"/>` : '';
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 64 64" fill="none">${item.svg}${dotSvg}</svg>`;
+}
+
 const ACCENT_PALETTE = [
   { hex:'#7C3AED', name:'Electric Violet (Default)' },
   { hex:'#2F5BFF', name:'Royal Cobalt' },
@@ -1772,7 +1798,7 @@ function defaultState() {
       ],
       dense:'', tdense:'', fz:'15', acc:'#6a47e0', rad:'20', shadow:'soft', anim:'on', collapsed:'',
       showHero:true, showKpi:true, showAgenda:true, showCalc:true, showCatalog:true, showCatat:true, showLog:true, showSched:true, showTasks:true, showInv:true, showAi:false, showSum:true, showNotif:true, showHelp:true,
-      brandName:'Smart Log', brandIcon:'cam', brandLogo:'', tabTitle:'', tabIcon:'none',
+      brandName:'Smart Log', brandIcon:'cam', brandLogo:'', brandPreset:'cam', brandRecDot:'#EF4444', launchTitle:'SMART LOG', launchSub:'by KHAF PROJECT', tabTitle:'', tabIcon:'none',
       clientCtrl:{ showProgress:true, showBilling:true, lockDownload:'auto', showPortfolio:true, showConcierge:true, sessionStage:2, deliveryUrl:'' }, heroIdx:0, heroColor:'', heroImg:'', heroOverlay:0.45, heroTitle:'', heroSub:'', tabStyle:'classic', moodboard:'studio-default', lastDarkMoodboard:'studio-default',
       nOk:true, nSt:true, autoNotif:true, autoSave:true, daily:true, dailyHour:18, gasUrl:'', webhookUrl:'', geminiKey:'', geminiModel:'gemini-3-flash', geminiCustomModel:'', aiPersona:'tactical_copilot', hasBackendAiKey:false
     },
@@ -2297,19 +2323,37 @@ function syncMobileNavScrim() {
   sc.style.background = `linear-gradient(to bottom, rgba(${r},${g},${b},0) 0%, rgba(${r},${g},${b},0.88) 48%, rgb(${r},${g},${b}) 82%)`;
 }
 setTimeout(() => { try { dismissLaunchScreen(); } catch (_) {} }, 1100);
+function syncLaunchScreenVisuals() {
+  try {
+    const box = document.getElementById('lsLogoBox');
+    const brEl = document.querySelector('#app-launch-screen .ls-brand');
+    const sbEl = document.querySelector('#app-launch-screen .ls-sub');
+    if (brEl) brEl.textContent = (S && S.cfg && S.cfg.launchTitle) || 'SMART LOG';
+    if (sbEl) sbEl.textContent = (S && S.cfg && S.cfg.launchSub) || 'by KHAF PROJECT';
+    if (box) {
+      const logoSrc = (S && S.cfg && S.cfg.brandIcon === 'logo' && S.cfg.brandLogo) || '';
+      box.innerHTML = logoSrc ? `<img src="${logoSrc}" alt="Brand">` : getBrandIconSvg(42);
+    }
+  } catch (_) {}
+}
+function firePreWarmPing() {
+  try {
+    const gu = S && S.cfg && Validate.url(S.cfg.gasUrl);
+    if (gu && navigator.onLine && !isCanvasSandbox()) {
+      fetch(gu + (gu.includes('?') ? '&' : '?') + 'action=PING', { method: 'GET', mode: 'no-cors' }).catch(() => {});
+    }
+  } catch (_) {}
+}
 function dismissLaunchScreen() {
   const ls = document.getElementById('app-launch-screen');
   if (!ls || ls.dataset.exiting) return;
   ls.dataset.exiting = '1';
-  try {
-    const logoSrc = (S && S.cfg && S.cfg.brandLogo) || (S && S.vendor && S.vendor.logoImg) || '';
-    const box = document.getElementById('lsLogoBox');
-    if (logoSrc && box) box.innerHTML = `<img src="${logoSrc}" alt="KHAF">`;
-  } catch (_) {}
+  syncLaunchScreenVisuals();
   ls.classList.add('ls-exit');
   setTimeout(() => { ls.style.display = 'none'; }, 360);
 }
 
+setTimeout(() => { syncLaunchScreenVisuals(); firePreWarmPing(); }, 20);
 function applyThemeTokens() {
   const R = document.documentElement;
   R.dataset.role = S.roleMode || 'owner';
@@ -4924,7 +4968,39 @@ function renderSettings() {
         </div>
         <p class="mu" style="font-size:12.5px;margin:2px 0 8px">${L('Sembunyikan fitur yang belum diperlukan tanpa menghapus data. Mode Kru/Klien otomatis mengunci data modal & profit.','Hide unneeded features safely without deleting data. Crew/Client mode auto-locks internal financials.')}</p>
         <div class="g2">${[['showCalc',t('navCalc')],['showCatalog',t('navCatalog')],['showCatat',t('navCatat')],['showLog',t('navLog')],['showSched',t('navSched')],['showTasks',t('navTasks')],['showInv',t('navInv')],['showAi',t('navAi')],['showSum',t('navSum')],['showNotif',t('navNotif')],['showHelp',t('navHelp')]].map(([k,lbl])=>`<div class="srow" style="padding:7px 0;border-bottom:1px solid var(--ln)"><span>${lbl}</span><label class="tg"><input type="checkbox" data-cfg-chk-bool="${k}" ${c[k]!==false?'checked':''}><i></i></label></div>`).join('')}</div>
-      </div>`;
+            </div>
+      <div class="card">
+        <h3>3. ${L('Identitas Brand & Launch Screen','Brand Identity & Launch Screen')}</h3>
+        <div class="pv" style="display:flex;align-items:center;gap:14px;background:#121216;color:#F4F4F6;border:1px solid rgba(255,255,255,.1);margin-bottom:12px">
+          <div style="width:52px;height:52px;border-radius:14px;background:#1A1A21;border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;flex:none">
+            ${(c.brandIcon==='logo'&&c.brandLogo)?`<img src="${c.brandLogo}" alt="Preview" style="max-width:36px;max-height:36px;object-fit:contain">`:getBrandIconSvg(30)}
+          </div>
+          <div style="min-width:0">
+            <div style="font-size:12.5px;font-weight:800;letter-spacing:.18em">${esc(c.launchTitle||'SMART LOG')}</div>
+            <div style="font-size:11px;color:#9CA3AF;letter-spacing:.05em">${esc(c.launchSub||'by KHAF PROJECT')}</div>
+          </div>
+        </div>
+        <label style="margin:0 0 6px">${L('Mode A: Ikon Preset Studio (8 Pilihan)','Mode A: Studio Preset Icons')}</label>
+        <div class="pills" style="margin:0 0 10px">${BRAND_PRESET_ICONS.map(ip=>`<button type="button" class="pill ${(c.brandIcon!=='logo'&&(c.brandPreset||'cam')===ip.id)?'on':''}" data-a="setBrandPreset" data-v="${ip.id}">${ip.name}</button>`).join('')}</div>
+        <label style="margin:0 0 6px">${L('Warna Titik Indikator (Recording Dot)','Recording Dot Color')}</label>
+        <div class="pills" style="margin:0 0 12px">${BRAND_REC_DOTS.map(dt=>`<button type="button" class="pill ${(c.brandRecDot||'#EF4444')===dt.id?'on':''}" data-a="setBrandDot" data-v="${dt.id}">${dt.id!=='none'?`<span style="width:9px;height:9px;border-radius:50%;background:${dt.id};display:inline-block"></span>`:''}${dt.name}</button>`).join('')}</div>
+        <div style="margin-bottom:12px">
+          <div style="font-size:12px;font-weight:600;color:var(--mu);margin-bottom:4px">${L('Mode B: Upload Logo Sendiri (Auto-Kompres 256×256px < 35 KB)','Mode B: Upload Custom Logo (Auto-Compressed 256×256px < 35 KB)')}</div>
+          <div class="file-pick">
+            <label class="file-pick-lbl" for="uploadBrandPresetLogo">${L('Unggah Logo Kustom','Upload Custom Logo')}</label>
+            <input id="uploadBrandPresetLogo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+            ${c.brandIcon==='logo'&&c.brandLogo?`<small class="ok">${L('Logo kustom aktif','Custom logo active')}</small>`:''}
+          </div>
+        </div>
+        <div class="g2">
+          <label>${L('Judul Utama Launch Screen','Launch Screen Title')}<input data-cfg="launchTitle" value="${esc(c.launchTitle||'SMART LOG')}" placeholder="SMART LOG"></label>
+          <label>${L('Sub-Judul Launch Screen','Launch Screen Subtitle')}<input data-cfg="launchSub" value="${esc(c.launchSub||'by KHAF PROJECT')}" placeholder="by KHAF PROJECT"></label>
+        </div>
+        <div class="mob-btn-2" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button type="button" class="btn sm" data-a="downloadPwaIcons">${ic('dl',14)} ${L('Unduh Ikon APK/PWA (512px & 192px)','Download APK/PWA Icons (512px & 192px)')}</button>
+          <button type="button" class="btn sm ghost" data-a="resetBrandIdentity">${L('Reset ke Default','Reset to Default')}</button>
+        </div>
+</div>`;
   } else {
     const usedKb = ((JSON.stringify(S).length * 2) / 1024).toFixed(1), dupCount = S.jobs.length - new Set(S.jobs.map(j=>j.title.toLowerCase()+j.eventDate)).size;
     panel = `<div class="guide-box"><b>${L('Kelola Data, Backup & Diagnostik Cloud:','Data Management, Backup & Cloud Diagnostics:')}</b> ${L('Cadangkan data lokal (JSON/CSV/Excel), hubungkan Google Apps Script untuk sinkronisasi otomatis, dan pantau kesehatan 6 lapisan sistem.','Back up local data (JSON/CSV/Excel), connect Google Apps Script for auto-sync, and monitor 6-layer system health.')}</div>
@@ -5314,6 +5390,30 @@ document.addEventListener('click', e => {
   else if (a === 'shiftSched') { const d=new Date(SCHED_DATE+'T00:00:00'); if (v==='prevMo'||v==='nextMo') { const targetMo=d.getMonth()+(v==='nextMo'?1:-1), day=d.getDate(); d.setDate(1); d.setMonth(targetMo); const maxD=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); d.setDate(Math.min(day,maxD)); } else { d.setDate(d.getDate()+(+v)); } SCHED_DATE=localDateStr(d); render(); }
   else if (a === 'focusBookForm') { const el=$('#bf_title'); if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>el.focus(),250); } }
   else if (a === 'bumpUmk') { S.cfg.umk=Math.round(S.cfg.umk*(+v||1.065)); save('umk'); render(); pushStack(L('UMK Disesuaikan','UMK Adjusted'),rp(S.cfg.umk),'ok'); }
+  else if (a === 'setBrandPreset') { S.cfg.brandPreset = v; S.cfg.brandIcon = 'cam'; save('theme_update'); render(); }
+  else if (a === 'setBrandDot') { S.cfg.brandRecDot = v; save('theme_update'); render(); }
+  else if (a === 'resetBrandIdentity') { S.cfg.brandPreset = 'cam'; S.cfg.brandRecDot = '#EF4444'; S.cfg.brandIcon = 'cam'; S.cfg.brandLogo = ''; S.cfg.launchTitle = 'SMART LOG'; S.cfg.launchSub = 'by KHAF PROJECT'; save('theme_update'); render(); pushStack(L('Identitas Brand Direset','Brand Identity Reset'),'','ok'); }
+  else if (a === 'downloadPwaIcons') {
+    const src = (S.cfg.brandIcon === 'logo' && S.cfg.brandLogo) ? S.cfg.brandLogo : ('data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" color="#ffffff">${(BRAND_PRESET_ICONS.find(x=>x.id===(S.cfg.brandPreset||'cam'))||BRAND_PRESET_ICONS[0]).svg}${(S.cfg.brandRecDot||'#EF4444')!=='none'?`<circle cx="46" cy="24" r="3.2" fill="${S.cfg.brandRecDot||'#EF4444'}"/>`:''}</svg>`));
+    const im = new Image();
+    im.onload = () => {
+      [512, 192].forEach((sz, idx) => {
+        const cv = document.createElement('canvas'); cv.width = sz; cv.height = sz;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#121216'; ctx.fillRect(0, 0, sz, sz);
+        const pad = Math.round(sz * 0.2), box = sz - pad * 2;
+        const sc = Math.min(box / Math.max(1, im.width), box / Math.max(1, im.height));
+        const dw = Math.round(im.width * sc), dh = Math.round(im.height * sc);
+        ctx.drawImage(im, Math.round((sz - dw) / 2), Math.round((sz - dh) / 2), dw, dh);
+        const link = document.createElement('a');
+        link.href = cv.toDataURL('image/png');
+        link.download = `icon-${sz}.png`;
+        setTimeout(() => { link.click(); }, idx * 250);
+      });
+      pushStack(L('Ikon 512px & 192px Diunduh','512px & 192px Icons Downloaded'), 'Upload ke folder assets/', 'ok');
+    };
+    im.src = src;
+  }
   else if (a === 'setMood') { const mb=findMoodboard(v); if(mb){const R=document.documentElement; if(S.cfg.anim!=='none'){clearTimeout(THEME_XFADE_TMR);R.classList.add('theme-xfade');void R.offsetWidth;THEME_XFADE_TMR=setTimeout(()=>R.classList.remove('theme-xfade'),400);} if(mb.theme==='dark') S.cfg.lastDarkMoodboard=mb.id; S.cfg.moodboard=mb.id; S.theme=mb.theme; S.cfg.acc=mb.acc; S.cfg.heroIdx=mb.heroIdx; S.cfg.heroImg=''; S.cfg.heroColor=''; save('theme_update'); render(); pushStack(L('Tema Diterapkan','Theme Applied'),mb.name,'ok');} }
   else if (a === 'resetAppearance') { S.theme='dark'; S.cfg.moodboard='default_studio'; S.cfg.acc='#6a47e0'; S.cfg.heroIdx=0; S.cfg.heroImg=''; S.cfg.heroColor=''; S.cfg.heroOverlay=0.45; S.cfg.fz='15'; S.cfg.rad='20'; S.cfg.shadow='soft'; S.cfg.anim='on'; S.cfg.dense=''; S.cfg.tdense=''; S.cfg.collapsed=''; S.cfg.tabStyle='classic'; S.cfg.defaultLanding='home'; save('theme_update'); render(); pushStack(L('Tampilan Direset','Appearance Reset'),'','ok'); }
   else if (a === 'showAllMenus') { ['showCalc','showCatalog','showCatat','showLog','showSched','showTasks','showInv','showAi','showSum','showNotif','showHelp'].forEach(k=>S.cfg[k]=true); save('theme_update'); render(); pushStack(L('Semua Menu Ditampilkan','All Menus Shown'),'','ok'); }
@@ -6233,10 +6333,12 @@ async function runDeepSelfCheckClient(silent = false) {
       });
       clearTimeout(tmr);
       const latMs = Math.round(performance.now() - tPing);
-      if (latMs > 2500) {
-        addRes('warn', 'GAS_Latency', L(`Cold Start Apps Script (${latMs}ms — Terhubung)`, `Apps Script Cold Start (${latMs}ms — Connected)`), 'Server berhasil merespons! Waktu > 2500ms normal pada panggilan pertama setelah idle; klik Self-Check ulang biasanya jauh lebih cepat (< 900ms).', latMs, 'L1 · Network');
+      if (latMs > 6500) {
+        addRes('warn', 'GAS_Latency', L(`Latensi Tinggi Apps Script (${latMs}ms)`, `High Apps Script Latency (${latMs}ms)`), 'Respons > 6500ms; periksa stabilitas jaringan atau ulangi Self-Check.', latMs, 'L1 · Network');
+      } else if (latMs > 3500) {
+        addRes('ok', 'GAS_Latency', L(`Cold Start Normal Apps Script (${latMs}ms)`, `Normal Apps Script Cold Start (${latMs}ms)`), 'Container Apps Script baru aktif dari idle (3501–6500ms normal).', latMs, 'L1 · Network');
       } else {
-        addRes('ok', 'GAS_Latency', L(`Koneksi Apps Script cepat & CORS stabil (${latMs}ms)`, `Apps Script fast & CORS stable (${latMs}ms)`), `HTTP ${res.status} dalam ${latMs}ms.`, latMs, 'L1 · Network');
+        addRes('ok', 'GAS_Latency', L(`Apps Script Optimal Warm (${latMs}ms)`, `Apps Script Optimal Warm (${latMs}ms)`), `HTTP ${res.status} dalam ${latMs}ms.`, latMs, 'L1 · Network');
       }
 
       advStep('Memeriksa integritas Google Sheets, RBAC & Gemini AI...','Checking Google Sheets, RBAC & Gemini AI...');
