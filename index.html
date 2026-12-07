@@ -502,7 +502,7 @@ table.dt tr:hover td{background:var(--p2)}
   .set-shell{grid-template-columns:240px 1fr;gap:20px}
 }
 
-html,body{max-width:100%;overflow-x:clip}
+html,body{max-width:100%;overflow-x:clip;overscroll-behavior-y:contain}
 .app,.main,#view,.card,.dash-bento>*, .cols>*, .sched-shell>*, .set-shell>*, .hero-split>*, .cols-stretch>*, .cols-eq>*{min-width:0;max-width:100%}
 .main{width:100%;padding:0 14px 32px}
 .card{overflow-x:hidden}
@@ -781,7 +781,7 @@ html.theme-xfade .fab-svg path{transition:fill .36s cubic-bezier(.22,1,.36,1),st
 .cl-gal-eyebrow{font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--pr);margin-bottom:4px}
 .cl-gal-title{margin:0 0 6px;font-size:clamp(20px,2.8vw,28px);font-weight:800;color:var(--tx)}
 .cl-gal-sub{margin:0 auto 14px;max-width:46ch;font-size:13.5px;color:var(--mu)}
-.cl-stage{position:relative;height:340px;margin:18px auto 14px;max-width:860px;perspective:1000px;touch-action:pan-y;user-select:none}
+.cl-stage{touch-action:pan-y;position:relative;height:340px;margin:18px auto 14px;max-width:860px;perspective:1000px;touch-action:pan-y;user-select:none}
 .cl-slide{position:absolute;top:50%;left:50%;width:min(68vw,250px);height:310px;border-radius:22px;overflow:hidden;border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 40px rgba(0,0,0,.32);cursor:pointer;transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .34s,filter .34s;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;color:#fff}
 .cl-slide-bg{position:absolute;inset:0;background-size:cover;background-position:center;z-index:0}
 .cl-slide-ov{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,8,24,.08) 20%,rgba(10,8,24,.88) 100%);z-index:1}
@@ -973,6 +973,12 @@ function isCanvasSandbox() {
     return location.protocol === 'about:' || location.origin === 'null' || h.includes('gemini.google') || h.includes('usercontent.goog');
   } catch (e) { return true; }
 }
+function markDeletedId(id) {
+  if (!id) return;
+  S._deletedIds = Array.isArray(S._deletedIds) ? S._deletedIds : [];
+  if (!S._deletedIds.some(x => x && x.id === id)) S._deletedIds.push({ id, ts: Date.now() });
+  if (S._deletedIds.length > 100) S._deletedIds = S._deletedIds.slice(-100);
+}
 const CloudAdapter = {
   busy:false,
   async requestWithRetry(url, opts={}, retries=2, timeoutMs=22000, silentFail=false) {
@@ -987,10 +993,16 @@ const CloudAdapter = {
   },
   _lastAutoPull: 0,
   mergeStatesById(loc, srv) {
+    if (Number((srv&&srv._clearedAt)||0) > Number((loc&&loc._clearedAt)||0) && Number(srv._clearedAt||0) >= Number((loc&&loc._localUpdatedAt)||0)) {
+      const resetOut = Object.assign(defaultState(), JSON.parse(JSON.stringify(srv)));
+      if (loc.ownerPin) resetOut.ownerPin = loc.ownerPin;
+      if (loc.cfg && loc.cfg.appToken) { resetOut.cfg = resetOut.cfg || {}; resetOut.cfg.appToken = loc.cfg.appToken; }
+      return resetOut;
+    }
     const out = Object.assign(defaultState(), JSON.parse(JSON.stringify(srv || {})));
     if (loc.ownerPin) out.ownerPin = loc.ownerPin;
     if (loc.cfg && loc.cfg.appToken) { out.cfg = out.cfg || {}; out.cfg.appToken = loc.cfg.appToken; }
-    const trashIds = new Set([...(loc.trash||[]), ...(srv.trash||[])].map(x => x && x.id).filter(Boolean));
+    const trashIds = new Set([...(loc.trash||[]), ...(srv.trash||[]), ...(loc._deletedIds||[]), ...(srv._deletedIds||[])].map(x => x && x.id).filter(Boolean));
     const mergeArr = (aLoc, aSrv, isBooking=false) => {
       const map = new Map();
       (Array.isArray(aSrv)?aSrv:[]).forEach(it => { if (it && it.id && !trashIds.has(it.id)) map.set(it.id, JSON.parse(JSON.stringify(it))); });
@@ -1028,12 +1040,15 @@ const CloudAdapter = {
     });
     out.bookings = mergeArr(loc.bookings, srv.bookings, true);
     out.trash = mergeArr(loc.trash, srv.trash, false);
+    const delMap = new Map();
+    [...(srv._deletedIds||[]), ...(loc._deletedIds||[])].forEach(x => { if (x && x.id) delMap.set(x.id, x); });
+    out._deletedIds = Array.from(delMap.values()).slice(-100);
     out._localUpdatedAt = Date.now();
     return out;
   },
   async bootPull(manual=false) {
     if (!navigator.onLine || !S.cfg.gasUrl) return;
-    if (isClient() && !ACTIVE_CLIENT_ID && !ACTIVE_PID) return;
+    if (isClient()) return;
     if (!manual && isCanvasSandbox()) { CONN_STATE = 'online'; updateConnBadge(); return; }
     if (this.busy && this._flushPromise) { try { await this._flushPromise; } catch(e){} }
     CONN_STATE = 'syncing'; updateConnBadge();
@@ -1051,7 +1066,7 @@ const CloudAdapter = {
       const st = p && p.state ? p.state : p;
       const srvTs = (p && p.serverUpdatedAt) ? Number(p.serverUpdatedAt) : 0;
       const hasLocalData = (S.jobs && S.jobs.length > 0) || (S.bookings && S.bookings.length > 0) || (S.tasks && S.tasks.length > 0);
-      const serverEmpty = st && (!(st.jobs && st.jobs.length) && !(st.bookings && st.bookings.length) && !(st.tasks && st.tasks.length));
+      const serverEmpty = st && !st.seeded && !st._clearedAt && (!(st.jobs && st.jobs.length) && !(st.bookings && st.bookings.length) && !(st.tasks && st.tasks.length));
       if (Validate.schema(st)) {
         if (hasLocalData && serverEmpty) {
           if (S.roleMode === 'owner') await this.flush();
@@ -1174,13 +1189,13 @@ const pollCloudIfChanged = async () => {
     clearTimeout(tmr);
     const p = await res.json();
     const srvMs = p && p.serverUpdatedAt ? Number(p.serverUpdatedAt) : 0;
-    if (p && p.ok && srvMs > (LAST_CLOUD_TS + 500)) {
+    if (p && p.ok && srvMs > (LAST_CLOUD_TS + 500) && !(S.syncQueue||[]).length && !CloudAdapter.busy) {
       await CloudAdapter.bootPull(false);
     }
   } catch (e) {}
   finally { CloudAdapter._polling = false; }
 };
-setInterval(pollCloudIfChanged, 2500);
+setInterval(pollCloudIfChanged, 1800);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') triggerAutoPull(); });
 window.addEventListener('focus', triggerAutoPull);
 window.addEventListener('online', () => { CONN_STATE='online'; updateConnBadge(); const pm=$('#pinModal'); if(pm && !pm.hidden && pm.querySelector('.status-scene.is-off')){ pm.hidden=true; pushStack(L('Koneksi Terhubung Kembali','Back Online'),'','ok'); } CloudAdapter.flush(); });
@@ -4466,6 +4481,7 @@ function render() {
   const OWNER_ONLY = new Set(['settings','sum','ai','calc','catat','log','notif']);
   if (isGuest() && OWNER_ONLY.has(V)) V = 'home';
   if (isClient()) { const cc = getClientCtrl(); if (V === 'tasks') V = 'home'; if (V === 'inv' && !cc.showBilling) V = 'home'; if (V === 'help' && !cc.showConcierge) V = 'home'; }
+  try { sessionStorage.setItem('sl_last_view', JSON.stringify({ V, CALC_TAB, SET_TAB, SET_MOB_OPEN })); } catch (e) {}
   renderSide(); renderTabbar(); renderTop();
   const views = { home:renderHome, calc:renderCalc, catalog:renderCatalog, catat:renderCatat, log:renderLogView, sum:renderSummary, sched:renderSchedule, tasks:renderTasks, inv:renderInvoice, ai:renderAssistant, notif:renderNotif, help:renderHelp, settings:renderSettings };
   const vEl=$('#view'), chg=V!==LAST_V; LAST_V=V; if(chg){vEl.classList.remove('anim-enter');void vEl.offsetWidth;} if(views[V]){ vEl.innerHTML=views[V](); } else { vEl.innerHTML=renderHome(); show404Overlay(); } if(SUB_ANIM){ SUB_ANIM=false; const tgt=vEl.querySelector('.set-panel,.cols,.cat-grid,.diag-list')||vEl; tgt.classList.remove('sub-anim'); void tgt.offsetWidth; tgt.classList.add('sub-anim'); } if(chg)vEl.classList.add('anim-enter'); if(V==='calc')patchCalcResult(); if(V==='catat')patchCatatPreview(); if(V==='sum')initCharts(); hydrateTableLabels(); updateSaveBadge(false); updateConnBadge();
@@ -4512,7 +4528,7 @@ document.addEventListener('click', e => {
     }
   }
   else if (a === 'quickDoneTask') { const tk=S.tasks.find(x=>x.id===v); if(tk){tk.done=true;save('task_done');render();pushStack(L('Tugas Selesai','Task Done'),tk.title,'ok');} }
-  else if (a === 'delBooking') { const b=S.bookings.find(x=>x.id===v); showConfirm(L('Hapus Jadwal','Delete Schedule'), L(`Hapus jadwal "${b?b.title:''}"?`,`Delete schedule "${b?b.title:''}"?`), () => { if(EDIT_BOOKING_ID===v) EDIT_BOOKING_ID=null; S.bookings=S.bookings.filter(x=>x.id!==v); S.tasks=S.tasks.filter(t=>!(t.bookingId===v && !t.done)); save('del_booking'); render(); pushStack(L('Jadwal Dihapus','Schedule Deleted'), b?b.title:'', 'ok'); }); }
+  else if (a === 'delBooking') { const b=S.bookings.find(x=>x.id===v); showConfirm(L('Hapus Jadwal','Delete Schedule'), L(`Hapus jadwal "${b?b.title:''}"?`,`Delete schedule "${b?b.title:''}"?`), () => { if(EDIT_BOOKING_ID===v) EDIT_BOOKING_ID=null; markDeletedId(v); S.bookings.filter(x=>x.id!==v); S.tasks.filter(t=>t.bookingId===v&&!t.done).forEach(t=>markDeletedId(t.id)); S.bookings=S.bookings.filter(x=>x.id!==v); S.tasks=S.tasks.filter(t=>!(t.bookingId===v && !t.done)); save('del_booking'); render(); pushStack(L('Jadwal Dihapus','Schedule Deleted'), b?b.title:'', 'ok'); }); }
   else if (a === 'schedView') { SCHED_VIEW = v; render(); }
   else if (a === 'pickSchedDate') { SCHED_DATE = v; render(); }
   else if (a === 'shiftSched') { const d=new Date(SCHED_DATE+'T00:00:00'); if (v==='prevMo'||v==='nextMo') { const targetMo=d.getMonth()+(v==='nextMo'?1:-1), day=d.getDate(); d.setDate(1); d.setMonth(targetMo); const maxD=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); d.setDate(Math.min(day,maxD)); } else { d.setDate(d.getDate()+(+v)); } SCHED_DATE=localDateStr(d); render(); }
@@ -4639,7 +4655,7 @@ document.addEventListener('click', e => {
   else if (a === 'cycleStatus') { const j=S.jobs.find(x=>x.id===v); if(!j)return; const q=['Draft','Selesai','Dibayar']; j.status=q[(q.indexOf(j.status)+1)%3]; S.logs.forEach(l=>{if(l.jobId===j.id)l.status=j.status;}); save('status'); render(); }
   else if (a === 'saveActual') { const j=S.jobs.find(x=>x.id===v); if(!j)return; if($('#md_title'))j.title=$('#md_title').value.trim()||j.title; if($('#md_client'))j.client=$('#md_client').value.trim()||'-'; if($('#md_date')&&$('#md_date').value)j.eventDate=$('#md_date').value; if($('#md_svc'))j.svc=$('#md_svc').value.trim()||j.svc; if($('#md_inc'))j.income=parseRp($('#md_inc').value); j.hours=+$('#md_hr').value||0; j.cost=parseRp($('#md_cost').value); const m=getSetupMetrics(); j.net=j.income*(1-(j.mode==='Freelance'?0:S.cfg.feePayment)-S.cfg.pajak)-j.cost-j.hours*m.overheadJam*(j.ohShare??1); j.nj=j.hours>0?j.net/j.hours:0; S.logs.forEach(l=>{if(l.jobId===j.id){l.title=`Catat: ${j.title}`;l.detail=`${j.mode} · ${j.svc} · ${j.hours} jam`;}}); S.bookings.forEach(b=>{if(b.jobId===j.id){b.title=j.title;b.client=j.client;b.date=j.eventDate;}}); save('actual'); render(); pushStack(L('Perubahan Job Tersimpan','Job Changes Saved'),j.title,'ok'); }
   else if (a === 'delJob') { const j=S.jobs.find(x=>x.id===v); if(j){ j._rel={ tasks:S.tasks.filter(t=>t.jobId===j.id), bookings:S.bookings.filter(b=>b.jobId===j.id) }; S.trash.unshift(j); } S.jobs=S.jobs.filter(x=>x.id!==v); S.tasks=S.tasks.filter(t=>t.jobId!==v); S.bookings=S.bookings.filter(b=>b.jobId!==v); save('del_job'); render(); pushStack('Dipindahkan ke Sampah','','ok'); }
-  else if (a === 'restoreTrash') { const j=S.trash.splice(+v,1)[0]; if(j){ if(j._rel){ S.tasks.push(...(j._rel.tasks||[])); S.bookings.push(...(j._rel.bookings||[])); delete j._rel; } S.jobs.unshift(j); } save('restore_job'); render(); }
+  else if (a === 'restoreTrash') { const j=S.trash.splice(+v,1)[0]; if(j){ if(j._rel){ S.tasks.push(...(j._rel.tasks||[])); S.bookings.push(...(j._rel.bookings||[])); delete j._rel; } if(Array.isArray(S._deletedIds)) S._deletedIds=S._deletedIds.filter(x=>x&&x.id!==j.id); S.jobs.unshift(j); } save('restore_job'); render(); }
   else if (a === 'purgeTrash') { S.trash.splice(+v,1); save('purge_trash'); render(); }
   else if (a === 'applyTpl') { const tp=S.templates.find(x=>x.id===v); if(!tp)return; S.draft={title:tp.name,client:'',mode:tp.mode,svc:tp.svc,eventDate:localDateStr(),time:'09:00',estHours:tp.estHours,hours:tp.estHours,estCost:tp.estCost,cost:tp.estCost,income:tp.income,status:'Draft'}; render(); }
   else if (a === 'useCatalogInCalc') { C_JOB.svc = v; V = 'calc'; CALC_TAB = 'mandiri'; render(); }
@@ -4784,7 +4800,7 @@ document.addEventListener('click', e => {
   else if (a === 'clearDoneTasks') { showConfirm(L('Bersihkan Tugas Selesai','Clear Completed Tasks'), L('Hapus semua tugas yang sudah selesai?','Remove all completed tasks?'), () => { S.tasks = S.tasks.filter(x=>!x.done); save('clear_done_tasks'); render(); pushStack(L('Tugas Selesai Dibersihkan','Completed Tasks Cleared'),'','ok'); }); }
   else if (a === 'editTask') { EDIT_TASK_ID = v; render(); const el = $('#tf_title'); if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>el.focus(),220); } }
   else if (a === 'cancelEditTask') { EDIT_TASK_ID = null; render(); }
-  else if (a === 'delTask') { if(EDIT_TASK_ID===v) EDIT_TASK_ID=null; S.tasks=S.tasks.filter(x=>x.id!==v); save('del_task'); render(); }
+  else if (a === 'delTask') { if(EDIT_TASK_ID===v) EDIT_TASK_ID=null; markDeletedId(v); S.tasks=S.tasks.filter(x=>x.id!==v); save('del_task'); render(); }
   else if (a === 'dlIcs') { const b=S.bookings.find(x=>x.id===v); if(!b)return; const dt=b.date.replace(/-/g,'')+'T'+(b.time||'09:00').replace(':','')+'00'; const el=document.createElement('a'); el.href=URL.createObjectURL(new Blob([`BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nSUMMARY:${b.title}\nDTSTART:${dt}\nDTEND:${dt}\nLOCATION:${b.loc}\nEND:VEVENT\nEND:VCALENDAR`],{type:'text/calendar'})); el.download=`${b.title}.ics`; el.click(); }
   else if (a === 'exportCatalog') { const el=document.createElement('a'); el.href=URL.createObjectURL(new Blob([JSON.stringify(S.katalogLayanan,null,2)],{type:'application/json'})); el.download='Katalog_Pricelist_V2.json'; el.click(); }
   else if (a === 'exportCsvLog') { const csv='waktu,pelaku,tipe,judul,detail,status\n'+S.logs.map(l=>[new Date(l.ts).toISOString(),l.actor,l.type,l.title,l.detail,l.status].map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\n'); const el=document.createElement('a'); el.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'})); el.download='SmartLog.csv'; el.click(); }
@@ -4884,8 +4900,8 @@ document.addEventListener('click', e => {
       pushStack(L('Impor Data Berhasil','Data Imported'),'','ok');
     } catch(err) { pushStack(L('JSON Tidak Valid','Invalid JSON'), err.message, 'er'); }
   }
-  else if (a === 'clearSamples') { showConfirm(L('Kosongkan Job, Log & Jadwal?','Clear Jobs, Logs & Schedule?'), L('Pengaturan, Katalog, Alat, dan URL Cloud tetap aman tersimpan.','Settings, Catalogs, Gear, and Cloud URL will stay intact.'), ()=>{ S.seeded=true; S.jobs=[]; S.logs=[]; S.bookings=[]; S.tasks=[]; S.trash=[]; S.notifs=[]; INV=defaultInv(); save('clear_samples'); render(); pushStack(L('Siap Mulai dari Nol','Cleared for Fresh Start'),'','ok'); }); }
-  else if (a === 'resetAll') { showConfirm(L('Reset Semua Data ke Bawaan?','Reset All Data to Default?'), L('Seluruh Job, Katalog, Alat, dan Pengaturan lokal akan dikembalikan ke data awal.','All local Jobs, Catalogs, Gear, and Settings will be reset to factory defaults.'), ()=>{ S=defaultState(); seedInitialData(); render(); pushStack(L('Data Direset ke Awal','Data Reset to Defaults'),'','ok'); }); }
+  else if (a === 'clearSamples') { showConfirm(L('Kosongkan Job, Log & Jadwal?','Clear Jobs, Logs & Schedule?'), L('Pengaturan, Katalog, Alat, dan URL Cloud tetap aman tersimpan.','Settings, Catalogs, Gear, and Cloud URL will stay intact.'), ()=>{ S.seeded=true; S._clearedAt=Date.now(); S.jobs=[]; S.logs=[]; S.bookings=[]; S.tasks=[]; S.trash=[]; S.notifs=[]; INV=defaultInv(); save('clear_samples'); render(); pushStack(L('Siap Mulai dari Nol','Cleared for Fresh Start'),'','ok'); }); }
+  else if (a === 'resetAll') { showConfirm(L('Reset Semua Data ke Bawaan?','Reset All Data to Default?'), L('Seluruh Job, Katalog, Alat, dan Pengaturan lokal akan dikembalikan ke data awal.','All local Jobs, Catalogs, Gear, and Settings will be reset to factory defaults.'), ()=>{ const _g=S.cfg.gasUrl,_t=S.cfg.appToken,_p=S.ownerPin,_ph=S.ownerPinHash; S=defaultState(); if(_g)S.cfg.gasUrl=_g; if(_t)S.cfg.appToken=_t; if(_p)S.ownerPin=_p; if(_ph)S.ownerPinHash=_ph; S._clearedAt=Date.now(); seedInitialData(); save('reset_all'); render(); pushStack(L('Data Direset ke Awal','Data Reset to Defaults'),'','ok'); }); }
   else if (a === 'emptyTrash') { showConfirm(L('Kosongkan Semua Trash?','Empty All Trash?'), L(`${S.trash.length} item di Trash akan dihapus permanen.`,`${S.trash.length} item(s) in Trash will be permanently deleted.`), ()=>{ S.trash=[]; save('empty_trash'); render(); pushStack(L('Trash Dikosongkan','Trash Emptied'),'','ok'); }); }
   else if (a === 'toggleTokenVis') { const ti = $('#appTokenInp'); if (ti) ti.type = ti.type === 'password' ? 'text' : 'password'; }
   else if (a === 'sopFilter') { SOP_FILTER = v || 'all'; render(); }
@@ -5019,7 +5035,7 @@ document.addEventListener('input', e => {
     patchCalcResult();
   } else if (id && id.startsWith('inv_')) {
     if(id==='inv_date' && /^KP-\d{6}$/.test($('#inv_no').value)) $('#inv_no').value = kpFromDate($('#inv_date').value);
-    INV.no=$('#inv_no').value; INV.date=$('#inv_date').value; INV.due=$('#inv_due').value; INV.clientName=$('#inv_cn').value; INV.clientWa=$('#inv_cwa').value; INV.clientIg=$('#inv_cig').value; if($('#inv_caddr')) INV.clientAddr=$('#inv_caddr').value; if($('#inv_disc')) INV.discount=parseRp($('#inv_disc').value); if($('#inv_dp')) INV.dp=parseRp($('#inv_dp').value); INV.quote=$('#inv_quote').value; save(); patchInvPreview();
+    INV.no=$('#inv_no').value; INV.date=$('#inv_date').value; INV.due=$('#inv_due').value; INV.clientName=$('#inv_cn').value; INV.clientWa=$('#inv_cwa').value; INV.clientIg=$('#inv_cig').value; if($('#inv_caddr')) INV.clientAddr=$('#inv_caddr').value; if($('#inv_disc')) INV.discount=parseRp($('#inv_disc').value); if($('#inv_dp')) INV.dp=parseRp($('#inv_dp').value); INV.quote=$('#inv_quote').value; save('inv_edit'); patchInvPreview();
   }
 });
 
@@ -5084,7 +5100,7 @@ document.addEventListener('change', e => {
     return;
   }
   if (el.id==='invFromJob') { const j=S.jobs.find(x=>x.id===el.value); if(j){INV.clientName=j.client;INV.items=[{desc:j.title+' ('+j.svc+')',qty:1,rate:j.income}];render();} return; }
-  if (el.id==='umkPresetSel') { if(el.value!=='custom'){S.cfg.umk=+el.value;const rg=UMK_REGIONS.find(r=>r.umk===S.cfg.umk);if(rg)S.cfg.wilayah=rg.name;save();render();} return; }
+  if (el.id==='umkPresetSel') { if(el.value!=='custom'){S.cfg.umk=+el.value;const rg=UMK_REGIONS.find(r=>r.umk===S.cfg.umk);if(rg)S.cfg.wilayah=rg.name;save('edit_umk');render();} return; }
   if (el.id==='feePresetSel') { if(el.value!=='custom'){S.cfg.feePayment=+el.value;save('edit_fee');render();} return; }
   if (el.id==='sumStart') { SUM_START=el.value; render(); return; }
   if (el.id==='sumEnd') { SUM_END=el.value; render(); return; }
@@ -5154,7 +5170,7 @@ document.addEventListener('change', e => {
   else if (el.id==='logStatus') { LOG_FILTER.status=el.value; LOG_FILTER.page=1; render(); }
   else if (d.tkdone) { const tk=S.tasks.find(x=>x.id===d.tkdone); if(tk){tk.done=el.checked;save('task_toggle');render();} }
   else if (d.sflt) { SCHED_FILTER[d.sflt]=el.checked; render(); }
-  else if (d.invi) { const [i,k]=d.invi.split(':'); INV.items[+i][k]=k==='desc'?el.value:(k==='rate'?parseRp(el.value):+el.value||1); save(); render(); }
+  else if (d.invi) { const [i,k]=d.invi.split(':'); INV.items[+i][k]=k==='desc'?el.value:(k==='rate'?parseRp(el.value):+el.value||1); save('inv_edit'); render(); }
   else if (d.vnd) { S.vendor[d.vnd]=el.value; save('profile_update'); if(V==='settings'&&SET_TAB==='profile') render(); }
   else if (d.cfgRp) { S.cfg[d.cfgRp]=Math.max(0,parseRp(el.value)); save('cfg_update'); render(); }
   else if (d.cfgChk) { S.cfg[d.cfgChk]=el.checked?'1':''; save('cfg_update'); render(); }
@@ -5460,6 +5476,7 @@ try {
   if (cParam) { ACTIVE_CLIENT_ID = cParam; if (!rParam) S.roleMode = 'client'; }
   if (rParam === 'client') S.roleMode = 'client';
   if (vParam) V = vParam;
+  else { try { const lv = JSON.parse(sessionStorage.getItem('sl_last_view') || 'null'); if (lv && lv.V) { V = lv.V; if (lv.CALC_TAB) CALC_TAB = lv.CALC_TAB; if (lv.SET_TAB) SET_TAB = lv.SET_TAB; if (typeof lv.SET_MOB_OPEN === 'boolean') SET_MOB_OPEN = lv.SET_MOB_OPEN; } } catch (e) {} }
   const tParam = (usp.get('tok') || '').trim();
   if (tParam) { S.cfg.appToken = tParam; save(); }
   if (gParam) { S.cfg.gasUrl = gParam; save(rParam==='client' ? '' : 'pair_url'); }
@@ -5485,7 +5502,28 @@ try {
 } catch (e) {}
 window.addEventListener('resize', () => requestAnimationFrame(() => { syncMobCaret(); syncFabSvg(); }));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', () => requestAnimationFrame(syncFabSvg));
-let PTR_Y0 = 0, CL_SWIPE_X = 0;
+let PTR_Y0 = 0, CL_SWIPE_X = 0, SW_X0 = 0, SW_Y0 = 0, SW_TARGET = null;
+window.addEventListener('touchstart', e => {
+  const t = e.touches && e.touches[0]; if (!t) return;
+  SW_X0 = t.clientX; SW_Y0 = t.clientY; SW_TARGET = e.target;
+}, { passive:true });
+window.addEventListener('touchend', e => {
+  const t = e.changedTouches && e.changedTouches[0];
+  if (t && SW_X0) {
+    const dx = t.clientX - SW_X0, dy = t.clientY - SW_Y0;
+    const dr = $('#mobDrawer');
+    if (dr && !dr.hidden && SW_TARGET && SW_TARGET.closest && SW_TARGET.closest('#mobDrawer')) {
+      if ((dx > 64 && Math.abs(dy) < 55) || (dy > 80 && dr.scrollTop <= 2 && Math.abs(dx) < 55)) {
+        dr.hidden = true; renderTabbar();
+      }
+    } else if (window.innerWidth <= 767 && V === 'settings' && SET_MOB_OPEN && SW_X0 > 26 && dx > 72 && Math.abs(dy) < 50) {
+      if (!SW_TARGET || !SW_TARGET.closest('input,textarea,select,.tbl-wrap,.wk-wrap,.sop-pills,.pills')) {
+        SET_MOB_OPEN = false; render();
+      }
+    }
+  }
+  SW_X0 = 0; SW_Y0 = 0; SW_TARGET = null;
+}, { passive:true });
 window.addEventListener('touchstart', e => { if (e.target && e.target.closest && e.target.closest('#clStage')) CL_SWIPE_X = e.touches[0].clientX; }, { passive:true });
 window.addEventListener('touchend', e => {
   if (CL_SWIPE_X && V === 'home' && isClient()) {
