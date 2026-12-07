@@ -1,6 +1,6 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.8.0`
+* **App Version**: `2.8.1`
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 * **Backend**: Google Apps Script (`Code.gs.txt` → Web App `/exec`) + Google Sheets RDBMS + Gemini API (`gemini-2.5-flash`)
 * **RBAC Model**: 2-Role Architecture (**Owner** & **Client**) — Crew role removed to maximize core stability, bundle efficiency, and cross-device performance.
@@ -9,7 +9,7 @@
 
 | File | Role | Size |
 | ----- | ----- | ----- |
-| `index.html` (`smart-log-v2.html`) | Core SPA: CSS, UI views, calibrated V2 pricing, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel('smartlog_realtime_bus')`, 800ms pref debounce, 100% Inspect/Edit parity, `showConfirm`, `.row-removing` | 6,375 lines (~884.2 KB) |
+| `index.html` (`smart-log-v2.html`) | Core SPA: CSS, UI views, calibrated V2 pricing, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel('smartlog_realtime_bus')`, 800ms pref debounce, 100% Inspect/Edit parity, `showConfirm`, `.row-removing` | 6,467 lines (~889.4 KB) |
 | `404.html` | GitHub Pages fallback for unknown subpaths (borderless, auto-theme, SVG plug) | 76 lines (~5.5 KB) |
 | `offline.html` | Service Worker fallback for offline refresh / shortcut launch (auto-reload on `online`) | 74 lines (~5.6 KB) |
 | `sw.js` | Network-First navigation SW (`smartlog-offline-v4`; **must remain at root** on GitHub Pages due to SW scope rules) | 37 lines (~1.9 KB) |
@@ -71,3 +71,4 @@
 * **Smart Assistant (`ASK_ASSISTANT`) & Diagnostics `rAF` Bar**: Gemini API Key/Model/Persona moved to `Settings -> Data & Cloud`, automatic model fallback chain in `Code.gs.txt`, 6 live studio shortcuts, actionable output buttons, and `requestAnimationFrame` GPU `scaleX` progress bar with `L7 · UI/UX` viewport/overflow detector.
 * **Custom Theme-Matched Forms (`enhanceCustomSelects`)**: Progressive replacement of native `<select>` popups with Mobile Bottom Sheet (`< 768px`, drag handle + checkmark) & Desktop Floating Popover (`>= 768px`, 160ms), standardized `40px` right-padded Calendar/Clock SVG icons (`right: 14px`) on `date`/`time` inputs, and `.pills.tpl-scroll` horizontal scrolling for Quick Templates.
 * **Mobile Ergonomics (5 Principles)**: Enforces `44px × 44px` touch targets & `>= 8px` spacing on `<= 767px`, touch swipe-down dismissal on Bottom Sheet `<select>` menus & mobile `.modal-card` dialogs, and Progressive Disclosure (`<details class="adv">` collapsed by default on mobile `< 768px`) for `Catat Pekerjaan` & `Editor Invoice`.
+* **v2.8.1 Branded Launch Screen, PWA & Samsung A20s Scrim**: Added `#app-launch-screen` (`z-index: 9999`, `#121216`, ambient glows, 5-dot `.dot-wave` Continuous Wave + Elastic Magnetic Merge signature, `1100ms` auto-exit + `350ms` smooth transition), static `manifest.json` + dynamic `192×192` & `512×512` PNGs (20% padding on `#121216` + 3 shortcuts), `beforeinstallprompt` + iOS install guide in Settings, and `#mobile-nav-scrim` (`z-index: 39`, solid-to-transparent `getComputedStyle(document.body).backgroundColor` without `backdrop-filter` dependency) + `115px` mobile scroll padding.

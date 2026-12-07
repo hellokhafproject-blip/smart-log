@@ -7,10 +7,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" id="appAppleTitle" content="Smart Log">
-<meta name="theme-color" id="appThemeColor" content="#18181f">
+<meta name="theme-color" id="appThemeColor" content="#121216">
 <link rel="icon" id="appFavicon" href="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
 <link rel="apple-touch-icon" id="appTouchIcon" href="">
-<link rel="manifest" id="appManifest" href="">
+<link rel="manifest" id="appManifest" href="./manifest.json">
 <title>Smart Log &amp; Studio Suite V2</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
@@ -20,7 +20,7 @@
   --pr:#6a47e0;--on:#ffffff;
   --ok:#0f9d68;--wn:#b86e00;--er:#cf2f66;--bl:#3b6ff0;
   --sh:0 8px 28px rgba(70,40,150,.10);
-  --rad:20px;--fz:15px;--sidew:246px;
+  --rad:20px;--fz:15px;--sidebar-expanded:260px;--sidebar-collapsed:72px;--sidew:var(--sidebar-expanded);
 }
 [data-theme="dark"]{
   color-scheme:dark;
@@ -31,7 +31,7 @@
 }
 [data-shadow="flat"]{--sh:none}
 [data-anim="none"] #view.anim-enter,[data-anim="none"] .sub-anim,[data-anim="none"] .modal-card,[data-anim="none"] .tile,[data-anim="none"] .st,[data-anim="none"] .card{transition:none!important;animation:none!important}
-[data-collapsed="1"]{--sidew:74px}
+[data-collapsed="1"]{--sidew:var(--sidebar-collapsed,72px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:var(--fz)/1.45 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .2s,color .2s}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -967,16 +967,222 @@ html.theme-xfade .fab-svg path{transition:fill .36s cubic-bezier(.22,1,.36,1),st
 .theme-pill.on{background:var(--p2);color:var(--tx);border-color:var(--pr);box-shadow:0 0 0 3px color-mix(in srgb,var(--pr) 22%,transparent)}
 .theme-dot{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,.28)}
 
+
+/* Gemini-Style Mini-Rail Sidebar, Frosted Topbar & 104px Mobile Bottom Scrim */
+.top{
+  position:sticky;top:0;z-index:35;
+  background:color-mix(in srgb,var(--bg) 78%,transparent);
+  backdrop-filter:blur(16px) saturate(160%);
+  -webkit-backdrop-filter:blur(16px) saturate(160%);
+  border-bottom:1px solid transparent;
+  margin:0 -16px;padding:14px 16px 12px;
+  transition:border-color .22s ease,box-shadow .22s ease,background-color .22s ease;
+}
+html.is-scrolled .top{
+  border-bottom-color:var(--ln);
+  box-shadow:0 6px 24px rgba(0,0,0,.14);
+}
+#mobile-nav-scrim{
+  display:block;position:fixed;left:0;right:0;bottom:0;
+  height:calc(112px + env(safe-area-inset-bottom));
+  pointer-events:none;z-index:39;
+}
+#app-launch-screen{
+  position:fixed;inset:0;z-index:9999;background:#121216;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  overflow:hidden;opacity:1;transform:scale(1);
+  transition:opacity .35s ease,transform .35s ease;
+}
+#app-launch-screen.ls-exit{opacity:0;transform:scale(1.03);pointer-events:none}
+.ls-glow{position:absolute;width:300px;height:300px;border-radius:50%;background:var(--pr,#7C3AED);opacity:.14;filter:blur(80px);pointer-events:none}
+.ls-glow.tr{top:-90px;right:-80px}
+.ls-glow.bl{bottom:-90px;left:-80px}
+.ls-center{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;animation:lsIn .45s cubic-bezier(.22,1,.36,1) both}
+@keyframes lsIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+.ls-logo-box{width:84px;height:84px;border-radius:24px;background:#1A1A21;border:1px solid rgba(255,255,255,.1);display:grid;place-items:center;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.ls-logo-box img{max-width:58px;max-height:58px;object-fit:contain}
+.ls-sign{position:absolute;left:0;right:0;bottom:calc(36px + env(safe-area-inset-bottom));z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px}
+.ls-dots{display:flex;align-items:center;gap:5px}
+.ls-dots span{width:6px;height:6px;border-radius:50%;background:#8b5cf6;animation:dotWave 1.4s ease-in-out infinite}
+.ls-dots span:nth-child(2){animation-delay:.12s}
+.ls-dots span:nth-child(3){animation-delay:.24s;background:#a78bfa}
+.ls-dots span:nth-child(4){animation-delay:.36s}
+.ls-dots span:nth-child(5){animation-delay:.48s}
+.ls-brand{font-size:13px;font-weight:800;letter-spacing:.22em;color:#F4F4F6}
+.ls-sub{font-size:11px;font-weight:500;letter-spacing:.08em;color:#9CA3AF}
+.mob-drawer-ov{
+  background:rgba(0,0,0,.5)!important;
+  backdrop-filter:blur(4px)!important;
+  -webkit-backdrop-filter:blur(4px)!important;
+  transition:opacity .28s cubic-bezier(.2,0,0,1);
+}
+@media(min-width:900px){
+  #mobile-nav-scrim{display:none!important}
+  .app{
+    display:block!important;
+    padding-left:var(--sidew);
+    padding-bottom:0;
+    transition:padding-left 280ms cubic-bezier(.2,0,0,1);
+  }
+  .side{
+    position:fixed!important;left:0;top:0;bottom:0;z-index:45;
+    width:var(--sidew);
+    padding:18px 12px;
+    transition:width 280ms cubic-bezier(.2,0,0,1);
+    overflow-x:hidden;overflow-y:auto;
+  }
+  .top{margin:0 -28px;padding:14px 28px 12px}
+  .ni{
+    padding:0 12px 0 0!important;min-height:44px;gap:0!important;
+    overflow:visible!important;
+  }
+  .ni>svg{
+    width:20px;height:20px;padding:0 14px;box-sizing:content-box!important;flex-shrink:0;
+  }
+  .ni>span:not(.dot){
+    white-space:nowrap;
+    transition:opacity 140ms ease-out,transform 180ms cubic-bezier(.2,0,0,1);
+  }
+  .lbl,.logo-brand{
+    white-space:nowrap;
+    transition:opacity 140ms ease-out,transform 180ms cubic-bezier(.2,0,0,1);
+  }
+  [data-collapsed="1"] .ni>span:not(.dot),
+  [data-collapsed="1"] .lbl,
+  [data-collapsed="1"] .logo-brand{
+    opacity:0;transform:translateX(-6px);pointer-events:none;
+  }
+  [data-collapsed="1"] .ni[title]:hover::after{
+    content:attr(title);
+    position:fixed;left:calc(var(--sidebar-collapsed) + 8px);
+    padding:6px 11px;border-radius:9px;
+    background:var(--p2);color:var(--tx);
+    border:1px solid var(--ln);box-shadow:var(--sh);
+    font-size:12px;font-weight:600;white-space:nowrap;
+    z-index:90;pointer-events:none;
+  }
+}
+@media(max-width:899px){
+  .app{padding-bottom:calc(115px + env(safe-area-inset-bottom))!important}
+}
+
+
+/* Custom Theme-Matched Select Dropdown, Date/Time Icons & Horizontal Template Pills */
+select.sl-native-hidden{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important}
+.sl-csel-btn{
+  width:100%;min-height:42px;margin-top:4px;padding:8px 40px 8px 12px;
+  border:1px solid var(--ln);border-radius:12px;background:var(--p2);
+  font-size:14px;color:var(--tx);text-align:left;cursor:pointer;position:relative;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  transition:border-color .16s,background-color .16s,transform .12s;touch-action:manipulation;
+}
+.sl-csel-btn:hover{border-color:var(--pr)}
+.sl-csel-btn:active{transform:scale(.99)}
+.sl-csel-lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl-csel-chev{position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--mu);transition:transform .16s}
+.sl-csel-btn[aria-expanded="true"] .sl-csel-chev{transform:translateY(-50%) rotate(180deg);color:var(--pr)}
+
+.sl-csel-ov{
+  position:fixed;inset:0;z-index:160;
+  background:rgba(9,9,11,.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  display:flex;align-items:flex-end;justify-content:center;
+  animation:cselFade .18s ease;
+}
+@keyframes cselFade{from{opacity:0}to{opacity:1}}
+@keyframes cselPop{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes cselSheet{from{transform:translateY(28px);opacity:.7}to{transform:none;opacity:1}}
+
+.sl-csel-menu{
+  width:100%;max-height:72dvh;overflow-y:auto;
+  background:var(--pn);border:1px solid var(--ln);border-radius:20px 20px 0 0;
+  padding:10px 12px calc(16px + env(safe-area-inset-bottom));
+  box-shadow:0 -12px 40px rgba(0,0,0,.35);
+  animation:cselSheet .22s cubic-bezier(.2,0,0,1);
+}
+.sl-csel-handle{width:38px;height:4px;border-radius:99px;background:var(--ln);margin:2px auto 12px}
+.sl-csel-opt{
+  width:100%;min-height:46px;padding:10px 12px;border:0;border-radius:12px;
+  background:transparent;color:var(--tx);font-size:14px;font-weight:500;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  text-align:left;cursor:pointer;transition:background-color .14s;touch-action:manipulation;
+}
+.sl-csel-opt:hover{background:var(--p2)}
+.sl-csel-opt.on{background:var(--p2);color:var(--pr);font-weight:700}
+
+@media(min-width:768px){
+  .sl-csel-ov{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;display:block}
+  .sl-csel-menu{
+    position:fixed;width:auto;min-width:220px;max-width:min(380px,92vw);max-height:320px;
+    border-radius:14px;padding:6px;box-shadow:var(--sh);
+    animation:cselPop .16s cubic-bezier(.2,0,0,1);
+  }
+  .sl-csel-handle{display:none}
+  .sl-csel-opt{min-height:38px;padding:8px 10px;font-size:13.5px;border-radius:9px}
+}
+
+/* Date & Time Inputs: Right SVG Icon at 14px & 40px Padding */
+input[type="date"],input[type="time"]{
+  position:relative;padding-right:40px!important;
+  appearance:none;-webkit-appearance:none;
+  background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:16px 16px!important;
+}
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator{
+  opacity:0;position:absolute;right:0;top:0;width:40px;height:100%;cursor:pointer;margin:0;
+}
+input[type="date"]{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E")!important;
+}
+input[type="time"]{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpolyline points='12 6 12 12 16 14'/%3E%3C/svg%3E")!important;
+}
+[data-theme="dark"] input[type="date"]{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E")!important;
+}
+[data-theme="dark"] input[type="time"]{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpolyline points='12 6 12 12 16 14'/%3E%3C/svg%3E")!important;
+}
+
+/* Horizontal Scrollable Template Cepat Pills */
+.pills.tpl-scroll{
+  display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-right:16px;gap:8px;
+}
+.pills.tpl-scroll::-webkit-scrollbar{display:none}
+.pills.tpl-scroll .pill{flex:0 0 auto;white-space:nowrap}
+
+
+@media(max-width:767px){
+  .sl-csel-btn,.sl-csel-opt,.btn,.pill,.ib,.set-nav button,.act-btn{min-height:44px;min-width:44px}
+  .pills,.mob-btn-2,.top-actions{gap:8px!important}
+}
+
 </style>
 </head>
 <body>
+<div id="app-launch-screen" aria-hidden="true">
+  <div class="ls-glow tr"></div>
+  <div class="ls-glow bl"></div>
+  <div class="ls-center">
+    <div class="ls-logo-box" id="lsLogoBox">
+      <svg width="42" height="42" viewBox="0 0 64 64" fill="none"><path d="M16 23h7l3-5h12l3 5h7a5 5 0 0 1 5 5v18a5 5 0 0 1-5 5H16a5 5 0 0 1-5-5V28a5 5 0 0 1 5-5z" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round"/><circle cx="32" cy="36" r="8" stroke="#ffffff" stroke-width="3.6"/><circle cx="44" cy="29" r="2.2" fill="#ef4444"/></svg>
+    </div>
+  </div>
+  <div class="ls-sign">
+    <div class="dot-wave" style="transform:scale(.82)" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="ls-brand">SMART LOG</div>
+    <div class="ls-sub">by KHAF PROJECT</div>
+  </div>
+</div>
+
 <div class="app">
   <div class="side-bg" aria-hidden="true"></div><aside class="side" id="side"></aside>
   <div class="main">
     <header class="top" id="top"></header>
     <main id="view"></main>
   </div>
-  <nav class="tabbar" id="tabbar" aria-label="Main menu"></nav>
+  <div id="mobile-nav-scrim" aria-hidden="true"></div><nav class="tabbar" id="tabbar" aria-label="Main menu"></nav>
 </div>
 <div class="mob-drawer-ov" id="mobDrawer" hidden></div>
 <div class="modal" id="pinModal" hidden></div>
@@ -2072,6 +2278,38 @@ function seedInitialData() {
 }
 
 /* Navigation & Theme */
+window.addEventListener('scroll', () => {
+  document.documentElement.classList.toggle('is-scrolled', window.scrollY > 4);
+}, { passive: true });
+
+let DEFERRED_INSTALL_PROMPT = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  DEFERRED_INSTALL_PROMPT = e;
+  if (V === 'settings' && SET_TAB === 'data') render();
+});
+function syncMobileNavScrim() {
+  const sc = document.getElementById('mobile-nav-scrim');
+  if (!sc || !document.body) return;
+  const bg = window.getComputedStyle(document.body).backgroundColor || 'rgb(18, 18, 22)';
+  const m = bg.match(/\d+/g);
+  const r = m ? +m[0] : 18, g = m ? +m[1] : 18, b = m ? +m[2] : 22;
+  sc.style.background = `linear-gradient(to bottom, rgba(${r},${g},${b},0) 0%, rgba(${r},${g},${b},0.88) 48%, rgb(${r},${g},${b}) 82%)`;
+}
+setTimeout(() => { try { dismissLaunchScreen(); } catch (_) {} }, 1100);
+function dismissLaunchScreen() {
+  const ls = document.getElementById('app-launch-screen');
+  if (!ls || ls.dataset.exiting) return;
+  ls.dataset.exiting = '1';
+  try {
+    const logoSrc = (S && S.cfg && S.cfg.brandLogo) || (S && S.vendor && S.vendor.logoImg) || '';
+    const box = document.getElementById('lsLogoBox');
+    if (logoSrc && box) box.innerHTML = `<img src="${logoSrc}" alt="KHAF">`;
+  } catch (_) {}
+  ls.classList.add('ls-exit');
+  setTimeout(() => { ls.style.display = 'none'; }, 360);
+}
+
 function applyThemeTokens() {
   const R = document.documentElement;
   R.dataset.role = S.roleMode || 'owner';
@@ -2109,6 +2347,7 @@ function applyThemeTokens() {
   R.style.setProperty('--text-primary', effectiveMb.tx);
   R.style.setProperty('--text-secondary', effectiveMb.mu);
   R.style.setProperty('--accent-primary', accHex);
+  setTimeout(syncMobileNavScrim, 0);
 }
 
 function applyTabBranding() {
@@ -2137,11 +2376,20 @@ function applyTabBranding() {
         const mObj = {
           name: title,
           short_name: title.slice(0, 14),
-          start_url: '.',
+          start_url: './index.html',
+          scope: './',
           display: 'standalone',
-          background_color: document.documentElement.dataset.theme === 'dark' ? '#18181f' : '#efeafb',
-          theme_color: acc,
-          icons: [{ src: iconPngUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' }]
+          background_color: '#121216',
+          theme_color: '#121216',
+          icons: [
+            { src: iconPngUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: window._pwaIconPng512 || iconPngUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ],
+          shortcuts: [
+            { name: 'Catat Job Baru', short_name: 'Catat Job', url: './index.html?view=catat' },
+            { name: 'Buat Invoice', short_name: 'Invoice', url: './index.html?view=inv' },
+            { name: 'Sortir Foto', short_name: 'Sortir Foto', url: './sortir/' }
+          ]
         };
         const mUrl = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(mObj));
         if (mf.getAttribute('href') !== mUrl) mf.setAttribute('href', mUrl);
@@ -2154,10 +2402,18 @@ function applyTabBranding() {
       const im = new Image();
       im.onload = () => {
         try {
-          const cv = document.createElement('canvas'); cv.width = 192; cv.height = 192;
-          const ctx = cv.getContext('2d');
-          ctx.drawImage(im, 0, 0, 192, 192);
-          const png = cv.toDataURL('image/png');
+          const mkPng = (sz) => {
+            const cv = document.createElement('canvas'); cv.width = sz; cv.height = sz;
+            const ctx = cv.getContext('2d');
+            ctx.fillStyle = '#121216'; ctx.fillRect(0, 0, sz, sz);
+            const pad = Math.round(sz * 0.2), box = sz - pad * 2;
+            const sc = Math.min(box / Math.max(1, im.width), box / Math.max(1, im.height));
+            const dw = Math.round(im.width * sc), dh = Math.round(im.height * sc);
+            ctx.drawImage(im, Math.round((sz - dw) / 2), Math.round((sz - dh) / 2), dw, dh);
+            return cv.toDataURL('image/png');
+          };
+          const png = mkPng(192);
+          window._pwaIconPng512 = mkPng(512);
           window._pwaIconPng = png;
           setPwaManifest(png);
         } catch (ce) { setPwaManifest(rawIconSrc); }
@@ -2205,7 +2461,7 @@ function switchThemeSmooth(nextTheme) {
 function isFeatOn(k) { return S.cfg[k] !== false; }
 function goSortirSmooth(ev) {
   if (ev) ev.preventDefault();
-  if (!/^https?:$/i.test(location.protocol) || location.hostname === 'localhost' && location.pathname === '/srcdoc') {
+  if (isCanvasSandbox() || !/^https?:$/i.test(location.protocol)) {
     pushStack(
       L('Buka di GitHub Pages', 'Open on GitHub Pages'),
       L('Menu Sortir Foto (/sortir/) berjalan sebagai modul terpisah di hosting GitHub Pages Anda.', 'Photo Culling (/sortir/) runs as a separate module on your GitHub Pages site.'),
@@ -3331,7 +3587,7 @@ function renderCatat() {
     <div class="cols">
       <form class="card" id="jobForm" autocomplete="off">
         <h3>${L('Catat Pekerjaan & Template Cepat','Log Job & Quick Templates')}</h3>
-        <div class="pills" style="margin:0 0 10px">${S.templates.map(tp=>`<button type="button" class="pill" data-a="applyTpl" data-v="${tp.id}">Template: ${esc(tp.name)}</button>`).join('')}</div>
+        <div class="pills tpl-scroll" style="margin:0 0 10px">${S.templates.map(tp=>`<button type="button" class="pill" data-a="applyTpl" data-v="${tp.id}">Template: ${esc(tp.name)}</button>`).join('')}</div>
         <div class="g2"><label>${L('Nama Job','Job Title')}<input name="title" required value="${esc(d.title)}" placeholder="${L('Contoh: Foto Lamaran Budi & Sari','e.g. Engagement Shoot Alex & Mia')}"></label><label><span id="jf_cli_lbl">${cliLbl}</span><input id="jf_cli_inp" name="client" value="${esc(d.client)}" placeholder="${cliPh}"></label></div>
         <div class="g2"><label>${L('Tanggal Acara','Event Date')}<input name="eventDate" type="date" value="${esc(d.eventDate||localDateStr())}"></label><label>${L('Jam Acara','Event Time')}<input name="time" type="time" value="${esc(d.time||'09:00')}"></label></div><div class="g2"><label>Mode<select id="jf_mode" name="mode"><option value="Mandiri" ${mode==='Mandiri'?'selected':''}>${L('Mandiri (Vendor Pribadi)','Mandiri (Own Studio)')}</option><option value="Freelance" ${mode==='Freelance'?'selected':''}>${L('Freelance (Ikut Vendor Lain)','Freelance (For Vendor)')}</option><option value="Volume" ${mode==='Volume'?'selected':''}>${L('Volume (Massal Pribadi)','Volume (Own Bulk)')}</option></select></label><label>${L('Layanan / Peran','Service / Role')}<select id="jf_svc" name="svc">${svcOpts.map(s=>`<option ${s===d.svc?'selected':''}>${esc(s)}</option>`).join('')}</select></label></div>
         <div id="jf_mode_opts">
@@ -3339,8 +3595,10 @@ function renderCatat() {
           :mode==='Volume'?`<label>${L('Cakupan Produksi','Production Scope')}<select name="includePrint"><option value="1" ${d.includePrint!=='0'?'selected':''}>${L('Foto Sendiri, Cetak & Serah Klien','Shoot, Print & Deliver to Client')}</option><option value="0" ${d.includePrint==='0'?'selected':''}>${L('Foto Sendiri & Soft File Saja','Shoot & Soft Files Only')}</option></select></label>`
           :`<div class="g2"><label>${L('Pelaksana & Delegasi (Mode Mandiri)','Execution / Delegation')}<select name="hasCrew"><option value="0" ${!d.hasCrew||d.hasCrew==='0'?'selected':''}>${L('Kerjakan Sendiri (Solo)','Solo Execution')}</option><option value="1" ${d.hasCrew==='1'?'selected':''}>${L('Dibantu Kru (Saya Tetap Turun)','With Assistant (Owner Shoots)')}</option><option value="del_photo" ${d.hasCrew==='del_photo'?'selected':''}>${L('Delegasi ke Freelancer (Foto Saja, Saya Edit)','Delegate to Freelancer (Shoot Only)')}</option><option value="del_full" ${d.hasCrew==='del_full'?'selected':''}>${L('Delegasi ke Freelancer (Foto + Edit Sekalian)','Delegate to Freelancer (Shoot + Edit)')}</option></select></label><label>${L('Alat Lapangan (Jika Delegasi/Kru)','Field Gear (If Delegated)')}<select name="gearOwn"><option value="Penuh (alat sendiri)" ${!d.gearOwn||(d.gearOwn||'').startsWith('Penuh')?'selected':''}>${L('Full Alat Saya (100% susut)','Full Own Gear (100% depr)')}</option><option value="Sebagian (HP/flash pribadi)" ${(d.gearOwn||'').startsWith('Sebagian')?'selected':''}>${L('Sebagian Alat Saya (50% susut)','Partial Own Gear (50% depr)')}</option><option value="Tidak (alat vendor)" ${(d.gearOwn||'').startsWith('Tidak')?'selected':''}>${L('Full Alat Freelancer (0% susut)','Full Freelancer Gear (0% depr)')}</option></select></label></div>`}
         </div>
+        <details class="adv" style="margin:10px 0" ${window.innerWidth>=768?'open':''}><summary>${L('Detail Jam & Biaya Langsung (Opsional)','Hours & Direct Cost Details (Optional)')}</summary>
         <div class="g2"><label>${L('Jam Estimasi','Est. Hours')}<input name="estHours" type="number" step="0.5" value="${numVal(d.estHours)}" placeholder="${L('Contoh: 11.5','e.g. 11.5')}"></label><label>${L('Jam Aktual','Actual Hours')}<input name="hours" type="number" step="0.5" value="${numVal(d.hours)}" placeholder="${L('Contoh: 11.5','e.g. 11.5')}"></label></div>
         <div class="g2"><label>${L('Biaya Langsung Est. (Rp)','Est. Direct Cost (Rp)')}<input name="estCost" class="rp-inp" type="text" inputmode="numeric" value="${rpVal(d.estCost)}" placeholder="${L('Contoh: 250.000','e.g. 250,000')}"></label><label>${L('Biaya Langsung Aktual (Rp)','Actual Direct Cost (Rp)')}<input name="cost" class="rp-inp" type="text" inputmode="numeric" value="${rpVal(d.cost)}" placeholder="${L('Contoh: 250.000','e.g. 250,000')}"></label></div>
+        </details>
         <div class="g2"><label>${L('Pendapatan Disepakati (Rp)','Agreed Revenue (Rp)')}<input name="income" class="rp-inp" type="text" inputmode="numeric" value="${rpVal(d.income)}" placeholder="${L('Contoh: 1.500.000','e.g. 1,500,000')}"></label><label>Status<select name="status"><option ${d.status==='Draft'?'selected':''}>Draft</option><option ${d.status==='Selesai'?'selected':''}>Selesai</option><option ${d.status==='Dibayar'?'selected':''}>Dibayar</option></select></label></div>
         <label>${L('Catatan','Notes')}<input name="note" value="${esc(d.note||'')}" placeholder="${L('Contoh: Lokasi outdoor, serah SD card ke vendor / kirim Drive...','e.g. Outdoor venue, hand over RAWs / send Drive...')}"></label>
         <div class="pv" id="pv"></div>
@@ -3365,7 +3623,7 @@ function syncCatatModeUI() {
       ? `<label>${L('Cakupan Produksi','Production Scope')}<select name="includePrint"><option value="1">${L('Foto Sendiri, Cetak & Serah Klien','Shoot, Print & Deliver to Client')}</option><option value="0">${L('Foto Sendiri & Soft File Saja','Shoot & Soft Files Only')}</option></select></label>`
       : `<div class="g2"><label>${L('Pelaksana & Delegasi (Mode Mandiri)','Execution / Delegation')}<select name="hasCrew"><option value="0">${L('Kerjakan Sendiri (Solo)','Solo Execution')}</option><option value="1">${L('Dibantu Kru (Saya Tetap Turun)','With Assistant (Owner Shoots)')}</option><option value="del_photo">${L('Delegasi ke Freelancer (Foto Saja, Saya Edit)','Delegate to Freelancer (Shoot Only)')}</option><option value="del_full">${L('Delegasi ke Freelancer (Foto + Edit Sekalian)','Delegate to Freelancer (Shoot + Edit)')}</option></select></label><label>${L('Alat Lapangan (Jika Delegasi/Kru)','Field Gear (If Delegated)')}<select name="gearOwn"><option value="Penuh (alat sendiri)">${L('Full Alat Saya (100% susut)','Full Own Gear (100% depr)')}</option><option value="Sebagian (HP/flash pribadi)">${L('Sebagian Alat Saya (50% susut)','Partial Own Gear (50% depr)')}</option><option value="Tidak (alat vendor)">${L('Full Alat Freelancer (0% susut)','Full Freelancer Gear (0% depr)')}</option></select></label></div>`;
   }
-  patchCatatPreview(false);
+  enhanceCustomSelects($('#jf_mode_opts') || document); patchCatatPreview(false);
 }
 
 function hasCatatInput(f) {
@@ -3505,7 +3763,7 @@ function renderTasks() {
     <div class="cols">
       <form class="card" id="taskForm">
         <h3>${et?L('Edit Tugas','Edit Task'):L('Tambah Tugas','Add Task')}</h3>
-        ${!et?`<div style="margin-bottom:8px"><small class="mu" style="display:block;margin-bottom:6px">${L('Template Cepat (1 klik):','Quick Presets (1 tap):')}</small><div class="pills" style="margin:0">${presets.map(pr=>`<button type="button" class="pill" style="font-size:11.5px;padding:5px 10px" data-a="fillTaskTpl" data-v="${esc(pr)}">${esc(pr)}</button>`).join('')}</div></div>`:''}
+        ${!et?`<div style="margin-bottom:8px"><small class="mu" style="display:block;margin-bottom:6px">${L('Template Cepat (1 klik):','Quick Presets (1 tap):')}</small><div class="pills tpl-scroll" style="margin:0">${presets.map(pr=>`<button type="button" class="pill" style="font-size:11.5px;padding:5px 10px" data-a="fillTaskTpl" data-v="${esc(pr)}">${esc(pr)}</button>`).join('')}</div></div>`:''}
         <label>${L('Nama Tugas','Task Title')}<input id="tf_title" name="title" required value="${esc(et?et.title:'')}" placeholder="${L('Contoh: Seleksi & Backup RAW 500 foto...','e.g. Cull & Backup 500 RAW photos...')}"></label>
         <div class="g2">
           <label>${L('Terkait Job','Related Job')}<select name="jobTitle">${jobOpts.map(jn=>`<option ${(et?et.jobTitle:'')===jn?'selected':''}>${esc(jn)}</option>`).join('')}</select></label>
@@ -3554,10 +3812,12 @@ function renderInvoice() {
         <div class="g3"><label>No. Invoice<input id="inv_no" value="${esc(INV.no)}" placeholder="Contoh: KP-041226"></label><label>${L('Tanggal','Date')}<input id="inv_date" type="date" value="${esc(INV.date)}"></label><label>${L('Jatuh Tempo','Due Date')}<input id="inv_due" type="date" value="${esc(INV.due)}"></label></div>
         <div class="g3"><label>${L('Nama Klien','Client Name')}<input id="inv_cn" value="${esc(INV.clientName)}" placeholder="Contoh: Budi & Sari"></label><label>${L('No. WA Klien','Client WA')}<input id="inv_cwa" value="${esc(INV.clientWa)}" placeholder="0812-3456-7890"></label><label>${L('IG Klien','Client IG')}<input id="inv_cig" value="${esc(INV.clientIg)}" placeholder="@budisari"></label></div>
         <label>${L('Alamat Klien','Client Address')}<input id="inv_caddr" value="${esc(INV.clientAddr||'')}" placeholder="Contoh: Jl. Pemuda No. 45, Kab. Kudus"></label>
-        ${INV.items.map((it,i)=>`<div class="g3" style="margin-bottom:8px;align-items:center"><input value="${esc(it.desc)}" data-invi="${i}:desc" placeholder="Contoh: Paket Foto Lamaran" style="margin:0"><input type="number" min="1" value="${it.qty}" data-invi="${i}:qty" style="margin:0"><div style="display:flex;gap:6px"><input class="rp-inp" type="text" inputmode="numeric" value="${fmtNum(it.rate)}" data-invi="${i}:rate" placeholder="1.500.000" style="margin:0"><button type="button" class="ib" style="width:36px;height:40px" data-a="delInvItem" data-v="${i}">${ic('trash',14)}</button></div></div>`).join('')}
+        ${INV.items.map((it,i)=>`<div class="g3" style="margin-bottom:8px;align-items:center"><input value="${esc(it.desc)}" data-invi="${i}:desc" placeholder="Contoh: Paket Foto Lamaran" style="margin:0"><input type="number" min="1" value="${it.qty}" data-invi="${i}:qty" style="margin:0"><div style="display:flex;gap:6px"><input class="rp-inp" type="text" inputmode="numeric" value="${fmtNum(it.rate)}" data-invi="${i}:rate" placeholder="1.500.000" style="margin:0"><button type="button" class="ib" style="width:44px;height:44px" data-a="delInvItem" data-v="${i}">${ic('trash',14)}</button></div></div>`).join('')}
         <button type="button" class="btn sm ghost" data-a="addInvItem">${ic('plus',14)} ${L('Tambah Item','Add Item')}</button>
-        <div class="g2" style="margin-top:10px"><label>${L('Diskon (Rp)','Discount (Rp)')}<input id="inv_disc" class="rp-inp" type="text" inputmode="numeric" value="${fmtNum(INV.discount||0)}"></label><label>${L('DP Sudah Dibayar (Rp)','DP Paid (Rp)')}<input id="inv_dp" class="rp-inp" type="text" inputmode="numeric" value="${fmtNum(INV.dp||0)}"></label></div>
+        <details class="adv" style="margin-top:10px" ${window.innerWidth>=768?'open':''}><summary>${L('Diskon, DP & Catatan Footer (Opsional)','Discount, DP & Footer Note (Optional)')}</summary>
+        <div class="g2" style="margin-top:6px"><label>${L('Diskon (Rp)','Discount (Rp)')}<input id="inv_disc" class="rp-inp" type="text" inputmode="numeric" value="${fmtNum(INV.discount||0)}"></label><label>${L('DP Sudah Dibayar (Rp)','DP Paid (Rp)')}<input id="inv_dp" class="rp-inp" type="text" inputmode="numeric" value="${fmtNum(INV.dp||0)}"></label></div>
         <label style="margin-top:6px">${L('Ucapan Footer','Footer Note')}<textarea id="inv_quote" rows="2">${esc(INV.quote)}</textarea></label>
+        </details>
         <div class="mob-btn-2" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
           <button type="button" class="btn sm" data-a="exportInvJpg">${ic('dl',15)} ${L('Ekspor JPEG','Export JPEG')}</button>
           <button type="button" class="btn sm ghost" data-a="exportInvPdf">${ic('file',15)} ${L('Ekspor PDF','Export PDF')}</button>
@@ -4732,6 +4992,11 @@ function renderSettings() {
           </div>
           ${c.geminiModel==='custom'?`<label>${L('Kode Model Custom','Custom Model ID')}<input data-cfg="geminiCustomModel" value="${esc(c.geminiCustomModel||'')}" placeholder="e.g. gemini-3.5-flash-lite"></label>`:''}
           <button type="button" class="btn sm" style="margin-top:8px" data-a="saveAiConfig">${L('Simpan Konfigurasi AI ke Backend','Save AI Config to Backend')}</button>
+          <hr style="border:0;border-top:1px solid var(--ln);margin:14px 0">
+          <h4 style="margin:0 0 6px;font-size:14px">${L('Instalasi Aplikasi (Mobile & Tablet)','App Installation (Mobile & Tablet)')}</h4>
+          ${DEFERRED_INSTALL_PROMPT
+            ? `<button type="button" class="btn sm" data-a="installPwaApp">${ic('dl',14)} ${L('Install Smart Log App','Install Smart Log App')}</button>`
+            : `<div class="pv" style="font-size:12px;margin:0">${L('<b>Safari iOS / iPadOS:</b> Ketuk ikon <b>Share</b> (kotak panah ke atas) → pilih <b>Tambah ke Layar Utama (Add to Home Screen)</b>.','<b>Safari iOS / iPadOS:</b> Tap <b>Share</b> icon → choose <b>Add to Home Screen</b>.')}</div>`}
         </div>
       </div>
       <div class="card" id="diagCard">
@@ -4871,6 +5136,126 @@ function showOfflineOverlay(title, desc) {
   m.hidden = false;
   m.innerHTML = renderStatusScene('offline', title || L('Ooops! Koneksi Terputus','Ooops! No Internet Connection'), desc || L('Sepertinya koneksi internet Anda sedang terputus. Data lokal tetap aman, atau periksa internet lalu coba lagi.','It seems your internet connection is offline. Local data stays safe, or reconnect and try again.'), L('Coba Lagi','Try Again'), 'retryConnCheck');
 }
+let ACTIVE_CSEL_OV = null;
+function closeCustomSelect() {
+  if (ACTIVE_CSEL_OV) { ACTIVE_CSEL_OV.remove(); ACTIVE_CSEL_OV = null; }
+  document.querySelectorAll('.sl-csel-btn[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+}
+function openCustomSelect(sel, btn) {
+  closeCustomSelect();
+  btn.setAttribute('aria-expanded', 'true');
+  const ov = document.createElement('div');
+  ov.className = 'sl-csel-ov';
+  const menu = document.createElement('div');
+  menu.className = 'sl-csel-menu';
+  const handle = document.createElement('div');
+  handle.className = 'sl-csel-handle';
+  menu.appendChild(handle);
+
+  Array.from(sel.options).forEach((opt) => {
+    const ob = document.createElement('button');
+    ob.type = 'button';
+    ob.className = 'sl-csel-opt' + (opt.value === sel.value ? ' on' : '');
+    ob.innerHTML = `<span>${esc(opt.textContent)}</span>${opt.value === sel.value ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}`;
+    ob.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      sel.value = opt.value;
+      const lbl = btn.querySelector('.sl-csel-lbl');
+      if (lbl) lbl.textContent = opt.textContent;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      sel.dispatchEvent(new Event('input', { bubbles: true }));
+      closeCustomSelect();
+    });
+    menu.appendChild(ob);
+  });
+
+  ov.appendChild(menu);
+  ov.addEventListener('click', (ev) => { if (ev.target === ov) closeCustomSelect(); });
+  if (window.innerWidth < 768) {
+    let sy = 0, dy = 0, dragging = false;
+    menu.addEventListener('touchstart', (te) => {
+      if (menu.scrollTop <= 0 && te.touches.length === 1) { sy = te.touches[0].clientY; dy = 0; dragging = true; menu.style.transition = 'none'; }
+    }, { passive: true });
+    menu.addEventListener('touchmove', (te) => {
+      if (!dragging) return;
+      dy = Math.max(0, te.touches[0].clientY - sy);
+      if (dy > 0) { menu.style.transform = `translateY(${dy}px)`; ov.style.opacity = String(Math.max(0.2, 1 - dy / 260)); }
+    }, { passive: true });
+    menu.addEventListener('touchend', () => {
+      if (!dragging) return;
+      dragging = false;
+      menu.style.transition = 'transform .2s cubic-bezier(.2,0,0,1)';
+      if (dy > 75) { closeCustomSelect(); }
+      else { menu.style.transform = ''; ov.style.opacity = ''; }
+    });
+  }
+  document.body.appendChild(ov);
+  ACTIVE_CSEL_OV = ov;
+
+  if (window.innerWidth >= 768) {
+    const r = btn.getBoundingClientRect();
+    const mw = Math.max(r.width, 210);
+    menu.style.width = mw + 'px';
+    menu.style.left = Math.min(window.innerWidth - mw - 12, Math.max(12, r.left)) + 'px';
+    const spaceBelow = window.innerHeight - r.bottom - 12;
+    if (spaceBelow < 180 && r.top > 200) {
+      menu.style.bottom = (window.innerHeight - r.top + 6) + 'px';
+    } else {
+      menu.style.top = (r.bottom + 6) + 'px';
+    }
+  }
+}
+function enhanceCustomSelects(root = document) {
+  try {
+    closeCustomSelect();
+    root.querySelectorAll('select').forEach((sel) => {
+      if (sel.dataset.cselDone) return;
+      sel.dataset.cselDone = '1';
+      sel.classList.add('sl-native-hidden');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sl-csel-btn';
+      btn.setAttribute('aria-expanded', 'false');
+      if (sel.style.cssText) {
+        const m = sel.style.cssText.match(/(min-height|max-width|margin[^;]*):[^;]+/gi);
+        if (m) btn.style.cssText += ';' + m.join(';');
+      }
+      const selOpt = sel.options[sel.selectedIndex];
+      btn.innerHTML = `<span class="sl-csel-lbl">${esc(selOpt ? selOpt.textContent : '')}</span><svg class="sl-csel-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (btn.getAttribute('aria-expanded') === 'true') closeCustomSelect();
+        else openCustomSelect(sel, btn);
+      });
+      sel.insertAdjacentElement('afterend', btn);
+    });
+  } catch (_) {}
+}
+window.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeCustomSelect(); });
+
+
+(() => {
+  let mSy = 0, mDy = 0, mCard = null;
+  document.addEventListener('touchstart', (ev) => {
+    if (window.innerWidth >= 768 || ev.touches.length !== 1) return;
+    const card = ev.target.closest('.modal:not([hidden]) .modal-card');
+    if (card && card.scrollTop <= 0) { mCard = card; mSy = ev.touches[0].clientY; mDy = 0; mCard.style.transition = 'none'; }
+  }, { passive: true });
+  document.addEventListener('touchmove', (ev) => {
+    if (!mCard) return;
+    mDy = Math.max(0, ev.touches[0].clientY - mSy);
+    if (mDy > 0) mCard.style.transform = `translateY(${mDy}px)`;
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    if (!mCard) return;
+    const c = mCard; mCard = null;
+    c.style.transition = 'transform .2s cubic-bezier(.2,0,0,1)';
+    if (mDy > 85) { const mod = c.closest('.modal'); if (mod) mod.hidden = true; c.style.transform = ''; }
+    else { c.style.transform = ''; }
+  });
+})();
+
 function render() {
   applyThemeTokens(); applyTabBranding();
   const OWNER_ONLY = new Set(['settings','sum','ai','calc','catat','log','notif']);
@@ -4879,7 +5264,7 @@ function render() {
   try { sessionStorage.setItem('sl_last_view', JSON.stringify({ V, CALC_TAB, SET_TAB, SET_MOB_OPEN })); } catch (e) {}
   renderSide(); renderTabbar(); renderTop();
   const views = { home:renderHome, calc:renderCalc, catalog:renderCatalog, catat:renderCatat, log:renderLogView, sum:renderSummary, sched:renderSchedule, tasks:renderTasks, inv:renderInvoice, ai:renderAssistant, notif:renderNotif, help:renderHelp, settings:renderSettings };
-  const vEl=$('#view'), chg=V!==LAST_V; LAST_V=V; if(chg){vEl.classList.remove('anim-enter');void vEl.offsetWidth;} if(views[V]){ vEl.innerHTML=views[V](); } else { vEl.innerHTML=renderHome(); show404Overlay(); } if(SUB_ANIM){ SUB_ANIM=false; const tgt=vEl.querySelector('.set-panel,.cols,.cat-grid,.diag-list')||vEl; tgt.classList.remove('sub-anim'); void tgt.offsetWidth; tgt.classList.add('sub-anim'); } if(chg)vEl.classList.add('anim-enter'); if(V==='calc')patchCalcResult(); if(V==='catat')patchCatatPreview(); if(V==='sum')initCharts(); hydrateTableLabels(); updateSaveBadge(false); updateConnBadge();
+  const vEl=$('#view'), chg=V!==LAST_V; LAST_V=V; if(chg){vEl.classList.remove('anim-enter');void vEl.offsetWidth;} if(views[V]){ vEl.innerHTML=views[V](); } else { vEl.innerHTML=renderHome(); show404Overlay(); } if(SUB_ANIM){ SUB_ANIM=false; const tgt=vEl.querySelector('.set-panel,.cols,.cat-grid,.diag-list')||vEl; tgt.classList.remove('sub-anim'); void tgt.offsetWidth; tgt.classList.add('sub-anim'); } if(chg)vEl.classList.add('anim-enter'); if(V==='calc')patchCalcResult(); if(V==='catat')patchCatatPreview(); if(V==='sum')initCharts(); hydrateTableLabels(); enhanceCustomSelects(document); updateSaveBadge(false); updateConnBadge();
 }
 
 /* Events */
@@ -5236,6 +5621,12 @@ document.addEventListener('click', e => {
   else if (a === 'toggleGemKeyVis') { const gi = $('#cfgGemKeyInp'); if (gi) gi.type = gi.type === 'password' ? 'text' : 'password'; }
   else if (a === 'aiToInv') { const m = AI_MSGS[+v]; if (m) { INV.notes = m.text.slice(0, 260); V = 'inv'; render(); pushStack(L('Teks AI Diterapkan ke Catatan Invoice','Applied to Invoice Notes'),'','ok'); } }
   else if (a === 'aiToNote') { const m = AI_MSGS[+v]; if (m) { S.tasks.unshift({ id:uid(), title:m.text.split('\n')[0].slice(0,90), due:localDateStr(), priority:'normal', done:false, createdAt:Date.now() }); save('ai_to_task'); render(); pushStack(L('Disimpan ke Daftar Tugas / Catatan','Saved to Tasks / Notes'),'','ok'); } }
+  else if (a === 'installPwaApp') {
+    if (DEFERRED_INSTALL_PROMPT) {
+      DEFERRED_INSTALL_PROMPT.prompt();
+      DEFERRED_INSTALL_PROMPT.userChoice.then(() => { DEFERRED_INSTALL_PROMPT = null; render(); }).catch(() => {});
+    }
+  }
   else if (a === 'saveAiConfig') {
     const gasUrl = Validate.url(S.cfg.gasUrl);
     save('ai_cfg');
