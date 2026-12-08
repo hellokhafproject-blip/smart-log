@@ -5159,7 +5159,7 @@ function renderSettings() {
         <div class="g2">${[['showCalc',t('navCalc')],['showCatalog',t('navCatalog')],['showCatat',t('navCatat')],['showLog',t('navLog')],['showSched',t('navSched')],['showTasks',t('navTasks')],['showInv',t('navInv')],['showAi',t('navAi')],['showSum',t('navSum')],['showNotif',t('navNotif')],['showHelp',t('navHelp')]].map(([k,lbl])=>`<div class="srow" style="padding:7px 0;border-bottom:1px solid var(--ln)"><span>${lbl}</span><label class="tg"><input type="checkbox" data-cfg-chk-bool="${k}" ${c[k]!==false?'checked':''}><i></i></label></div>`).join('')}</div>
             </div>
       <div class="card">
-        <h3>3. ${L('Identitas Brand & Launch Screen','Brand Identity & Launch Screen')}</h3>
+        <h3>5. ${L('Identitas Brand & Launch Screen','Brand Identity & Launch Screen')}</h3>
         <div class="pv" style="display:flex;align-items:center;gap:14px;background:#121216;color:#F4F4F6;border:1px solid rgba(255,255,255,.1);margin-bottom:12px">
           <div style="width:52px;height:52px;border-radius:14px;background:#1A1A21;border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;flex:none">
             ${(c.brandIcon==='logo'&&c.brandLogo)?`<img src="${c.brandLogo}" alt="Preview" style="max-width:36px;max-height:36px;object-fit:contain">`:getBrandIconSvg(30)}
@@ -5191,8 +5191,8 @@ function renderSettings() {
         </div>
 </div>`;
   } else {
-    const usedKb = ((JSON.stringify(S).length * 2) / 1024).toFixed(1), dupCount = S.jobs.length - new Set(S.jobs.map(j=>j.title.toLowerCase()+j.eventDate)).size;
-    panel = `<div class="guide-box"><b>${L('Kelola Data, Backup & Diagnostik Cloud:','Data Management, Backup & Cloud Diagnostics:')}</b> ${L('Cadangkan data lokal (JSON/CSV/Excel), hubungkan Google Apps Script untuk sinkronisasi otomatis, dan pantau kesehatan 6 lapisan sistem.','Back up local data (JSON/CSV/Excel), connect Google Apps Script for auto-sync, and monitor 6-layer system health.')}</div>
+    const usedKb = ((JSON.stringify(S).length * 2) / 1024).toFixed(1), dupCount = S.jobs.length - new Set((S.jobs||[]).map(j=>String(j?.title||'').toLowerCase()+String(j?.eventDate||''))).size;
+    panel = `<div class="guide-box"><b>${L('Kelola Data, Backup & Diagnostik Cloud:','Data Management, Backup & Cloud Diagnostics:')}</b> ${L('Cadangkan data lokal (JSON/CSV/Excel), hubungkan Google Apps Script untuk sinkronisasi otomatis, dan pantau kesehatan 7 lapisan sistem.','Back up local data (JSON/CSV/Excel), connect Google Apps Script for auto-sync, and monitor 7-layer system health.')}</div>
       <div class="cols-eq" style="gap:14px">
         <div class="card" style="margin:0">
           <h3>${L('Penyimpanan & Backup','Storage & Backups')}</h3>
@@ -5223,7 +5223,7 @@ function renderSettings() {
             </div>
           </label>
           <label>${L('Webhook URL (Opsional)','Webhook URL (Optional)')}<input type="url" data-cfg="webhookUrl" value="${esc(c.webhookUrl||'')}" placeholder="https://hooks.example.com/..."></label>
-          <div style="display:grid;grid-template-columns:repeat(${c.gasUrl?2:3},minmax(0,1fr));gap:8px;margin-top:8px">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px;margin-top:8px">
             <button type="button" class="btn sm" style="width:100%;justify-content:center" data-a="syncGasPush">${L('Kirim ke Cloud','Push Cloud')}</button>
             <button type="button" class="btn sm ghost" data-a="syncGasPull">${L('Tarik dari Sheets','Pull Sheets')}</button>
             <button type="button" class="btn sm ghost" data-a="copyGasCode">${L('Salin Code.gs','Copy Code.gs')}</button>
@@ -5244,6 +5244,7 @@ function renderSettings() {
                 <option value="gemini-3-pro" ${c.geminiModel==='gemini-3-pro'?'selected':''}>gemini-3-pro</option>
                 <option value="gemini-3.5-flash-lite" ${c.geminiModel==='gemini-3.5-flash-lite'?'selected':''}>gemini-3.5-flash-lite</option>
                 <option value="gemini-2.5-flash" ${c.geminiModel==='gemini-2.5-flash'?'selected':''}>gemini-2.5-flash</option>
+                <option value="gemini-2.5-flash-lite" ${c.geminiModel==='gemini-2.5-flash-lite'?'selected':''}>gemini-2.5-flash-lite</option>
                 <option value="custom" ${c.geminiModel==='custom'?'selected':''}>${L('Custom (Ketik Manual)','Custom (Manual)')}</option>
               </select>
             </label>
@@ -5268,7 +5269,7 @@ function renderSettings() {
         <div class="diag-head">
           <div>
             <h3 style="margin:0">${L('Log Diagnostik & Self-Check','Diagnostics & Self-Check')} (${(S.diagLogs||[]).length}) ${AI_FALLBACK_MODE?`<span class="bdg s-wn" style="font-size:11px;margin-left:6px">AI Fallback Mode</span>`:''}</h3>
-            <small class="mu">${L('6 Lapisan: Latensi, Google Sheets, RBAC, Gemini AI, Browser, & Auto-Heal','6 Layers: Latency, Google Sheets, RBAC, Gemini AI, Browser, & Auto-Heal')}</small>
+            <small class="mu">${L('7 Lapisan: Latensi, Google Sheets, RBAC, Gemini AI, Browser, Sync & UI/UX','7 Layers: Latency, Google Sheets, RBAC, Gemini AI, Browser, Sync & UI/UX')}</small>
           </div>
           <div class="diag-acts">
             <button type="button" class="btn sm ghost" data-a="forceClearCache" title="${L('Paksa Bersihkan Cache & Muat Ulang','Force Clear Cache & Reload')}">${L('Bersihkan Cache','Clear Cache')}</button>
