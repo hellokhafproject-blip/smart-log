@@ -1,6 +1,6 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.8.4`
+* **App Version**: `2.8.5`
 
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 
@@ -12,7 +12,7 @@
 
 | File | Role | Size | 
 | ----- | ----- | ----- | 
-| `index.html` (`smart-log-v2.html`) | Core SPA: CSS, UI views, calibrated V2 pricing, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel('smartlog_realtime_bus')`, 800ms pref debounce, 100% Inspect/Edit parity, `showConfirm`, `.row-removing`, Custom Brand Logo & Launch Screen, `firePreWarmPing()` | 6,824 lines (\~928 KB) | 
+| `index.html` (`smart-log-v2.html`) | Core SPA: CSS, UI views, calibrated V2 pricing, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel('smartlog_realtime_bus')`, 800ms pref debounce, 100% Inspect/Edit parity, `showConfirm`, `.row-removing`, Custom Brand Logo & Launch Screen, `firePreWarmPing()` | 6,828 lines (\~930 KB) | 
 | `manifest.json` | Static PWA manifest (`#121216`, `display: "standalone"`, `assets/icon-192.png`, `assets/icon-512.png`, 3 app shortcuts) | 40 lines (\~991 B) | 
 | `assets/icon-192.png` & `assets/icon-512.png` | Physical PNG PWA icons (KHAF studio camera logo with 20% safe padding on `#121216`) | 1.3 KB & 3.6 KB | 
 | `404.html` | GitHub Pages fallback for unknown subpaths (borderless, auto-theme, SVG plug) | 76 lines (\~5.5 KB) | 
@@ -20,7 +20,7 @@
 | `sw.js` | Network-First navigation SW (`smartlog-offline-v4`; **must remain at root** on GitHub Pages due to SW scope rules) | 37 lines (\~1.9 KB) | 
 | `js/store.js` | Modular ES Reactive Store: `safeStorageGet/Set`, auto-recovery, `AppState` (5 themes + ID/EN), `BroadcastChannel` | 194 lines (\~6.0 KB) | 
 | `js/sync-engine.js` | Modular ES Delta Sync: Outbox `CloudQueue`, 800ms pref debounce, `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `runDiagnosticAutoFix` | 284 lines (\~9.0 KB) | 
-| `Code.gs.txt` | GAS RDBMS backend (11 tables incl. `Sync_Meta` & `Log_Sortir_Foto`), fast `PING` (zero SpreadsheetApp), 600s `CacheService` (`sl_global_ver`, `sl_srv_ms`), `safeParseJson_`, `LockService` (`15000ms`), `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `heal_db_json` | 1,078 lines (\~53 KB) | 
+| `Code.gs.txt` | GAS RDBMS backend (11 tables incl. `Sync_Meta` & `Log_Sortir_Foto`), fast `PING` (zero SpreadsheetApp), 600s `CacheService` (`sl_global_ver`, `sl_srv_ms`), `safeParseJson_`, `LockService` (`15000ms`), `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `heal_db_json` | 1,079 lines (\~53.3 KB) | 
 | `sortir/index.html` | **Sortir Foto Cerdas** SPA with inlined 4"–4K CSS, Loader `%` + ETA + Cancel, Sensitivity Panel, 4 Quick Tabs + Batch Bar, Thumb-Zone Zoom Modal | 944 lines (\~36.8 KB) | 
 | `sortir/js/file-adapter.js` | Hybrid File Engine (`showDirectoryPicker` + `<input webkitdirectory>`), Copy to `Foto_Terpilih` / `Siap_Edit` / `Siap_Upload`, `.xmp`, streaming ZIP, `.bat`/`.command` | 381 lines (\~12.5 KB) | 
 | `sortir/js/raw-extractor.js` | Pure `DataView` binary EXIF (`DateTimeOriginal`, `Orientation`) & embedded JPEG preview extractor for JPG/PNG/WEBP & RAW | 365 lines (\~12.0 KB) | 
@@ -123,8 +123,17 @@
   * **Crew Pay vs. Freelancer Rate Card + 4-Flow SOP Drive**: Internal Crew (`hasCrew='1'`) auto-calculates pay from `katalogFreelance` + gear compensation (`+0%/+15%/+30%`); External Freelancer (`del_photo`/`del_full`) supports free-form deal fee, `S.freelancerRates` auto-memory, and studio benchmark comparison (`gearOwn` controls studio `ohShare` only). Added 4 SOP Drive flows (`out_client`, `in_then_out` with Fase 0 inbound team link, `in_review_out`, and `skip_sop` default for Freelance mode).
 
   * **Smart Assistant Cognitive Upgrade (`ASK_ASSISTANT`)**: Injects Live System Telemetry (`globalVersion`, `CloudQueue`, device mode, `currentHour`, last 5 jobs, unpaid drafts, catalogs), 21-Feature Knowledge Graph in `Code.gs.txt`, 10-turn conversation memory + anti-repetition (`temperature: 0.82, topP: 0.92`), Situational Problem-Solving Matrix, 6 Pillars Business Ethics + Time-Aware Guard (`< 07:00 || >= 21:00`), Dynamic Offline Composer, and Interactive Reply Action Bar (`Salin Draf`, `Kembangkan Variasi Baru`, `Padatkan 1 Paragraf`, `Ubah Nada (Lembut / Tegas)`).
+
   * **Client Portal Mobile UI/UX & Scrim CSS Variable (`v2.8.3` Polish)**: Removed inline JS background on `#mobile-nav-scrim` in favor of pure CSS `linear-gradient(to bottom, transparent 0%, var(--bg-app, var(--bg)) 72%)` at `z-index: 124` (1 level below `.tabbar` `125`), added `box-sizing: border-box; width: 100%; max-width: 100%; overflow-wrap: break-word` to `.cl-hero` & `.cl-glass` for `360px` viewports, tightened `[data-role="client"] .top` & `.cl-nav-bar` vertical spacing, shortened the Drive CTA to `Open Google Drive Gallery` / `Buka Galeri Google Drive`, added `tStatus()` for EN/ID session status localization (`Paid` / `Dibayar`), and isolated the Client `More` drawer (`renderMobDrawer`) strictly to client-accessible routes (`Packages`, `Invoice`, `Schedule`, `Photo Selection`, `Client Guide`, `Contact Studio`).
+
 * **v2.8.4 Mobile Polish, Model Fallback Chain & Contextual Smart Assistant UI**:
+
   * **`#mobile-nav-scrim` 84px & Pure CSS Var**: Adjusted `#mobile-nav-scrim` height to `calc(84px + env(safe-area-inset-bottom))` at `z-index: 124` (`1` below `.tabbar` `125`) with `var(--bg-app, var(--bg))` so cards above the navbar remain uncovered across all 5 dark/light themes.
+
   * **Model Fallback Chain & Live Badge**: Added `gemini-2.5-flash-lite` to `modelChain` in `Code.gs.txt` and frontend direct fallback (`primary -> gemini-2.5-flash -> gemini-2.5-flash-lite -> gemini-2.0-flash`), tracking `AI_ACTIVE_MODEL` so the status badge reflects the actual responding model (or `Offline / Local Engine`).
+
   * **Contextual Action Bar & 360px Horizontal Strip**: `Copy Draft`, `Compact 1-Para`, and `Tone (Soft/Firm)` appear contextually on client/draft replies, `To Invoice` on billing/price replies; `.ai-live-strip` & `.ai-quick-chips` use `padding: 6px 12px` with smooth horizontal scroll, concise `#aiInp` placeholder, and 100% EN/ID localization (`Monthly Rev`, `Packages`).
+* **v2.8.5 ASK_ASSISTANT Token Auth, Error Transparency & Strict Contextual Bar**:
+  * **Dual Token Compatibility (`appToken` + `token`)**: Added `getAppToken()` (reads `S.cfg.appToken` or `AUTH_KEY`) and sends both `appToken` and `token` in `ASK_ASSISTANT` and `SAVE_AI_CONFIG` payloads; `Code.gs.txt` (`verifyAppToken`) accepts `payload.appToken || payload.token`.
+  * **Explicit Error Surfacing (Zero Silent Catch)**: Removed silent swallow on `ASK_ASSISTANT` and `SAVE_AI_CONFIG` failures; server rejections (`UNAUTHORIZED`, `API_KEY_MISSING`, Gemini HTTP errors) surface directly inside the chat bubble (`⚠️ Gemini API Gagal: ...`) and toast notifications.
+  * **Strict Contextual Action Bar**: Draft/Invoice refinement buttons (`Salin Draf`, `Padatkan 1 Paragraf`, `Ubah Nada`, `Variasi Baru`, `Ke Invoice`) render strictly when `isDraftOrClientMsg` or `isInvoiceRelevant` is true—completely hidden on greetings, general info, and error bubbles.

@@ -4427,8 +4427,9 @@ function getActiveAiModel() {
 }
 
 let AI_LAST_OPENERS = [], AI_LAST_TONE = 'soft', AI_ACTIVE_MODEL = '';
-function isDraftOrClientMsg(txt) { return /halo |selamat |draf|whatsapp|tagih|dp |lunas|jadwal|klien|variasi hangat|variasi tegas|plan b/i.test(String(txt||'')); }
-function isInvoiceRelevant(txt) { return /invoice|tagihan|dp |lunas|harga|diskon|paket|nominal|rp\s*[0-9]/i.test(String(txt||'')); }
+function getAppToken() { const au = safeStorageGet(AUTH_KEY, null); return String((S.cfg && S.cfg.appToken) || (au && au.appToken) || '').trim(); }
+function isDraftOrClientMsg(txt) { const s = String(txt||''); if (s.startsWith('⚠️')) return false; return /(variasi hangat|variasi tegas|versi ringkas 1 paragraf|draf pesan|draf wa|balasan klien|plan b|permisi|selamat pagi\/siang|halo\s+[a-z0-9]+)/i.test(s); }
+function isInvoiceRelevant(txt) { const s = String(txt||''); if (s.startsWith('⚠️')) return false; return /(invoice|tagihan|pelunasan|penawaran|rp\s*[0-9]{3,})/i.test(s); }
 function stripMdForCopy(txt) {
   return String(txt || '')
     .replace(/^#{1,6}\s+/gm, '')
@@ -4543,6 +4544,8 @@ async function sendAiQuery(qText, opts = {}) {
   const mdl = getActiveAiModel();
   const persona = S.cfg.aiPersona || 'tactical_copilot';
   const curHr = new Date().getHours();
+  const tok = getAppToken();
+  let gasErrMsg = '';
   if (opts.refineMode === 'tone_toggle') AI_LAST_TONE = AI_LAST_TONE === 'soft' ? 'firm' : 'soft';
 
   if (!AI_FALLBACK_MODE && gasUrl && navigator.onLine) {
@@ -4557,7 +4560,8 @@ async function sendAiQuery(qText, opts = {}) {
           action:'ASK_ASSISTANT',
           role:S.roleMode,
           ownerPin:S.ownerPin,
-          appToken:S.cfg.appToken||'',
+          appToken:tok,
+          token:tok,
           apiKey:key,
           model:mdl,
           persona,
@@ -4576,7 +4580,12 @@ async function sendAiQuery(qText, opts = {}) {
         AI_MSGS[AI_MSGS.length-1] = { role:'bot', text:data.reply, modelUsed:AI_ACTIVE_MODEL };
         render(); const box=$('.ai-box'); if(box)box.scrollTop=box.scrollHeight; return;
       }
-    } catch (e) { logDiag('warn','GAS_AI',e.message); }
+      gasErrMsg = (data && (data.error || data.message)) || ('HTTP ' + res.status + ' dari Apps Script');
+      logDiag('er','GAS_AI',gasErrMsg);
+    } catch (e) {
+      gasErrMsg = (e && e.message) ? e.message : 'Gagal terhubung ke Apps Script';
+      logDiag('er','GAS_AI',gasErrMsg);
+    }
     AI_MSGS.pop();
   }
 
@@ -4608,9 +4617,10 @@ async function sendAiQuery(qText, opts = {}) {
   }
 
   const locReply = answerAssistantRichLocal(qText, opts);
+  const errPrefix = gasErrMsg ? `⚠️ ${L('Gemini API Gagal','Gemini API Failed')}: ${gasErrMsg}\n\n` : '';
   trackAiOpener(locReply);
   AI_ACTIVE_MODEL = 'Local Smart Engine';
-  AI_MSGS.push({ role:'bot', text:locReply, modelUsed:'Local Smart Engine' });
+  AI_MSGS.push({ role:'bot', text: errPrefix + locReply, modelUsed:'Local Smart Engine' });
   render();
   const box = $('.ai-box'); if (box) box.scrollTop = box.scrollHeight;
 }
@@ -4651,7 +4661,7 @@ function renderAssistant() {
           <span>Draft: <b>${unpaidCnt}</b></span><span>·</span>
           <span>${L('Paket','Packages')}: <b>${S.katalogLayanan.length}</b></span>
         </div>
-        <div class="ai-box">${AI_MSGS.map((m,i)=>{ const isDraft = m.role==='bot' && !m.typing && isDraftOrClientMsg(m.text); const isInv = m.role==='bot' && !m.typing && isInvoiceRelevant(m.text); return `<div class="ai-msg ${m.role}">${m.typing?`<div class="ai-typing"><span></span><span></span><span></span></div>`:`<div>${esc(m.text)}</div>`}${m.role==='bot' && !m.typing?`<div class="ai-acts-bar">${isDraft?`<button type="button" class="ai-act-btn" data-a="copyAiIdx" data-v="${i}">${ic('copy',12)} ${L('Salin Draf','Copy Draft')}</button><button type="button" class="ai-act-btn" data-a="aiRefine" data-v="${i}:compact1p">${ic('list',12)} ${L('Padatkan 1 Paragraf','Compact 1-Para')}</button><button type="button" class="ai-act-btn" data-a="aiRefine" data-v="${i}:tone_toggle">${ic('sliders',12)} ${L('Ubah Nada (Lembut / Tegas)','Tone (Soft / Firm)')}</button>`:''}<button type="button" class="ai-act-btn" data-a="aiRefine" data-v="${i}:variation">${ic('sparkles',12)} ${L('Variasi Baru','New Variation')}</button>${isInv?`<button type="button" class="ai-act-btn" data-a="aiToInv" data-v="${i}">${ic('file',12)} ${L('Ke Invoice','To Invoice')}</button>`:''}<button type="button" class="ai-act-btn" data-a="aiToNote" data-v="${i}">${ic('plus',12)} ${L('Ke Catatan','To Notes')}</button></div>`:''}</div>`; }).join('')}</div>
+        <div class="ai-box">${AI_MSGS.map((m,i)=>{ const isDraft = m.role==='bot' && !m.typing && isDraftOrClientMsg(m.text); const isInv = m.role==='bot' && !m.typing && isInvoiceRelevant(m.text); return `<div class="ai-msg ${m.role}">${m.typing?`<div class="ai-typing"><span></span><span></span><span></span></div>`:`<div>${esc(m.text)}</div>`}${m.role==='bot' && !m.typing?`${(isDraft || isInv) ? `<div class="ai-acts-bar">${isDraft?`<button type="button" class="ai-act-btn" data-a="copyAiIdx" data-v="${i}">${ic('copy',12)} ${L('Salin Draf','Copy Draft')}</button><button type="button" class="ai-act-btn" data-a="aiRefine" data-v="${i}:compact1p">${ic('list',12)} ${L('Padatkan 1 Paragraf','Compact 1-Para')}</button><button type="button" class="ai-act-btn" data-a="aiRefine" data-v="${i}:tone_toggle">${ic('sliders',12)} ${L('Ubah Nada (Lembut / Tegas)','Tone (Soft / Firm)')}</button><button type="button" class="ai-act-btn" data-a="aiRefine" data-v="${i}:variation">${ic('sparkles',12)} ${L('Variasi Baru','New Variation')}</button>`:''}${isInv?`<button type="button" class="ai-act-btn" data-a="aiToInv" data-v="${i}">${ic('file',12)} ${L('Ke Invoice','To Invoice')}</button>`:''}</div>` : ''}`:''}</div>`; }).join('')}</div>
         <div class="ai-quick-chips">${shortcuts.map(sc=>`<button type="button" class="ai-chip" data-a="askAi" data-v="${esc(sc[2])}">${esc(sc[0])}</button>`).join('')}</div>
         <form id="aiForm" style="display:flex;gap:8px;margin-top:8px">
           <input id="aiInp" placeholder="${L('Tanya target, harga, atau draf WA...','Ask targets, pricing, or WA drafts...')}" style="margin:0;flex:1">
@@ -5969,11 +5979,12 @@ document.addEventListener('click', e => {
     if (gasUrl && navigator.onLine) {
       (async () => {
         try {
-          const res = await fetch(gasUrl, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({ action:'SAVE_AI_CONFIG', role:S.roleMode, ownerPin:S.ownerPin, appToken:S.cfg.appToken||'', geminiApiKey:S.cfg.geminiKey||'', geminiModel:getActiveAiModel(), aiPersona:S.cfg.aiPersona||'tactical_copilot' }) });
+          const tok = getAppToken();
+          const res = await fetch(gasUrl, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({ action:'SAVE_AI_CONFIG', role:S.roleMode, ownerPin:S.ownerPin, appToken:tok, token:tok, geminiApiKey:S.cfg.geminiKey||'', geminiModel:getActiveAiModel(), aiPersona:S.cfg.aiPersona||'tactical_copilot' }) });
           const dj = await res.json();
-          if (dj?.ok) { S.cfg.hasBackendAiKey = !!dj.hasApiKey; save(); pushStack(L('Konfigurasi AI Tersimpan di Cloud','AI Config Saved to Cloud'), dj.model, 'ok'); return; }
-        } catch (_) {}
-        pushStack(L('Konfigurasi AI Tersimpan Lokal','AI Config Saved Locally'), getActiveAiModel(), 'ok');
+          if (dj?.ok) { S.cfg.hasBackendAiKey = !!dj.hasApiKey; AI_ACTIVE_MODEL = ''; save(); pushStack(L('Konfigurasi AI Tersimpan di Cloud','AI Config Saved to Cloud'), dj.model, 'ok'); return; }
+          pushStack(L('Gagal Simpan ke Cloud','Cloud Save Rejected'), (dj && (dj.error || dj.message)) || 'Cek App Token & Script Properties.', 'er'); return;
+        } catch (err) { pushStack(L('Gagal Terhubung ke Cloud','Cloud Connection Failed'), err?.message || 'Apps Script error', 'er'); return; }
       })();
     } else {
       pushStack(L('Konfigurasi AI Tersimpan Lokal','AI Config Saved Locally'), getActiveAiModel(), 'ok');
