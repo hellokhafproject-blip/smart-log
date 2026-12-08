@@ -817,18 +817,20 @@ html.theme-xfade .fab-svg path{transition:fill .36s cubic-bezier(.22,1,.36,1),st
 [data-role="client"] .app{display:block!important;padding-bottom:88px}
 [data-role="client"] .side{display:none!important}
 [data-role="client"] .main{max-width:1140px;margin:0 auto;padding:0 18px}
-.cl-nav-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 0 12px;border-bottom:1px solid var(--ln);margin-bottom:18px}
+[data-role="client"] .top{padding:10px 16px 6px;margin-bottom:8px}
+.cl-nav-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:2px 0 6px;border-bottom:1px solid var(--ln);margin-bottom:0}
 .cl-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;color:var(--tx)}
 .cl-nav-pills{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .cl-nav-pills button{border:1px solid transparent;background:transparent;color:var(--mu);padding:7px 14px;border-radius:99px;font-size:13px;font-weight:600;cursor:pointer;transition:background .18s,color .18s}
 .cl-nav-pills button:hover{background:var(--p2);color:var(--tx)}
 .cl-nav-pills button.on{background:var(--pr);color:var(--on)}
-.cl-hero{position:relative;overflow:hidden;border-radius:26px;padding:clamp(22px,4vw,42px);color:#fff;margin-bottom:22px;box-shadow:0 18px 44px rgba(0,0,0,.22)}
-.cl-hero-grid{display:grid;grid-template-columns:1.3fr .9fr;gap:20px;align-items:center}
-.cl-hero-eyebrow{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.16);backdrop-filter:blur(4px);font-size:11.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:12px}
-.cl-hero h2{margin:0 0 8px;font-size:clamp(22px,3.4vw,34px);line-height:1.15;letter-spacing:-.4px}
-.cl-hero-sub{margin:0;opacity:.9;font-size:clamp(13px,1.5vw,15px);max-width:54ch;line-height:1.55}
-.cl-glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(6px);border-radius:20px;padding:16px 18px}
+.cl-hero{position:relative;overflow:hidden;box-sizing:border-box;width:100%;max-width:100%;overflow-wrap:break-word;border-radius:24px;padding:clamp(18px,3.5vw,38px);color:#fff;margin-bottom:18px;box-shadow:0 18px 44px rgba(0,0,0,.22)}
+.cl-hero-grid{display:grid;grid-template-columns:1.3fr .9fr;gap:18px;align-items:center;width:100%;max-width:100%}
+.cl-hero-grid > *{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:break-word}
+.cl-hero-eyebrow{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.16);backdrop-filter:blur(4px);font-size:11.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:12px;max-width:100%}
+.cl-hero h2{margin:0 0 8px;font-size:clamp(20px,3.4vw,34px);line-height:1.15;letter-spacing:-.4px;overflow-wrap:break-word}
+.cl-hero-sub{margin:0;opacity:.9;font-size:clamp(13px,1.5vw,15px);width:100%;max-width:54ch;line-height:1.55;overflow-wrap:break-word;word-break:break-word}
+.cl-glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(6px);border-radius:20px;padding:16px 18px;box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow-wrap:break-word}
 .cl-stepper{background:var(--pn);border:1px solid var(--ln);border-radius:22px;padding:18px 20px;margin-bottom:22px;box-shadow:var(--sh)}
 .cl-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
 .cl-step{position:relative;padding:12px;border-radius:16px;background:var(--p2);border:1px solid var(--ln);transition:transform .18s,border-color .18s}
@@ -939,9 +941,9 @@ html.theme-xfade .fab-svg path{transition:fill .36s cubic-bezier(.22,1,.36,1),st
 .ai-workspace{max-width:1440px;margin:0 auto}
 .ai-chat-card{display:flex;flex-direction:column;min-height:460px;height:calc(100dvh - 185px)}
 .ai-box{flex:1 1 auto;min-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:10px 4px}
-.ai-live-strip{display:none;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:var(--p2);border:1px solid var(--ln);font-size:11.5px;color:var(--mu);white-space:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:6px}
+.ai-live-strip{display:none;align-items:center;gap:10px;padding:6px 12px;border-radius:10px;background:var(--p2);border:1px solid var(--ln);font-size:11.5px;color:var(--mu);white-space:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:6px;box-sizing:border-box;max-width:100%}
 .ai-live-strip::-webkit-scrollbar{display:none}
-.ai-quick-chips{display:none;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px 0 2px}
+.ai-quick-chips{display:none;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px 12px 2px;box-sizing:border-box;max-width:100%}
 .ai-quick-chips::-webkit-scrollbar{display:none}
 .ai-chip{flex:0 0 auto;padding:6px 11px;border-radius:999px;background:var(--p2);border:1px solid var(--ln);font-size:11.5px;font-weight:600;color:var(--tx);cursor:pointer;white-space:nowrap}
 .ai-chip:hover{border-color:var(--pr)}
@@ -988,8 +990,9 @@ html.is-scrolled .top{
 }
 #mobile-nav-scrim{
   display:block;position:fixed;left:0;right:0;bottom:0;
-  height:calc(112px + env(safe-area-inset-bottom));
-  pointer-events:none;z-index:39;
+  height:calc(84px + env(safe-area-inset-bottom));
+  background:linear-gradient(to bottom, transparent 0%, var(--bg-app, var(--bg)) 72%);
+  pointer-events:none;z-index:124;
 }
 #app-launch-screen{
   position:fixed;inset:0;z-index:9999;background:#121216;
@@ -2007,6 +2010,7 @@ function save(syncReason='') {
 const isGuest = () => S.roleMode === 'client' || S.roleMode === 'guest';
 const isClient = () => isGuest();
 const t = k => (I18N[S.lang] || I18N.id)[k] || k;
+const tStatus = st => ({ Draft:L('Draft','Draft'), Selesai:L('Selesai','Completed'), Dibayar:L('Dibayar','Paid'), Booked:L('Terjadwal','Booked'), Batal:L('Dibatalkan','Cancelled') }[st] || st);
 const safeVal = v => isGuest() ? '<span class="mu">—</span>' : v;
 
 /* Setup & Formulas */
@@ -2398,11 +2402,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
 });
 function syncMobileNavScrim() {
   const sc = document.getElementById('mobile-nav-scrim');
-  if (!sc || !document.body) return;
-  const bg = window.getComputedStyle(document.body).backgroundColor || 'rgb(18, 18, 22)';
-  const m = bg.match(/\d+/g);
-  const r = m ? +m[0] : 18, g = m ? +m[1] : 18, b = m ? +m[2] : 22;
-  sc.style.background = `linear-gradient(to bottom, rgba(${r},${g},${b},0) 0%, rgba(${r},${g},${b},0.88) 48%, rgb(${r},${g},${b}) 82%)`;
+  if (sc) sc.style.removeProperty('background');
 }
 setTimeout(() => { try { dismissLaunchScreen(); } catch (_) {} }, 1100);
 function syncLaunchScreenVisuals() {
@@ -2653,19 +2653,26 @@ function renderMobDrawer() {
   const { s2, s3, s4 } = getMobTabSlots();
   const tabHas = new Set(['home', s2&&s2[0], s3&&s3[0], s4&&s4[0]].filter(Boolean));
 
-  const rows = [
+  const rows = gMode ? [
+    (!tabHas.has('catalog') && isFeatOn('showCatalog')) ? item('catalog','tag',L('Paket & Harga','Packages')) : '',
+    (!tabHas.has('inv') && isFeatOn('showInv')) ? item('inv','file','Invoice') : '',
+    (!tabHas.has('sched') && isFeatOn('showSched')) ? item('sched','cal',L('Jadwal','Schedule')) : '',
+    `<button type="button" class="ni" data-a="scrollClientSop">${ic('cam',17)}<span style="flex:1">${L('Pilih Foto & Revisi','Photo Selection')}</span></button>`,
+    isFeatOn('showHelp') ? item('help','help',L('Panduan Klien','Client Guide')) : '',
+    `<button type="button" class="ni" data-a="contactStudioWa">${ic('msg',17)}<span style="flex:1">${L('Hubungi Studio','Contact Studio')}</span></button>`
+  ].filter(Boolean).join('') : [
     (!tabHas.has('catalog') && isFeatOn('showCatalog')) ? item('catalog','tag',t('navCatalog')) : '',
     (!tabHas.has('inv') && isFeatOn('showInv')) ? item('inv','file',t('navInv')) : '',
-    (!gMode && !tabHas.has('calc') && isFeatOn('showCalc')) ? item('calc','calc',t('navCalc')) : '',
-    (!gMode && isFeatOn('showLog')) ? item('log','list',t('navLog')) : '',
+    (!tabHas.has('calc') && isFeatOn('showCalc')) ? item('calc','calc',t('navCalc')) : '',
+    isFeatOn('showLog') ? item('log','list',t('navLog')) : '',
     (!tabHas.has('sched') && isFeatOn('showSched')) ? item('sched','cal',t('navSched')) : '',
-    (!isClient() && !tabHas.has('tasks') && isFeatOn('showTasks')) ? item('tasks','tasks',t('navTasks'), openTasks?`<span class="nb">${openTasks}</span>`:'') : '',
-    !gMode ? `<a class="ni" href="./sortir/" style="text-decoration:none" onclick="return goSortirSmooth(event)">${ic('cam',17)}<span style="flex:1">${L('Sortir Foto','Photo Culling')}</span></a>` : '',
-    (!gMode && isFeatOn('showSum')) ? item('sum','chart',t('navSum')) : '',
-    (!gMode && isFeatOn('showAi')) ? item('ai','bot',t('navAi')) : '',
-    (!gMode && isFeatOn('showNotif')) ? item('notif','bell',t('navNotif'), alertsCount?`<span class="nb">${alertsCount}</span>`:'') : '',
+    (!tabHas.has('tasks') && isFeatOn('showTasks')) ? item('tasks','tasks',t('navTasks'), openTasks?`<span class="nb">${openTasks}</span>`:'') : '',
+    `<a class="ni" href="./sortir/" style="text-decoration:none" onclick="return goSortirSmooth(event)">${ic('cam',17)}<span style="flex:1">${L('Sortir Foto','Photo Culling')}</span></a>`,
+    isFeatOn('showSum') ? item('sum','chart',t('navSum')) : '',
+    isFeatOn('showAi') ? item('ai','bot',t('navAi')) : '',
+    isFeatOn('showNotif') ? item('notif','bell',t('navNotif'), alertsCount?`<span class="nb">${alertsCount}</span>`:'') : '',
     isFeatOn('showHelp') ? item('help','help',t('navHelp')) : '',
-    !gMode ? item('settings','gear',t('navSet')) : ''
+    item('settings','gear',t('navSet'))
   ].filter(Boolean).join('');
 
   dr.innerHTML = `<div class="mob-pop-wrap"><div class="mob-drawer" role="menu">
@@ -3215,7 +3222,7 @@ function renderHome() {
       if (sopSt.isArchived) {
         driveBtn = `<div class="pv wn" style="margin:8px 0 0;font-size:12px">📦 ${L('Masa penyimpanan Google Drive (14 hari kerja) telah berakhir dan link telah diarsipkan.','Google Drive retention period (14 business days) has ended and the link is archived.')}</div>`;
       } else if (sopSt.linkVisible) {
-        driveBtn = `<button type="button" class="btn sm" style="margin-top:8px;width:100%;user-select:none" data-a="openClientDrive" data-v="${esc(actBk.id)}" oncontextmenu="return false">${ic('dl',14)} ${L('Buka Google Drive Utama (Raw & Folder "Edited")','Open Primary Google Drive (Raw & "Edited")')}</button>`;
+        driveBtn = `<button type="button" class="btn sm" style="margin-top:8px;width:100%;user-select:none" data-a="openClientDrive" data-v="${esc(actBk.id)}" oncontextmenu="return false">${ic('dl',14)} ${L('Buka Galeri Google Drive','Open Google Drive Gallery')}</button>`;
       } else {
         const hrs = Math.floor(sopSt.remHours30), mins = Math.round((sopSt.remHours30 - hrs) * 60);
         driveBtn = `<div class="pv" style="margin:8px 0 0;font-size:12.5px">⏳ ${sopSt.overdue30h ? L('Tim kami sedang memfinalisasi unggahan file mentah ke Google Drive Anda.','Our team is finalizing the raw file upload to your Google Drive.') : L(`Estimasi file mentah siap diunggah dalam ${hrs} jam ${mins} menit.`,`Estimated raw file upload ready in ${hrs}h ${mins}m.`)}</div>`;
@@ -3288,7 +3295,7 @@ function renderHome() {
           <div class="cl-glass">
             <div style="font-size:11px;text-transform:uppercase;letter-spacing:.7px;opacity:.8;margin-bottom:6px">${L('Ringkasan Sesi Anda','Your Session Snapshot')}</div>
             ${clTabs}<div style="font-size:16px;font-weight:800;margin-bottom:4px">${actBk ? esc(actBk.title) : L('Belum Ada Sesi Terjadwal','No Upcoming Session')}</div>
-            <div style="font-size:12.5px;opacity:.9">${actBk ? `${fmtInvDate(actBk.date)} · ${actBk.time||'09:00'} · ${esc(actBk.status)}` : L('Pilih paket di Katalog untuk mulai menjadwalkan sesi.','Select a package in Catalog to book your session.')}</div>
+            <div style="font-size:12.5px;opacity:.9">${actBk ? `${fmtInvDate(actBk.date)} · ${actBk.time||'09:00'} · ${esc(tStatus(actBk.status))}` : L('Pilih paket di Katalog untuk mulai menjadwalkan sesi.','Select a package in Catalog to book your session.')}</div>
             ${dlBlock}
           </div>
         </div>
@@ -3316,7 +3323,7 @@ function renderHome() {
             <h3 style="margin:0;font-size:16px">${L('Jadwal Acara Terdekat','Upcoming Schedule')}</h3>
             ${isFeatOn('showSched')?`<button type="button" class="btn sm ghost" data-a="go" data-v="sched">${L('Kalender','Calendar')}</button>`:''}
           </div>
-          ${nextBks.length ? nextBks.map(b=>`<div class="srow"><div><b>${esc(b.title)}</b><br><small class="mu">${fmtInvDate(b.date)} · ${b.time||'09:00'}${b.loc?' · '+esc(b.loc):''}</small></div><span class="bdg ${b.status==='Selesai'?'s-ok':'s-wn'}">${esc(b.status)}</span></div>`).join('') : `<p class="mu" style="margin:6px 0">${L('Belum ada jadwal tercatat.','No bookings yet.')}</p>`}
+          ${nextBks.length ? nextBks.map(b=>`<div class="srow"><div><b>${esc(b.title)}</b><br><small class="mu">${fmtInvDate(b.date)} · ${b.time||'09:00'}${b.loc?' · '+esc(b.loc):''}</small></div><span class="bdg ${b.status==='Selesai'||b.status==='Dibayar'?'s-ok':'s-wn'}">${esc(tStatus(b.status))}</span></div>`).join('') : `<p class="mu" style="margin:6px 0">${L('Belum ada jadwal tercatat.','No bookings yet.')}</p>`}
         </div>
         ${cc.showBilling ? `<div class="cl-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
@@ -4419,7 +4426,9 @@ function getActiveAiModel() {
   return (S.cfg.geminiModel === 'custom' ? (S.cfg.geminiCustomModel || 'gemini-3-flash') : (S.cfg.geminiModel || 'gemini-3-flash')).trim();
 }
 
-let AI_LAST_OPENERS = [], AI_LAST_TONE = 'soft';
+let AI_LAST_OPENERS = [], AI_LAST_TONE = 'soft', AI_ACTIVE_MODEL = '';
+function isDraftOrClientMsg(txt) { return /halo |selamat |draf|whatsapp|tagih|dp |lunas|jadwal|klien|variasi hangat|variasi tegas|plan b/i.test(String(txt||'')); }
+function isInvoiceRelevant(txt) { return /invoice|tagihan|dp |lunas|harga|diskon|paket|nominal|rp\s*[0-9]/i.test(String(txt||'')); }
 function stripMdForCopy(txt) {
   return String(txt || '')
     .replace(/^#{1,6}\s+/gm, '')
@@ -4520,6 +4529,9 @@ function answerAssistantRichLocal(qText, opts = {}) {
     const avgHr = totH > 0 ? totN / totH : 0, m = getSetupMetrics();
     return `${opener}\n**Audit Waktu & Biaya:**\n• Rata-rata bayaran bersih aktual: **${rp(avgHr)}/jam** (patokan layak minimal: **${rp(m.tarifJam)}/jam**).\n• ${avgHr < m.tarifJam ? 'Saran: perketat batas jam lapangan atau naikkan estimasi durasi edit pada paket paling padat.' : 'Rasio jam kerja kamu sudah sehat di atas tarif layak!'}` + timeGuard;
   }
+  if (isEn && !q.includes('target') && !q.includes('profit') && !q.includes('laba')) {
+    return `Based on your studio data (${mJobs.length} job(s) this month, net profit ${rp(netMo)}, ${S.katalogLayanan.length} service packages), I can help you analyze targets, simulate pricing/discounts, or draft client WhatsApp replies. Which one would you like to explore?` + timeGuard;
+  }
   return answerSmartAssistant(qText) + timeGuard;
 }
 
@@ -4560,7 +4572,8 @@ async function sendAiQuery(qText, opts = {}) {
       const data = await res.json();
       if (data && data.ok && data.reply) {
         trackAiOpener(data.reply);
-        AI_MSGS[AI_MSGS.length-1] = { role:'bot', text:data.reply, modelUsed:data.modelUsed || mdl };
+        AI_ACTIVE_MODEL = data.modelUsed || mdl;
+        AI_MSGS[AI_MSGS.length-1] = { role:'bot', text:data.reply, modelUsed:AI_ACTIVE_MODEL };
         render(); const box=$('.ai-box'); if(box)box.scrollTop=box.scrollHeight; return;
       }
     } catch (e) { logDiag('warn','GAS_AI',e.message); }
@@ -4574,19 +4587,21 @@ async function sendAiQuery(qText, opts = {}) {
     let reply = null;
     const contents = histSnap.map(h => ({ role: h.role, parts: [{ text: h.text }] }));
     contents.push({ role: 'user', parts: [{ text: `Persona: ${persona}. Bahasa: ${S.lang==='en'?'English':'Indonesian'}. JamLokal: ${curHr}:00. Hindari pembuka: ${AI_LAST_OPENERS.join(' | ')}. Konteks: ${ctx}\n\nPertanyaan: ${qText}` }] });
-    for (const tryMdl of [mdl, 'gemini-2.5-flash', 'gemini-2.0-flash'].filter((v,i,a)=>v&&a.indexOf(v)===i)) {
+    let usedDirectMdl = mdl;
+    for (const tryMdl of [mdl, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'].filter((v,i,a)=>v&&a.indexOf(v)===i)) {
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(tryMdl)}:generateContent?key=${encodeURIComponent(key)}`, {
           method:'POST', headers:{'Content-Type':'application/json'},
           body:JSON.stringify({ contents, generationConfig: { temperature: 0.82, topP: 0.92, maxOutputTokens: 2048 } })
         });
         const data = await res.json();
-        if (data?.candidates?.[0]?.content?.parts?.[0]?.text) { reply = data.candidates[0].content.parts[0].text; break; }
+        if (data?.candidates?.[0]?.content?.parts?.[0]?.text) { reply = data.candidates[0].content.parts[0].text; usedDirectMdl = tryMdl; break; }
       } catch (_) {}
     }
     if (reply) {
       trackAiOpener(reply);
-      AI_MSGS[AI_MSGS.length - 1] = { role:'bot', text:reply, modelUsed:mdl };
+      AI_ACTIVE_MODEL = usedDirectMdl;
+      AI_MSGS[AI_MSGS.length - 1] = { role:'bot', text:reply, modelUsed:usedDirectMdl };
       render(); const box=$('.ai-box'); if(box)box.scrollTop=box.scrollHeight; return;
     }
     AI_MSGS.pop();
@@ -4594,6 +4609,7 @@ async function sendAiQuery(qText, opts = {}) {
 
   const locReply = answerAssistantRichLocal(qText, opts);
   trackAiOpener(locReply);
+  AI_ACTIVE_MODEL = 'Local Smart Engine';
   AI_MSGS.push({ role:'bot', text:locReply, modelUsed:'Local Smart Engine' });
   render();
   const box = $('.ai-box'); if (box) box.scrollTop = box.scrollHeight;
@@ -4605,7 +4621,8 @@ function renderAssistant() {
   const now = new Date(), revMo = activeJobs.filter(j => new Date(j.ts).getMonth()===now.getMonth() && new Date(j.ts).getFullYear()===now.getFullYear()).reduce((a,b)=>a+(+b.income||0),0);
   const unpaidCnt = activeJobs.filter(j => j.status==='Draft').length;
   const aiOnline = !AI_FALLBACK_MODE && navigator.onLine && (!!(S.cfg.geminiKey||'').trim() || !!S.cfg.hasBackendAiKey || !!Validate.url(S.cfg.gasUrl));
-  const mdlName = getActiveAiModel();
+  const mdlName = AI_ACTIVE_MODEL || getActiveAiModel();
+  const isLocalFallback = mdlName === 'Local Smart Engine';
   const shortcuts = [
     [L('Cek Target & Profit','Target & Profit'), L('Sisa target & butuh berapa job','Remaining target & jobs needed'), L('Cek target dan laba bersih bulan ini, sisa target hidup, serta butuh berapa job lagi','Check this month net profit, remaining living target, and estimated jobs needed')],
     [L('Simulasi Harga & Diskon','Price & Discount'), L('Uji batas aman diskon modal','Test safe discount margin'), L('Simulasi harga dan batas aman diskon 15% berdasarkan direct cost dan gear overhead','Simulate pricing and 15% discount safety based on direct cost and gear overhead')],
@@ -4620,7 +4637,7 @@ function renderAssistant() {
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <h3 style="margin:0;display:flex;align-items:center;gap:6px">${ic('bot',18)} Smart Assistant</h3>
-            <span class="bdg ${aiOnline?'s-ok':'s-mu'}">${aiOnline ? `Gemini AI Connected (${esc(mdlName)})` : 'Offline / Local Engine'}</span>
+            <span class="bdg ${aiOnline && !isLocalFallback ? 's-ok' : 's-mu'}">${aiOnline && !isLocalFallback ? `Gemini AI Connected (${esc(mdlName)})` : 'Offline / Local Engine'}</span>
           </div>
           <div style="display:flex;align-items:center;gap:6px">
             <button type="button" class="btn sm ghost ai-drawer-btn" data-a="toggleAiDrawer">${ic('list',14)} ${L('Context & Shortcuts','Context & Shortcuts')}</button>
@@ -4629,15 +4646,15 @@ function renderAssistant() {
           </div>
         </div>
         <div class="ai-live-strip">
-          <span><b>${activeJobs.length}</b> Jobs</span><span>·</span>
-          <span>Omzet Bln: <b>${rp(revMo)}</b></span><span>·</span>
+          <span><b>${activeJobs.length}</b> ${L('Job','Jobs')}</span><span>·</span>
+          <span>${L('Omzet Bln','Monthly Rev')}: <b>${rp(revMo)}</b></span><span>·</span>
           <span>Draft: <b>${unpaidCnt}</b></span><span>·</span>
-          <span>Paket: <b>${S.katalogLayanan.length}</b></span>
+          <span>${L('Paket','Packages')}: <b>${S.katalogLayanan.length}</b></span>
         </div>
-        <div class="ai-box">${AI_MSGS.map((m,i)=>`<div class="ai-msg ${m.role}">${m.typing?`<div class="ai-typing"><span></span><span></span><span></span></div>`:`<div>${esc(m.text)}</div>`}${m.role==='bot' && !m.typing?`<div class="ai-acts-bar"><button type="button" class="ai-act-btn" data-a="copyAiIdx" data-v="${i}">${ic('copy',12)} ${L('Salin Draf','Copy Draft')}</button><button type="button" class="ai-act-btn" data-a="aiRefine" data-v="${i}:variation">${ic('sparkles',12)} ${L('Kembangkan Variasi Baru','New Variation')}</button><button type="button" class="ai-act-btn" data-a="aiRefine" data-v="${i}:compact1p">${ic('list',12)} ${L('Padatkan 1 Paragraf','Compact 1-Para')}</button><button type="button" class="ai-act-btn" data-a="aiRefine" data-v="${i}:tone_toggle">${ic('sliders',12)} ${L('Ubah Nada (Lembut / Tegas)','Tone (Soft / Firm)')}</button><button type="button" class="ai-act-btn" data-a="aiToInv" data-v="${i}">${ic('file',12)} ${L('Ke Invoice','To Invoice')}</button><button type="button" class="ai-act-btn" data-a="aiToNote" data-v="${i}">${ic('plus',12)} ${L('Ke Catatan','To Notes')}</button></div>`:''}</div>`).join('')}</div>
+        <div class="ai-box">${AI_MSGS.map((m,i)=>{ const isDraft = m.role==='bot' && !m.typing && isDraftOrClientMsg(m.text); const isInv = m.role==='bot' && !m.typing && isInvoiceRelevant(m.text); return `<div class="ai-msg ${m.role}">${m.typing?`<div class="ai-typing"><span></span><span></span><span></span></div>`:`<div>${esc(m.text)}</div>`}${m.role==='bot' && !m.typing?`<div class="ai-acts-bar">${isDraft?`<button type="button" class="ai-act-btn" data-a="copyAiIdx" data-v="${i}">${ic('copy',12)} ${L('Salin Draf','Copy Draft')}</button><button type="button" class="ai-act-btn" data-a="aiRefine" data-v="${i}:compact1p">${ic('list',12)} ${L('Padatkan 1 Paragraf','Compact 1-Para')}</button><button type="button" class="ai-act-btn" data-a="aiRefine" data-v="${i}:tone_toggle">${ic('sliders',12)} ${L('Ubah Nada (Lembut / Tegas)','Tone (Soft / Firm)')}</button>`:''}<button type="button" class="ai-act-btn" data-a="aiRefine" data-v="${i}:variation">${ic('sparkles',12)} ${L('Variasi Baru','New Variation')}</button>${isInv?`<button type="button" class="ai-act-btn" data-a="aiToInv" data-v="${i}">${ic('file',12)} ${L('Ke Invoice','To Invoice')}</button>`:''}<button type="button" class="ai-act-btn" data-a="aiToNote" data-v="${i}">${ic('plus',12)} ${L('Ke Catatan','To Notes')}</button></div>`:''}</div>`; }).join('')}</div>
         <div class="ai-quick-chips">${shortcuts.map(sc=>`<button type="button" class="ai-chip" data-a="askAi" data-v="${esc(sc[2])}">${esc(sc[0])}</button>`).join('')}</div>
         <form id="aiForm" style="display:flex;gap:8px;margin-top:8px">
-          <input id="aiInp" placeholder="${L('Tanya analisa target, simulasi diskon, draf WA, atau jadwal...','Ask about targets, discount simulation, WA drafts, or schedule...')}" style="margin:0;flex:1">
+          <input id="aiInp" placeholder="${L('Tanya target, harga, atau draf WA...','Ask targets, pricing, or WA drafts...')}" style="margin:0;flex:1">
           <button type="submit" class="btn sm">${L('Kirim','Send')}</button>
         </form>
       </div>
@@ -5555,6 +5572,8 @@ document.addEventListener('click', e => {
     if (V === 'catat' && CATAT_DIRTY && v !== 'catat') { showConfirm(L('Draf Belum Disimpan','Unsaved Draft'), L('Isian Catat Job belum disimpan. Tetap pindah halaman?','Job entry is not saved yet. Leave page anyway?'), doGo); return; }
     doGo();
   }
+  else if (a === 'scrollClientSop') { const dr=$('#mobDrawer'); if(dr) dr.hidden=true; V='home'; render(); setTimeout(()=>{ const el=$('.cl-stepper')||$('.sop-card'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); }, 60); }
+  else if (a === 'contactStudioWa') { const dr=$('#mobDrawer'); if(dr) dr.hidden=true; const wa=String(S.vendor?.wa||'').replace(/[^0-9]/g,''); if(wa) window.open('https://wa.me/'+wa, '_blank'); else { V='help'; render(); } }
   else if (a === 'openMobMenu') { const dr=$('#mobDrawer'); if(dr){ if(!dr.hidden){ dr.hidden=true; renderTabbar(); return; } renderMobDrawer(); dr.hidden=false; renderTabbar(); requestAnimationFrame(syncMobCaret); setTimeout(syncMobCaret, 190); } }
   else if (a === 'closeMobMenu') { const dr=$('#mobDrawer'); if(dr) dr.hidden=true; renderTabbar(); }
   else if (a === 'spotPrev') { SPOT_IDX--; patchFocusDeck(); }
