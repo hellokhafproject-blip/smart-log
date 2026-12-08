@@ -5,6 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sortir Foto · Smart Log</title>
   <link id="appFavicon" rel="icon" href="data:,">
+  <script>
+    (function(){
+      try {
+        var raw = localStorage.getItem('smartlog.v4.unified');
+        if (raw) {
+          var d = JSON.parse(raw);
+          if (typeof d === 'string') d = JSON.parse(d);
+          var acc = d && d.cfg && d.cfg.acc;
+          if (acc && /^#[0-9a-f]{3,8}$/i.test(acc.trim())) {
+            var h = acc.trim().slice(1);
+            if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+            var r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+            var root = document.documentElement.style;
+            root.setProperty('--accent', acc.trim());
+            root.setProperty('--accent-soft', 'rgba(' + r + ',' + g + ',' + b + ',0.18)');
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
   <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -597,6 +617,28 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
   .btn { padding: 0 9px; font-size: 11.5px; }
   .tab-btn { padding: 5px 9px; font-size: 11px; }
 }
+/* Custom Theme-Matched Dropdown */
+.c-sel-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;transition:border-color .14s ease,background-color .14s ease}
+.c-sel-btn:hover{border-color:var(--accent);background:var(--panel-hover)}
+.c-sel-btn svg{color:var(--muted);transition:transform .16s ease;flex-shrink:0}
+.c-sel-btn[aria-expanded="true"] svg{transform:rotate(180deg);color:var(--accent)}
+.c-sel-ov{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.48);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center}
+.c-sel-menu{width:100%;max-width:480px;background:var(--panel);border:1px solid var(--border-strong);border-radius:20px 20px 0 0;padding:10px 12px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -12px 36px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:4px}
+.c-sel-handle{width:38px;height:4px;border-radius:99px;background:var(--border-strong);margin:2px auto 8px}
+.c-sel-opt{width:100%;min-height:44px;padding:0 12px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;font-weight:500;color:var(--text);text-align:left;transition:background-color .12s ease}
+.c-sel-opt:hover{background:var(--panel-hover)}
+.c-sel-opt.on{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.badge-pair{position:absolute;top:8px;right:8px;padding:3px 7px;border-radius:7px;font-size:10px;font-weight:700;letter-spacing:.03em;background:var(--accent-soft);color:var(--text);border:1px solid var(--accent);backdrop-filter:blur(4px)}
+.photo-style-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:4px}
+.style-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:99px;font-size:10.5px;font-weight:600;background:var(--panel-2);border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.style-pill.accent{color:var(--text);border-color:var(--accent);background:var(--accent-soft)}
+.zoom-exif-bar{font-size:11.5px;color:var(--muted);margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+@media(min-width:768px){
+  .c-sel-ov{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;display:block}
+  .c-sel-menu{position:fixed;border-radius:14px;padding:6px;max-width:300px;box-shadow:0 14px 34px rgba(0,0,0,.48)}
+  .c-sel-handle{display:none}
+  .c-sel-opt{min-height:38px;font-size:13px}
+}
   </style>
 </head>
 <body>
@@ -604,7 +646,7 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
     <!-- Top Bar -->
     <header class="topbar">
       <div class="brand-group">
-        <a href="../index.html" class="back-btn" title="Kembali ke Smart Log">
+        <a href="../index.html?from=sortir" class="back-btn" title="Kembali ke Smart Log" onclick="try{sessionStorage.setItem('sl_skip_launch','1')}catch(e){}">
           <i data-lucide="arrow-left" width="15" height="15"></i>
           <span>Smart Log</span>
         </a>
@@ -677,11 +719,22 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
           <i data-lucide="list-checks" width="14" height="14"></i>
           <span>Daftar Klien</span>
         </button>
-        <select id="exportStageSelect" class="stage-select" title="Folder Tujuan Salin / Ekspor">
+        <select id="styleFilterSelect" hidden aria-hidden="true">
+          <option value="all">Gaya &amp; Cahaya: Semua</option>
+        </select>
+        <button type="button" id="styleFilterBtn" class="c-sel-btn" aria-expanded="false" title="Filter Gaya &amp; Pencahayaan" disabled>
+          <span id="styleFilterLbl">Gaya &amp; Cahaya: Semua</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <select id="exportStageSelect" class="stage-select" hidden aria-hidden="true" title="Folder Tujuan Salin / Ekspor">
           <option value="Foto_Terpilih">Folder: Foto_Terpilih</option>
           <option value="Siap_Edit">Folder: Siap_Edit (Proses Edit)</option>
           <option value="Siap_Upload">Folder: Siap_Upload (Final)</option>
         </select>
+        <button type="button" id="exportStageBtn" class="c-sel-btn" aria-expanded="false" title="Folder Tujuan Salin / Ekspor">
+          <span id="exportStageLbl">Folder: Foto_Terpilih</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
         <button type="button" class="btn btn-sm" id="btnExportXmp" disabled>
           <i data-lucide="tag" width="14" height="14"></i>
           <span>.XMP</span>
@@ -818,6 +871,7 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
       <div class="modal-title">
         <i data-lucide="scan-search" width="18" height="18" style="color:#a78bfa;flex-shrink:0"></i>
         <span id="zoomTitle">Cek Fokus Wajah</span>
+        <span id="zoomExifInfo" class="zoom-exif-bar"></span>
       </div>
       <button type="button" class="btn btn-sm" id="zoomCloseBtn" aria-label="Tutup">
         <i data-lucide="x" width="16" height="16"></i>
@@ -938,6 +992,60 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
 
   <div class="toast hidden" id="toastBox"></div>
 
+  <script>
+    (function(){
+      var ov = null, activeBtn = null;
+      function closeMenu() {
+        if (ov) { ov.remove(); ov = null; }
+        if (activeBtn) { activeBtn.setAttribute('aria-expanded', 'false'); activeBtn = null; }
+      }
+      function bindCustomDropdown(selId, btnId, lblId) {
+        var sel = document.getElementById(selId);
+        var btn = document.getElementById(btnId);
+        var lbl = document.getElementById(lblId);
+        if (!sel || !btn || !lbl) return;
+        function syncLbl() { var o = sel.options[sel.selectedIndex] || sel.options[0]; if (o) lbl.textContent = o.textContent; }
+        sel.addEventListener('change', syncLbl);
+        sel._syncCustomLbl = syncLbl;
+        btn.addEventListener('click', function(ev) {
+          ev.stopPropagation();
+          if (btn.disabled) return;
+          if (ov && activeBtn === btn) { closeMenu(); return; }
+          closeMenu();
+          activeBtn = btn;
+          btn.setAttribute('aria-expanded', 'true');
+          ov = document.createElement('div'); ov.className = 'c-sel-ov';
+          var menu = document.createElement('div'); menu.className = 'c-sel-menu';
+          var h = document.createElement('div'); h.className = 'c-sel-handle'; menu.appendChild(h);
+          Array.from(sel.options).forEach(function(opt) {
+            var ob = document.createElement('button'); ob.type = 'button';
+            ob.className = 'c-sel-opt' + (opt.value === sel.value ? ' on' : '');
+            ob.innerHTML = '<span>' + opt.textContent + '</span>' + (opt.value === sel.value ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : '');
+            ob.addEventListener('click', function(e) {
+              e.stopPropagation(); sel.value = opt.value; syncLbl();
+              sel.dispatchEvent(new Event('change', { bubbles: true }));
+              closeMenu();
+            });
+            menu.appendChild(ob);
+          });
+          ov.appendChild(menu);
+          ov.addEventListener('click', function(e) { if (e.target === ov) closeMenu(); });
+          document.body.appendChild(ov);
+          if (window.innerWidth >= 768) {
+            var r = btn.getBoundingClientRect();
+            var mw = Math.max(r.width, 240);
+            menu.style.width = mw + 'px';
+            menu.style.left = Math.min(window.innerWidth - mw - 12, Math.max(12, r.left)) + 'px';
+            menu.style.top = (r.bottom + 6) + 'px';
+          }
+        });
+        syncLbl();
+      }
+      bindCustomDropdown('exportStageSelect', 'exportStageBtn', 'exportStageLbl');
+      bindCustomDropdown('styleFilterSelect', 'styleFilterBtn', 'styleFilterLbl');
+      window.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeMenu(); });
+    })();
+  </script>
   <script type="module" src="./js/studio-ui.js?v=7"></script>
 </body>
 </html>

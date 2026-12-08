@@ -3,6 +3,8 @@
  * Persistensi progres sesi Sortir Foto Cerdas di IndexedDB lokal browser.
  * Mendukung penyimpanan batch berkecepatan tinggi untuk 1.000–5.000 foto
  * agar progres kurasi tetap aman saat halaman dimuat ulang atau tab tertutup.
+ * v2.8.5: Backward-compatible persistence untuk frameBrightness, exposureIssue,
+ * lightingTag, sceneTag, isEditedVersion, exifMeta, pairedFiles metadata, isDuplicate, & isCorrupt.
  */
 
 const DB_NAME = 'SmartLogSortirDB';
@@ -107,6 +109,7 @@ export async function loadSession(sessionId) {
 
 /**
  * Menyimpan hasil analisis AI atau perubahan status dalam satu transaksi batch IndexedDB.
+ * Backward-compatible dengan seluruh sesi lama dan menyimpan metadata v2.8.5 lengkap.
  * @param {string} sessionId
  * @param {Array<Object>} items
  */
@@ -128,6 +131,9 @@ export async function savePhotoResultsBatch(sessionId, items) {
         relativePath: item.relativePath || photoId,
         ext: item.ext || '',
         isRaw: Boolean(item.isRaw),
+        isPaired: Boolean(item.isPaired),
+        pairLabel: item.pairLabel || '',
+        linkedRawPath: item.linkedRawPath || '',
         timestamp: Number(item.timestamp) || 0,
         orientation: Number(item.orientation) || 1,
         aiCategory: item.aiCategory || 'pending',
@@ -136,6 +142,17 @@ export async function savePhotoResultsBatch(sessionId, items) {
         clusterId: item.clusterId || null,
         blurScore: Number(item.blurScore) || 0,
         brightness: Number(item.brightness) || 0,
+        frameBrightness: item.frameBrightness ?? null,
+        faceClipRatio: item.faceClipRatio ?? 0,
+        exposureIssue: item.exposureIssue || null,
+        lightingTag: item.lightingTag || '',
+        sceneTag: item.sceneTag || '',
+        isEditedVersion: Boolean(item.isEditedVersion),
+        exifMeta: item.exifMeta || {},
+        isDuplicate: Boolean(item.isDuplicate),
+        duplicateOf: item.duplicateOf || '',
+        isCorrupt: Boolean(item.isCorrupt),
+        extractError: item.extractError || '',
         earLeft: item.earLeft ?? null,
         earRight: item.earRight ?? null,
         smileScore: item.smileScore ?? null,

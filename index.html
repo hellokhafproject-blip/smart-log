@@ -393,7 +393,7 @@ table.dt tr:hover td{background:var(--p2)}
 .ib.lang-pop{animation:langPop .34s cubic-bezier(.22,1,.36,1)}
 [data-anim="on"] .tabbar button.on svg{transform:scale(1.14) translateY(-1px);transition:transform .2s cubic-bezier(.22,1,.36,1)}
 [data-anim="on"] .cal-cell.selected,[data-anim="on"] .mc-day.on{animation:popIn .18s cubic-bezier(.22,1,.36,1)}
-[data-anim="on"] .ni{transition:background .18s ease,color .18s ease,transform .15s ease}
+[data-anim="on"] .ni{transition:background-color 120ms ease,color 120ms ease,border-color 120ms ease}
 [data-anim="on"] .ni:active{transform:scale(.98)}
 .top h1{font-size:clamp(21px,1.55em,29px)}
 .st b{font-size:clamp(17px,1.25em,24px);overflow-wrap:anywhere}
@@ -878,8 +878,8 @@ html.theme-xfade .fab-svg path{transition:fill .36s cubic-bezier(.22,1,.36,1),st
   .side-tog:hover{background:var(--p2)}
   .side .logo-brand{display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap;opacity:1;transform:translateX(0);transition:opacity .18s ease .04s,transform .26s cubic-bezier(.22,1,.36,1)}
   .side .lbl{display:block;overflow:hidden;white-space:nowrap;padding:0 14px;opacity:1;transform:translateX(0);transition:opacity .18s ease .04s,transform .26s cubic-bezier(.22,1,.36,1)}
-  .side .ni{position:relative;width:222px;justify-content:flex-start;padding:10px 14px;gap:12px;white-space:nowrap;background:transparent!important;transition:color .16s}
-  .side .ni::before{content:'';position:absolute;inset:0;border-radius:12px;background:var(--pr);opacity:0;clip-path:inset(0 0 0 0 round 12px);z-index:-1;transition:clip-path .28s cubic-bezier(.22,1,.36,1),opacity .12s;will-change:clip-path,opacity}
+  .side .ni{position:relative;width:222px;justify-content:flex-start;padding:10px 14px;gap:12px;white-space:nowrap;background:transparent!important;transition:background-color 120ms ease,color 120ms ease,border-color 120ms ease}
+  .side .ni::before{content:'';position:absolute;inset:0;border-radius:12px;background:var(--pr);opacity:0;clip-path:inset(0 0 0 0 round 12px);z-index:-1;transition:opacity 100ms ease;will-change:opacity}
   .side .ni.on::before{opacity:1}
   .side .ni:not(.on):hover::before{background:var(--p2);opacity:1}
   [data-collapsed="1"] .side .ni::before{clip-path:inset(0 174px 0 0 round 12px)}
@@ -2404,7 +2404,18 @@ function syncMobileNavScrim() {
   const sc = document.getElementById('mobile-nav-scrim');
   if (sc) sc.style.removeProperty('background');
 }
-setTimeout(() => { try { dismissLaunchScreen(); } catch (_) {} }, 1100);
+(() => {
+  try {
+    const fromSortir = new URLSearchParams(location.search).get('from') === 'sortir' || sessionStorage.getItem('sl_skip_launch') === '1';
+    if (fromSortir) {
+      sessionStorage.removeItem('sl_skip_launch');
+      const ls = document.getElementById('app-launch-screen');
+      if (ls) { ls.style.display = 'none'; ls.remove(); }
+      return;
+    }
+  } catch (_) {}
+  setTimeout(() => { try { dismissLaunchScreen(); } catch (_) {} }, 1100);
+})();
 function syncLaunchScreenVisuals() {
   try {
     const box = document.getElementById('lsLogoBox');

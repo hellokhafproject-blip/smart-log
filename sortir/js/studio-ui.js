@@ -39,12 +39,17 @@ const FALLBACK_SVGS = {
   'square': '<rect width="18" height="18" x="3" y="3" rx="2"/>',
   'archive': '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
   'file-code-2': '<path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m5 12-3 3 3 3"/><path d="m9 18 3-3-3-3"/>',
-  'terminal': '<polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>'
+  'terminal': '<polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>',
+  'sun': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  'zap': '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  'alert-triangle': '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  'layers': '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>'
 };
 import {
   detectFileEngineCapabilities,
   openFolderChromium,
   parseFallbackFileList,
+  annotateBinaryDuplicates,
   copySelectedToFolderChromium,
   writeXmpSidecarsChromium,
   exportSelectedAsZip,
@@ -80,6 +85,7 @@ const state = {
   resultMap: new Map(),
   filtered: [],
   activeFilter: 'all',
+  styleFilter: 'all',
   selectedId: null,
   isProcessing: false,
   staggerReveal: false,
@@ -115,6 +121,8 @@ const els = {
   btnPickAllAi: $('#btnPickAllAi'),
   btnCopyFilenames: $('#btnCopyFilenames'),
   btnClientList: $('#btnClientList'),
+  styleFilterSelect: $('#styleFilterSelect'),
+  styleFilterBtn: $('#styleFilterBtn'),
   exportStageSelect: $('#exportStageSelect'),
   btnExportXmp: $('#btnExportXmp'),
   btnLogSheets: $('#btnLogSheets'),
@@ -129,6 +137,7 @@ const els = {
   btnCancelScan: $('#btnCancelScan'),
   zoomModal: $('#zoomModal'),
   zoomTitle: $('#zoomTitle'),
+  zoomExifInfo: $('#zoomExifInfo'),
   zoomStage: $('#zoomStage'),
   zoomImg: $('#zoomImg'),
   zoomPrevBtn: $('#zoomPrevBtn'),
@@ -284,14 +293,27 @@ function formatEta(seconds) {
  * Evaluasi kelolosan AI secara real-time (0ms) berdasar slider sensitivitas saat ini.
  */
 function evaluateAiDecision(item) {
+  if (item.isCorrupt || item.aiCategory === 'corrupt') {
+    return { pass: false, reason: 'corrupt', label: 'File Rusak', badgeCls: 'badge-warn' };
+  }
+  if (item.isDuplicate || item.aiCategory === 'duplicate') {
+    return { pass: false, reason: 'duplicate', label: 'Duplikat Biner', badgeCls: 'badge-warn' };
+  }
+
   const s = state.sensitivity;
   const sharp = Number(item.blurScore) || 0;
   const bright = Number(item.brightness) || 128;
+  const frameB = item.frameBrightness != null ? Number(item.frameBrightness) : bright;
+  const clipR = Number(item.faceClipRatio) || 0;
   const hasFace = (item.facesDetected || 0) > 0 || item.earLeft != null;
   const eyesClosed = Boolean(
     item.eyesClosed ||
       (item.earLeft != null && Math.min(item.earLeft, item.earRight ?? item.earLeft) < 0.18)
   );
+
+  // Artistic Exposure Guard: lindungi Low-Key/Strobist & High-Key/Studio saat slider digeser
+  const isArtisticLowKey = item.lightingTag === 'Low-Key / Strobist' || (frameB < 38 && bright >= 72 && bright <= 185);
+  const isArtisticHighKey = item.lightingTag === 'High-Key / Studio' || (frameB > 218 && bright <= 220 && clipR < 0.18);
 
   if (s.requireEyes && eyesClosed) {
     return { pass: false, reason: 'eyes_closed', label: 'Mata Terpejam', badgeCls: 'badge-warn' };
@@ -299,7 +321,7 @@ function evaluateAiDecision(item) {
   if (sharp < s.minSharp) {
     return { pass: false, reason: 'blurry', label: 'Blur / Kurang Tajam', badgeCls: 'badge-warn' };
   }
-  if (bright < s.minBright || bright > s.maxBright) {
+  if ((!isArtisticLowKey && bright < s.minBright) || (!isArtisticHighKey && bright > s.maxBright)) {
     return { pass: false, reason: 'exposure', label: 'Cahaya Ekstrem', badgeCls: 'badge-warn' };
   }
   return {
@@ -315,8 +337,11 @@ function getPickedResults() {
 }
 
 function computeCounts() {
-  const c = { all: state.results.length, ai_pass: 0, ai_issue: 0, picked: 0 };
+  const c = { all: 0, ai_pass: 0, ai_issue: 0, picked: 0, duplicates: 0, corrupt: 0 };
   for (const r of state.results) {
+    if (r.isDuplicate || r.aiCategory === 'duplicate') { c.duplicates++; continue; }
+    if (r.isCorrupt || r.aiCategory === 'corrupt') { c.corrupt++; continue; }
+    c.all++;
     const ai = evaluateAiDecision(r);
     if (ai.pass) c.ai_pass++;
     else c.ai_issue++;
@@ -325,8 +350,40 @@ function computeCounts() {
   return c;
 }
 
+function refreshStyleFilterDropdown(counts) {
+  const sel = els.styleFilterSelect;
+  const btn = els.styleFilterBtn;
+  if (!sel || !btn) return;
+  const tagCounts = new Map();
+  for (const r of state.results) {
+    if (r.isDuplicate || r.isCorrupt || r.aiCategory === 'duplicate' || r.aiCategory === 'corrupt') continue;
+    if (r.lightingTag && r.lightingTag !== '-') {
+      tagCounts.set(r.lightingTag, (tagCounts.get(r.lightingTag) || 0) + 1);
+    }
+    if (r.sceneTag && r.sceneTag !== '-' && r.sceneTag !== r.lightingTag) {
+      tagCounts.set(r.sceneTag, (tagCounts.get(r.sceneTag) || 0) + 1);
+    }
+  }
+
+  const prev = state.styleFilter || 'all';
+  const opts = [['all', 'Gaya & Cahaya: Semua']];
+  for (const [tag, cnt] of tagCounts.entries()) {
+    opts.push([`tag:${tag}`, `${tag} (${cnt})`]);
+  }
+  if (counts.corrupt > 0) opts.push(['special:corrupt', `File Rusak (${counts.corrupt})`]);
+  if (counts.duplicates > 0) opts.push(['special:duplicate', `Duplikat Biner (${counts.duplicates})`]);
+
+  sel.innerHTML = opts.map(([val, lbl]) => `<option value="${escapeHtml(val)}">${escapeHtml(lbl)}</option>`).join('');
+  const stillValid = opts.some(([val]) => val === prev);
+  state.styleFilter = stillValid ? prev : 'all';
+  sel.value = state.styleFilter;
+  btn.disabled = state.results.length === 0;
+  if (typeof sel._syncCustomLbl === 'function') sel._syncCustomLbl();
+}
+
 function updateCountsAndTabs() {
   const counts = computeCounts();
+  refreshStyleFilterDropdown(counts);
   for (const [k, v] of Object.entries(counts)) {
     const el = $(`#cnt-${k}`);
     if (el) el.textContent = String(v);
@@ -365,20 +422,40 @@ function updateCountsAndTabs() {
   }
 
   if (hasPhotos) {
-    els.sessionMetaText.textContent = `${state.projectName} · ${counts.picked} terpilih · ${counts.ai_pass} lolos AI dari ${counts.all} foto`;
+    const dupNote = counts.duplicates ? ` · ${counts.duplicates} duplikat dilewati` : '';
+    const corrNote = counts.corrupt ? ` · ${counts.corrupt} rusak` : '';
+    els.sessionMetaText.textContent = `${state.projectName} · ${counts.picked} terpilih · ${counts.ai_pass} lolos AI dari ${counts.all} foto${dupNote}${corrNote}`;
   }
 }
 
 function applyFilter() {
   const f = state.activeFilter;
-  if (f === 'all') {
-    state.filtered = [...state.results];
+  const sf = state.styleFilter || 'all';
+  let baseList = state.results;
+
+  if (sf === 'special:corrupt') {
+    baseList = state.results.filter((r) => r.isCorrupt || r.aiCategory === 'corrupt');
+  } else if (sf === 'special:duplicate') {
+    baseList = state.results.filter((r) => r.isDuplicate || r.aiCategory === 'duplicate');
+  } else {
+    // Sembunyikan duplikat biner & file rusak dari grid utama secara default
+    baseList = state.results.filter((r) => !r.isDuplicate && !r.isCorrupt && r.aiCategory !== 'duplicate' && r.aiCategory !== 'corrupt');
+    if (sf.startsWith('tag:')) {
+      const targetTag = sf.slice(4);
+      baseList = baseList.filter((r) => r.lightingTag === targetTag || r.sceneTag === targetTag);
+    }
+  }
+
+  if (sf.startsWith('special:')) {
+    state.filtered = baseList;
+  } else if (f === 'all') {
+    state.filtered = baseList;
   } else if (f === 'ai_pass') {
-    state.filtered = state.results.filter((r) => evaluateAiDecision(r).pass);
+    state.filtered = baseList.filter((r) => evaluateAiDecision(r).pass);
   } else if (f === 'ai_issue') {
-    state.filtered = state.results.filter((r) => !evaluateAiDecision(r).pass);
+    state.filtered = baseList.filter((r) => !evaluateAiDecision(r).pass);
   } else if (f === 'picked') {
-    state.filtered = state.results.filter((r) => r.userStatus === 'picked');
+    state.filtered = baseList.filter((r) => r.userStatus === 'picked');
   }
 
   if (!state.filtered.some((r) => r.photoId === state.selectedId)) {
@@ -607,7 +684,7 @@ function renderVirtualGrid() {
         <div class="photo-thumb-box" data-act="select-zoom" data-id="${escapeHtml(item.photoId)}" data-lazy-id="${escapeHtml(item.photoId)}">
           ${cached?.url ? `<img src="${cached.url}" alt="${escapeHtml(item.name)}" loading="lazy">` : '<div class="thumb-skeleton"></div>'}
           <span class="badge-top-left ${badge.cls}">${escapeHtml(badge.text)}</span>
-          ${item.isRaw ? `<span class="badge-raw">${escapeHtml(item.ext)}</span>` : ''}
+          ${item.isPaired ? `<span class="badge-pair">${escapeHtml(item.pairLabel || 'RAW+JPG')}</span>` : (item.isRaw ? `<span class="badge-raw">${escapeHtml(item.ext)}</span>` : '')}
         </div>
         <div class="photo-meta">
           <div class="photo-name" title="${escapeHtml(item.relativePath)}">${escapeHtml(item.name)}</div>
@@ -615,6 +692,7 @@ function renderVirtualGrid() {
             <span>Tajam: ${Math.round(item.blurScore || 0)}</span>
             <span>Cahaya: ${Math.round(item.brightness || 0)}</span>
           </div>
+          ${(item.lightingTag && item.lightingTag !== '-') || (item.sceneTag && item.sceneTag !== '-') ? `<div class="photo-style-row">${item.lightingTag && item.lightingTag !== '-' ? `<span class="style-pill accent"><i data-lucide="${item.lightingTag==='Direct Flash'?'zap':'sun'}" width="10" height="10"></i>${escapeHtml(item.lightingTag)}</span>` : ''}${item.sceneTag && item.sceneTag !== '-' ? `<span class="style-pill">${escapeHtml(item.sceneTag)}</span>` : ''}</div>` : ''}
           <div class="photo-actions">
             <button type="button" class="act-btn ${isPicked ? 'on-pick' : ''}" data-act="pick" data-id="${escapeHtml(item.photoId)}">
               <i data-lucide="check" width="13" height="13"></i>
@@ -738,6 +816,12 @@ async function openFaceZoomModal(photoId = state.selectedId) {
   }
 
   els.zoomTitle.textContent = `${item.name} · Tajam ${Math.round(item.blurScore || 0)} · Cahaya ${Math.round(item.brightness || 0)}`;
+  if (els.zoomExifInfo) {
+    const ex = item.exifMeta || {};
+    const expStr = ex.exposureTime ? (ex.exposureTime < 1 ? `1/${Math.round(1 / ex.exposureTime)}s` : `${ex.exposureTime}s`) : '';
+    const parts = [item.isPaired ? 'RAW + JPG' : '', item.lightingTag && item.lightingTag !== '-' ? item.lightingTag : '', item.sceneTag && item.sceneTag !== '-' ? item.sceneTag : '', ex.model || '', ex.focalLength ? `${ex.focalLength}mm` : '', expStr, ex.iso ? `ISO ${ex.iso}` : '', ex.flashFired === true ? 'Flash' : ''].filter(Boolean);
+    els.zoomExifInfo.textContent = parts.join(' · ');
+  }
   els.zoomModal.classList.remove('hidden');
   syncZoomModalButtons();
   resetZoomToFit(false);
@@ -1218,8 +1302,15 @@ els.fallbackInput.addEventListener('change', async (ev) => {
   const files = ev.target.files;
   if (!files || !files.length) return;
   const scan = parseFallbackFileList(files);
+  await annotateBinaryDuplicates(scan.entries);
   await startCullingSession(scan);
 });
+if (els.styleFilterSelect) {
+  els.styleFilterSelect.addEventListener('change', () => {
+    state.styleFilter = els.styleFilterSelect.value || 'all';
+    applyFilter();
+  });
+}
 
 els.btnCancelScan.addEventListener('click', () => {
   if (state.pool) state.pool.abort();

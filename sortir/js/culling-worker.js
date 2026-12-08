@@ -1,10 +1,12 @@
 /**
  * culling-worker.js
  * Module Web Worker untuk Computer Vision Culling 100% Lokal:
- * 1. Histogram Kecerahan (Under/Overexposed)
- * 2. MediaPipe Face Landmarker WASM (EAR < 0.18 = Mata Tertutup, Smile Score, Face Box)
+ * 1. Histogram Kecerahan + Artistic Exposure & Lighting Guard (Low-Key / High-Key)
+ * 2. MediaPipe Face Landmarker WASM (EAR < 0.18 = Mata Tertutup, Smile Score, Face Box, Yaw Candid)
  * 3. Laplacian Variance khusus area koordinat wajah (anti false-positive bokeh)
  * 4. 64-bit dHash untuk pengelompokan Pose Mirip (Burst Stack)
+ * 5. Klasifikasi Gaya & Pencahayaan Nyata (EXIF optik + Face Landmarker)
+ * 6. Pembatas waktu decode 3000 ms (anti-hang file SD card korup)
  *
  * Menggunakan Standard Transferable ArrayBuffer (tanpa SharedArrayBuffer).
  */
@@ -14,6 +16,7 @@ import { FilesetResolver, FaceLandmarker } from 'https://cdn.jsdelivr.net/npm/@m
 const ANALYSIS_MAX_DIM = 512;
 const EAR_CLOSED_THRESHOLD = 0.18;
 const BLUR_THRESHOLD = 65;
+const DECODE_TIMEOUT_MS = 3000;
 
 const LEFT_EYE_IDX = [33, 160, 158, 133, 153, 144];
 const RIGHT_EYE_IDX = [362, 385, 387, 263, 373, 380];
@@ -103,6 +106,23 @@ function computeFaceBox(landmarks) {
 }
 
 /**
+ * Mengestimasi apakah wajah utama menoleh cukup jauh (Candid) dari rasio simetri hidung-pipi.
+ */
+function isFaceCandidYaw(landmarks) {
+  const nose = landmarks[1];
+  const leftCheek = landmarks[234];
+  const rightCheek = landmarks[454];
+  if (!nose || !leftCheek || !rightCheek) return false;
+
+  const span = Math.abs(rightCheek.x - leftCheek.x);
+  if (span < 0.02) return false;
+  const dLeft = Math.abs(nose.x - leftCheek.x);
+  const dRight = Math.abs(rightCheek.x - nose.x);
+  const yawAsym = Math.abs(dLeft - dRight) / span;
+  return yawAsym > 0.36;
+}
+
+/**
  * Menghitung histogram kecerahan pada seluruh frame.
  */
 function analyzeExposure(rgba, width, height) {
@@ -142,9 +162,32 @@ function analyzeExposure(rgba, width, height) {
 }
 
 /**
- * Menghitung Laplacian Variance pada ROI (area wajah jika terdeteksi, atau 60% tengah frame).
- * Mencegah background bokeh dianggap sebagai foto blur.
+ * Menghitung kecerahan rata-rata & rasio highlight pecah pada area ROI (wajah / tengah frame).
  */
+function computeRegionStats(rgba, width, height, roiNorm) {
+  const x0 = Math.max(0, Math.floor(roiNorm.x * width));
+  const y0 = Math.max(0, Math.floor(roiNorm.y * height));
+  const x1 = Math.min(width - 1, Math.ceil((roiNorm.x + roiNorm.w) * width));
+  const y1 = Math.min(height - 1, Math.ceil((roiNorm.y + roiNorm.h) * height));
+  let sum = 0;
+  let clippedHigh = 0;
+  let count = 0;
+
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const idx = (y * width + x) * 4;
+      const luma = 0.299 * rgba[idx] + 0.587 * rgba[idx + 1] + 0.114 * rgba[idx + 2];
+      sum += luma;
+      if (luma > 246) clippedHigh++;
+      count++;
+    }
+  }
+  return {
+    brightness: count ? Math.round((sum / count) * 10) / 10 : 128,
+    clipRatio: count ? Math.round((clippedHigh / count) * 1000) / 1000 : 0
+  };
+}
+
 function computeRegionLaplacianVariance(rgba, width, height, roiNorm) {
   const x0 = Math.max(1, Math.floor(roiNorm.x * width));
   const y0 = Math.max(1, Math.floor(roiNorm.y * height));
@@ -218,19 +261,89 @@ function computeDHash64(bitmap) {
 }
 
 /**
- * Menyesuaikan dimensi decode dengan orientasi EXIF jika diperlukan.
+ * Artistic Exposure & Lighting Guard + Klasifikasi Gaya & Pencahayaan Nyata.
+ */
+function evaluateExposureAndStyle({ exposure, faceBrightness, faceClipRatio, facesDetected, isCandid, exifMeta }) {
+  const frameB = exposure.meanBrightness;
+  let finalIssue = exposure.exposureIssue;
+  let isLowKey = false;
+  let isHighKey = false;
+
+  // Guard 1: Low-Key / Strobist / Panggung (latar gelap < 30..45, wajah normal 80..170)
+  if ((frameB < 35 || exposure.darkClipRatio > 0.65) && faceBrightness >= 72 && faceBrightness <= 185) {
+    finalIssue = null;
+    isLowKey = true;
+  }
+
+  // Guard 2: High-Key / Clean Studio (latar terang > 225..230, kulit wajah tidak pecah)
+  if ((frameB > 220 || exposure.brightClipRatio > 0.48) && faceBrightness <= 220 && faceClipRatio < 0.18) {
+    finalIssue = null;
+    isHighKey = true;
+  }
+
+  // Validasi ulang jika wajah/ROI utama memang rusak eksposur
+  if (!isLowKey && !isHighKey) {
+    if (faceBrightness < 30 && frameB < 35) {
+      finalIssue = 'underexposed';
+    } else if (faceBrightness > 236 && faceClipRatio > 0.42) {
+      finalIssue = 'overexposed';
+    }
+  }
+
+  const meta = exifMeta || {};
+  let lightingTag = 'Natural Light';
+  if (isLowKey || (frameB < 42 && faceBrightness >= 72)) {
+    lightingTag = 'Low-Key / Strobist';
+  } else if (isHighKey || (frameB > 215 && faceBrightness >= 115 && faceClipRatio < 0.2)) {
+    lightingTag = 'High-Key / Studio';
+  } else if (meta.flashFired === true) {
+    lightingTag = 'Direct Flash';
+  } else if (meta.exposureTime !== null && meta.exposureTime >= 0.05) {
+    lightingTag = 'Slow Shutter';
+  }
+
+  const sw = String(meta.software || '');
+  const isEditedVersion = /(lightroom|photoshop|snapseed|capture one|luminar|darktable|vsco|affinity)/i.test(sw);
+
+  let sceneTag = 'Scene / Detail';
+  if (isEditedVersion) {
+    sceneTag = 'Versi Edit';
+  } else if (facesDetected >= 3) {
+    sceneTag = 'Group / Event';
+  } else if (facesDetected === 1 || facesDetected === 2) {
+    sceneTag = isCandid ? 'Candid' : 'Portrait / Couple';
+  }
+
+  return {
+    exposureIssue: finalIssue,
+    lightingTag,
+    sceneTag,
+    isEditedVersion
+  };
+}
+
+/**
+ * Decode dengan pembatas waktu 3000 ms agar file korup tidak membuat worker menggantung.
  */
 async function decodeOrientedBitmap(blob, orientation) {
   const opts = { imageOrientation: orientation >= 5 ? 'from-image' : 'from-image' };
-  try {
-    return await createImageBitmap(blob, opts);
-  } catch (_) {
-    return await createImageBitmap(blob);
-  }
+  const decodeTask = (async () => {
+    try {
+      return await createImageBitmap(blob, opts);
+    } catch (_) {
+      return await createImageBitmap(blob);
+    }
+  })();
+
+  const timeoutTask = new Promise((_, reject) => {
+    setTimeout(() => reject(new Error('Decode timeout > 3000ms (file korup)')), DECODE_TIMEOUT_MS);
+  });
+
+  return Promise.race([decodeTask, timeoutTask]);
 }
 
 async function analyzePhotoBuffer(msg) {
-  const { photoId, buffer, mimeType, orientation } = msg;
+  const { photoId, buffer, mimeType, orientation, exifMeta, isDuplicate } = msg;
   const blob = new Blob([buffer], { type: mimeType || 'image/jpeg' });
   const bitmap = await decodeOrientedBitmap(blob, orientation || 1);
 
@@ -265,7 +378,7 @@ async function analyzePhotoBuffer(msg) {
     const imageData = ctx.getImageData(0, 0, w, h);
     const rgba = imageData.data;
 
-    // 1. Histogram Kecerahan
+    // 1. Histogram Kecerahan Frame
     const exposure = analyzeExposure(rgba, w, h);
 
     // 2. 64-bit dHash
@@ -279,7 +392,10 @@ async function analyzePhotoBuffer(msg) {
     let smileScore = null;
     let faceBox = null;
     let eyesClosed = false;
+    let isCandid = false;
     let blurScore = 0;
+    let faceBrightness = exposure.meanBrightness;
+    let faceClipRatio = exposure.brightClipRatio;
 
     if (landmarker) {
       const result = landmarker.detect(canvas);
@@ -298,17 +414,19 @@ async function analyzePhotoBuffer(msg) {
           const eL = computeEAR(lm, LEFT_EYE_IDX);
           const eR = computeEAR(lm, RIGHT_EYE_IDX);
 
-          // Hitung ketajaman khusus pada area wajah
-          const faceLap = computeRegionLaplacianVariance(rgba, w, h, box);
+          const faceLap = Math.round(computeRegionLaplacianVariance(rgba, w, h, box) * 1.8);
           if (faceLap > bestBlur) bestBlur = faceLap;
 
-          // Cek mata tertutup pada wajah utama / subjek signifikan
           if (area >= primaryArea) {
             primaryArea = area;
             faceBox = box;
+            const roiStats = computeRegionStats(rgba, w, h, box);
+            faceBrightness = roiStats.brightness;
+            faceClipRatio = roiStats.clipRatio;
             earLeft = Math.round(eL * 1000) / 1000;
             earRight = Math.round(eR * 1000) / 1000;
             eyesClosed = Math.min(eL, eR) < EAR_CLOSED_THRESHOLD;
+            isCandid = isFaceCandidYaw(lm);
 
             const bs = blendshapesList[f]?.categories || [];
             const smileL = bs.find((c) => c.categoryName === 'mouthSmileLeft')?.score || 0;
@@ -320,24 +438,33 @@ async function analyzePhotoBuffer(msg) {
       }
     }
 
-    // Jika tidak ada wajah terdeteksi (foto venue/detail), cek ketajaman area tengah 60%
+    // Jika tidak ada wajah terdeteksi (foto venue/detail), cek ketajaman & cahaya area tengah 60%
     if (facesDetected === 0) {
-      blurScore = computeRegionLaplacianVariance(rgba, w, h, {
-        x: 0.2,
-        y: 0.2,
-        w: 0.6,
-        h: 0.6
-      });
+      const centerRoi = { x: 0.2, y: 0.2, w: 0.6, h: 0.6 };
+      blurScore = Math.round(computeRegionLaplacianVariance(rgba, w, h, centerRoi) * 1.8);
+      const centerStats = computeRegionStats(rgba, w, h, centerRoi);
+      faceBrightness = centerStats.brightness;
+      faceClipRatio = centerStats.clipRatio;
     }
 
-    // 4. Penentuan kategori awal AI (sebelum burst clustering)
-    const isBlurry = blurScore < BLUR_THRESHOLD;
+    // 4. Artistic Exposure Guard + Klasifikasi Gaya & Pencahayaan
+    const styleEval = evaluateExposureAndStyle({
+      exposure,
+      faceBrightness,
+      faceClipRatio,
+      facesDetected,
+      isCandid,
+      exifMeta
+    });
+
+    // 5. Penentuan kategori awal AI (sebelum burst clustering)
+    const isBlurry = blurScore < 1500;
     let aiCategory = 'passed';
     if (eyesClosed) {
       aiCategory = 'eyes_closed';
     } else if (isBlurry) {
       aiCategory = 'blurry';
-    } else if (exposure.exposureIssue) {
+    } else if (styleEval.exposureIssue) {
       aiCategory = 'exposure';
     }
 
@@ -351,8 +478,17 @@ async function analyzePhotoBuffer(msg) {
       earRight,
       smileScore,
       blurScore,
-      brightness: exposure.meanBrightness,
-      exposureIssue: exposure.exposureIssue,
+      brightness: faceBrightness,
+      frameBrightness: exposure.meanBrightness,
+      faceClipRatio,
+      eyesClosed,
+      exposureIssue: styleEval.exposureIssue,
+      lightingTag: styleEval.lightingTag,
+      sceneTag: styleEval.sceneTag,
+      isEditedVersion: styleEval.isEditedVersion,
+      exifMeta: exifMeta || {},
+      isCorrupt: false,
+      isDuplicate: Boolean(isDuplicate),
       dHash,
       aiCategory
     };
@@ -373,7 +509,8 @@ self.onmessage = async (ev) => {
       type: 'RESULT',
       ok: false,
       photoId: msg.photoId,
-      error: err?.message || 'Gagal menganalisis foto'
+      isCorrupt: true,
+      error: err?.message || 'Gagal menganalisis foto (korup / timeout)'
     });
   }
 };

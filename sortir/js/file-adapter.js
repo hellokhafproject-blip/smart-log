@@ -3,6 +3,8 @@
  * Adaptive Hybrid File Engine untuk Sortir Foto Cerdas (Mode Solo Owner, 100% Lokal).
  * - Chromium (Chrome, Edge, Opera, Brave): File System Access API (readwrite) + Copy aman ke Foto_Terpilih + .xmp sidecar.
  * - Universal Fallback (Safari, Firefox): <input webkitdirectory> + Zero-Compression Streaming ZIP (fflate) + Skrip Organizer (.bat/.command) + .xmp.
+ * v2.8.6: Smart RAW+JPEG Pair Linking, Binary Duplicate Fingerprinting (size + 16KB awal/akhir),
+ * dan dukungan ekspor ganda (RAW + JPG + .xmp) untuk entri berpasangan.
  */
 
 import { zipSync, Zip, ZipPassThrough } from 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js';
@@ -13,6 +15,7 @@ export const ALL_SUPPORTED_EXTS = new Set([...IMAGE_EXTS, ...RAW_EXTS]);
 
 const EXPORT_FOLDER_NAME = 'Foto_Terpilih';
 const RESERVED_EXPORT_FOLDERS = new Set(['Foto_Terpilih', 'Siap_Edit', 'Siap_Upload']);
+const FINGERPRINT_SLICE_BYTES = 16384; // 16 KB awal + 16 KB akhir
 
 export function detectFileEngineCapabilities() {
   const hasDirectoryPicker = typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
@@ -32,6 +35,11 @@ function getStem(filename) {
   return idx > 0 ? filename.slice(0, idx) : filename;
 }
 
+function getDirKey(relativePath) {
+  const idx = String(relativePath || '').lastIndexOf('/');
+  return idx > 0 ? relativePath.slice(0, idx).toLowerCase() : '';
+}
+
 function sanitizeXml(str) {
   return String(str || '').replace(/[<>&'"]/g, (ch) => ({
     '<': '&lt;',
@@ -40,6 +48,163 @@ function sanitizeXml(str) {
     "'": '&apos;',
     '"': '&quot;'
   }[ch]));
+}
+
+function fnv1aHex(bytes, seed = 0x811c9dc5) {
+  let h = seed >>> 0;
+  for (let i = 0; i < bytes.length; i++) {
+    h ^= bytes[i];
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
+}
+
+/**
+ * Menghitung sidik jari biner cepat: File.size + 16 KB awal + 16 KB akhir file.
+ * @param {File} file
+ * @returns {Promise<string>}
+ */
+export async function computeBinaryFingerprint(file) {
+  if (!file || !file.size) return '0:0:0';
+  const sz = file.size;
+  try {
+    const headEnd = Math.min(sz, FINGERPRINT_SLICE_BYTES);
+    const headBuf = await file.slice(0, headEnd).arrayBuffer();
+    const headHash = fnv1aHex(new Uint8Array(headBuf), 0x811c9dc5);
+
+    const tailStart = Math.max(0, sz - FINGERPRINT_SLICE_BYTES);
+    let tailHash = headHash;
+    if (tailStart > 0) {
+      const tailBuf = await file.slice(tailStart, sz).arrayBuffer();
+      tailHash = fnv1aHex(new Uint8Array(tailBuf), 0x9e3779b9);
+    }
+    return `${sz}:${headHash}:${tailHash}`;
+  } catch (_) {
+    return `${sz}:err:err`;
+  }
+}
+
+/**
+ * Menandai entri yang memiliki salinan biner identik (size + 16KB awal + 16KB akhir sama).
+ * @param {Array<Object>} entries
+ */
+export async function annotateBinaryDuplicates(entries) {
+  if (!Array.isArray(entries) || entries.length === 0) return entries;
+  const seenFingerprints = new Map();
+
+  for (const entry of entries) {
+    if (!entry || entry.size === 0) {
+      entry.isCorrupt = true;
+      entry.isDuplicate = false;
+      continue;
+    }
+    try {
+      const file = await entry.getFile();
+      const fp = await computeBinaryFingerprint(file);
+      entry.binaryFingerprint = fp;
+      if (seenFingerprints.has(fp)) {
+        entry.isDuplicate = true;
+        entry.duplicateOf = seenFingerprints.get(fp);
+      } else {
+        seenFingerprints.set(fp, entry.relativePath);
+        entry.isDuplicate = false;
+      }
+    } catch (_) {
+      entry.isDuplicate = false;
+    }
+  }
+  return entries;
+}
+
+/**
+ * Menggabungkan pasangan file RAW + JPG dari jepretan yang sama (folder + stem sama)
+ * menjadi 1 entri kartu tampilan dengan menyimpan `pairedFiles` dan `linkedEntry`,
+ * sambil tetap memisahkan file dari kamera berbeda (mis. prefix/stem atau ekstensi RAW ganda berbeda).
+ */
+export function linkRawJpegPairs(rawEntries) {
+  if (!Array.isArray(rawEntries) || rawEntries.length === 0) return [];
+
+  const groups = new Map();
+  for (const entry of rawEntries) {
+    const key = `${getDirKey(entry.relativePath)}::${entry.stem.toLowerCase()}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(entry);
+  }
+
+  const linked = [];
+  for (const group of groups.values()) {
+    if (group.length === 1) {
+      const single = group[0];
+      single.isPaired = false;
+      single.pairedFiles = [single];
+      linked.push(single);
+      continue;
+    }
+
+    const jpgs = group.filter((e) => !e.isRaw);
+    const raws = group.filter((e) => e.isRaw);
+
+    if (jpgs.length === 1 && raws.length === 1) {
+      // Pasangan standar 1 JPG + 1 RAW (mis. IMG_001.JPG + IMG_001.ARW)
+      const primary = jpgs[0];
+      const partner = raws[0];
+      primary.isPaired = true;
+      primary.pairLabel = `RAW+${primary.ext.toUpperCase()}`;
+      primary.linkedEntry = partner;
+      primary.linkedRawPath = partner.relativePath;
+      primary.pairedFiles = [primary, partner];
+      linked.push(primary);
+    } else if (jpgs.length >= 1 && raws.length >= 1) {
+      // Jika ada lebih dari 1 RAW atau JPG dengan stem sama (mis. kamera berbeda), pasangkan 1-per-1 secara aman
+      const pairCount = Math.min(jpgs.length, raws.length);
+      for (let i = 0; i < pairCount; i++) {
+        const primary = jpgs[i];
+        const partner = raws[i];
+        primary.isPaired = true;
+        primary.pairLabel = `RAW+${primary.ext.toUpperCase()}`;
+        primary.linkedEntry = partner;
+        primary.linkedRawPath = partner.relativePath;
+        primary.pairedFiles = [primary, partner];
+        linked.push(primary);
+      }
+      for (let i = pairCount; i < jpgs.length; i++) {
+        jpgs[i].isPaired = false;
+        jpgs[i].pairedFiles = [jpgs[i]];
+        linked.push(jpgs[i]);
+      }
+      for (let i = pairCount; i < raws.length; i++) {
+        raws[i].isPaired = false;
+        raws[i].pairedFiles = [raws[i]];
+        linked.push(raws[i]);
+      }
+    } else {
+      for (const item of group) {
+        item.isPaired = false;
+        item.pairedFiles = [item];
+        linked.push(item);
+      }
+    }
+  }
+
+  linked.sort((a, b) => a.relativePath.localeCompare(b.relativePath, undefined, { numeric: true }));
+  return linked;
+}
+
+/**
+ * Mengembangkan entri terpilih agar pasangan RAW + JPG ikut diproses kedua-duanya saat ekspor/XMP.
+ */
+function expandPairedEntries(entries) {
+  const expanded = [];
+  const seenPaths = new Set();
+  for (const entry of entries || []) {
+    const list = Array.isArray(entry.pairedFiles) && entry.pairedFiles.length ? entry.pairedFiles : [entry];
+    for (const fileEntry of list) {
+      if (!fileEntry || seenPaths.has(fileEntry.relativePath)) continue;
+      seenPaths.add(fileEntry.relativePath);
+      expanded.push({ fileEntry, parentEntry: entry });
+    }
+  }
+  return expanded;
 }
 
 /**
@@ -72,7 +237,7 @@ export async function openFolderChromium(onScanProgress = null) {
   }
 
   const rootHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-  const entries = [];
+  const rawEntries = [];
   let scannedCount = 0;
 
   async function walk(dirHandle, prefixPath) {
@@ -87,7 +252,7 @@ export async function openFolderChromium(onScanProgress = null) {
 
         const relativePath = prefixPath ? `${prefixPath}/${name}` : name;
         const fileObj = await handle.getFile();
-        entries.push({
+        rawEntries.push({
           id: relativePath,
           name,
           stem: getStem(name),
@@ -96,6 +261,8 @@ export async function openFolderChromium(onScanProgress = null) {
           relativePath,
           size: fileObj.size,
           lastModified: fileObj.lastModified,
+          isCorrupt: fileObj.size === 0,
+          isDuplicate: false,
           fileHandle: handle,
           parentHandle: dirHandle,
           getFile: () => handle.getFile()
@@ -110,7 +277,8 @@ export async function openFolderChromium(onScanProgress = null) {
   }
 
   await walk(rootHandle, '');
-  entries.sort((a, b) => a.relativePath.localeCompare(b.relativePath, undefined, { numeric: true }));
+  const entries = linkRawJpegPairs(rawEntries);
+  await annotateBinaryDuplicates(entries);
 
   return {
     engine: 'chromium-fsa',
@@ -125,7 +293,7 @@ export async function openFolderChromium(onScanProgress = null) {
  */
 export function parseFallbackFileList(fileList, onScanProgress = null) {
   const files = Array.from(fileList || []);
-  const entries = [];
+  const rawEntries = [];
   let rootName = 'Folder_Foto';
 
   for (let i = 0; i < files.length; i++) {
@@ -143,7 +311,7 @@ export function parseFallbackFileList(fileList, onScanProgress = null) {
     if (!ALL_SUPPORTED_EXTS.has(ext)) continue;
 
     const relativePath = parts.length > 1 ? parts.slice(1).join('/') : file.name;
-    entries.push({
+    rawEntries.push({
       id: relativePath,
       name: file.name,
       stem: getStem(file.name),
@@ -152,18 +320,20 @@ export function parseFallbackFileList(fileList, onScanProgress = null) {
       relativePath,
       size: file.size,
       lastModified: file.lastModified,
+      isCorrupt: file.size === 0,
+      isDuplicate: false,
       fileHandle: null,
       parentHandle: null,
       file,
       getFile: async () => file
     });
 
-    if (onScanProgress && entries.length % 100 === 0) {
-      onScanProgress(entries.length, file.name);
+    if (onScanProgress && rawEntries.length % 100 === 0) {
+      onScanProgress(rawEntries.length, file.name);
     }
   }
 
-  entries.sort((a, b) => a.relativePath.localeCompare(b.relativePath, undefined, { numeric: true }));
+  const entries = linkRawJpegPairs(rawEntries);
 
   return {
     engine: 'universal-fallback',
@@ -174,7 +344,7 @@ export function parseFallbackFileList(fileList, onScanProgress = null) {
 }
 
 /**
- * Chromium: Menyalin file lolos secara aman ke subfolder baru `Foto_Terpilih`
+ * Chromium: Menyalin file lolos (termasuk pasangan RAW + JPG) secara aman ke subfolder tujuan
  * tanpa mengubah atau memindahkan file asli.
  */
 export async function copySelectedToFolderChromium(rootHandle, selectedEntries, onProgress = null, targetFolder = EXPORT_FOLDER_NAME) {
@@ -182,19 +352,19 @@ export async function copySelectedToFolderChromium(rootHandle, selectedEntries, 
   const safeFolder = String(targetFolder || EXPORT_FOLDER_NAME).trim() || EXPORT_FOLDER_NAME;
   const targetDir = await rootHandle.getDirectoryHandle(safeFolder, { create: true });
 
+  const expanded = expandPairedEntries(selectedEntries);
   const usedNames = new Set();
   let copied = 0;
-  const total = selectedEntries.length;
+  const total = expanded.length;
 
-  for (const entry of selectedEntries) {
-    let destName = entry.name;
+  for (const { fileEntry } of expanded) {
+    let destName = fileEntry.name;
     if (usedNames.has(destName.toLowerCase())) {
-      const safeRel = entry.relativePath.replace(/[\\/]/g, '__');
-      destName = safeRel;
+      destName = fileEntry.relativePath.replace(/[\\/]/g, '__');
     }
     usedNames.add(destName.toLowerCase());
 
-    const srcFile = await entry.getFile();
+    const srcFile = await fileEntry.getFile();
     const destFileHandle = await targetDir.getFileHandle(destName, { create: true });
     const writable = await destFileHandle.createWritable();
 
@@ -215,18 +385,25 @@ export async function copySelectedToFolderChromium(rootHandle, selectedEntries, 
 
 /**
  * Chromium: Menulis file sidecar .XMP langsung di sebelah file asli (untuk Adobe Lightroom).
+ * Jika entri berpasangan RAW + JPG, keduanya mendapat file sidecar .xmp masing-masing.
  */
 export async function writeXmpSidecarsChromium(entries, ratingResolver, onProgress = null) {
+  const expanded = expandPairedEntries(entries);
+  const writtenNames = new Set();
   let written = 0;
-  const total = entries.length;
+  const total = expanded.length;
 
-  for (const entry of entries) {
-    if (!entry.parentHandle) continue;
-    const meta = ratingResolver(entry);
+  for (const { fileEntry, parentEntry } of expanded) {
+    if (!fileEntry.parentHandle) continue;
+    const meta = ratingResolver(parentEntry);
     if (!meta) continue;
 
-    const xmpName = `${entry.stem}.xmp`;
-    const xmpHandle = await entry.parentHandle.getFileHandle(xmpName, { create: true });
+    const xmpName = fileEntry.isRaw ? `${fileEntry.stem}.${fileEntry.ext}.xmp` : `${fileEntry.stem}.xmp`;
+    const xmpKey = `${getDirKey(fileEntry.relativePath)}::${xmpName.toLowerCase()}`;
+    if (writtenNames.has(xmpKey)) continue;
+    writtenNames.add(xmpKey);
+
+    const xmpHandle = await fileEntry.parentHandle.getFileHandle(xmpName, { create: true });
     const writable = await xmpHandle.createWritable();
     await writable.write(buildXmpContent(meta.rating, meta.label));
     await writable.close();
@@ -239,8 +416,7 @@ export async function writeXmpSidecarsChromium(entries, ratingResolver, onProgre
 }
 
 /**
- * Universal Fallback: Ekspor paket foto lolos sebagai Zero-Compression Streaming ZIP via fflate.
- * Menggunakan level Store (ZipPassThrough) agar ratusan foto beresolusi penuh cepat dikemas & hemat RAM.
+ * Universal Fallback: Ekspor paket foto lolos (termasuk pasangan RAW + JPG) sebagai Zero-Compression Streaming ZIP via fflate.
  */
 export async function exportSelectedAsZip(selectedEntries, zipFilename = 'Foto_Terpilih.zip', onProgress = null, targetFolder = EXPORT_FOLDER_NAME) {
   const chunks = [];
@@ -260,18 +436,19 @@ export async function exportSelectedAsZip(selectedEntries, zipFilename = 'Foto_T
     if (final) doneResolve();
   });
 
+  const expanded = expandPairedEntries(selectedEntries);
   const usedNames = new Set();
-  const total = selectedEntries.length;
+  const total = expanded.length;
 
   for (let i = 0; i < total; i++) {
-    const entry = selectedEntries[i];
-    let destName = entry.name;
+    const { fileEntry } = expanded[i];
+    let destName = fileEntry.name;
     if (usedNames.has(destName.toLowerCase())) {
-      destName = entry.relativePath.replace(/[\\/]/g, '__');
+      destName = fileEntry.relativePath.replace(/[\\/]/g, '__');
     }
     usedNames.add(destName.toLowerCase());
 
-    const file = await entry.getFile();
+    const file = await fileEntry.getFile();
     const buf = new Uint8Array(await file.arrayBuffer());
     const safeFolder = String(targetFolder || EXPORT_FOLDER_NAME).trim() || EXPORT_FOLDER_NAME;
     const passFile = new ZipPassThrough(`${safeFolder}/${destName}`);
@@ -290,14 +467,18 @@ export async function exportSelectedAsZip(selectedEntries, zipFilename = 'Foto_T
 }
 
 /**
- * Universal Fallback: Ekspor paket file .XMP dalam satu arsip ZIP ringan (untuk di-extract ke folder foto).
+ * Universal Fallback: Ekspor paket file .XMP dalam satu arsip ZIP ringan (mendukung pasangan RAW + JPG).
  */
 export function exportXmpBundleAsZip(entries, ratingResolver, zipFilename = 'Label_Lightroom_XMP.zip') {
   const filesMap = {};
-  for (const entry of entries) {
-    const meta = ratingResolver(entry);
+  const expanded = expandPairedEntries(entries);
+
+  for (const { fileEntry, parentEntry } of expanded) {
+    const meta = ratingResolver(parentEntry);
     if (!meta) continue;
-    const xmpPath = entry.relativePath.replace(/\.[^.]+$/, '.xmp');
+    const xmpPath = fileEntry.isRaw
+      ? fileEntry.relativePath.replace(/\.[^.]+$/, `.${fileEntry.ext}.xmp`)
+      : fileEntry.relativePath.replace(/\.[^.]+$/, '.xmp');
     const xmlBytes = new TextEncoder().encode(buildXmpContent(meta.rating, meta.label));
     filesMap[xmpPath] = xmlBytes;
   }
@@ -310,31 +491,32 @@ export function exportXmpBundleAsZip(entries, ratingResolver, zipFilename = 'Lab
 
 /**
  * Universal Fallback: Generator skrip organizer otomatis (.bat Windows & .command macOS)
- * Menggunakan perintah COPY agar file asli di folder sumber tetap utuh dan aman.
+ * Menyalin kedua file (RAW + JPG) jika entri berpasangan.
  */
 export function generateOrganizerScripts(selectedEntries, targetFolder = EXPORT_FOLDER_NAME) {
+  const expanded = expandPairedEntries(selectedEntries);
   const batLines = [
     '@echo off',
     'chcp 65001 >nul',
-    `echo Menyalin ${selectedEntries.length} foto terpilih ke folder "${targetFolder}"...`,
+    `echo Menyalin ${expanded.length} file foto terpilih ke folder "${targetFolder}"...`,
     `if not exist "${targetFolder}" mkdir "${targetFolder}"`
   ];
 
   const macLines = [
     '#!/bin/bash',
     'cd "$(dirname "$0")" || exit 1',
-    `echo "Menyalin ${selectedEntries.length} foto terpilih ke folder ${targetFolder}..."`,
+    `echo "Menyalin ${expanded.length} file foto terpilih ke folder ${targetFolder}..."`,
     `mkdir -p "${targetFolder}"`
   ];
 
   const usedNames = new Set();
-  for (const entry of selectedEntries) {
-    const winRel = entry.relativePath.replace(/\//g, '\\');
-    const unixRel = entry.relativePath.replace(/\\/g, '/');
+  for (const { fileEntry } of expanded) {
+    const winRel = fileEntry.relativePath.replace(/\//g, '\\');
+    const unixRel = fileEntry.relativePath.replace(/\\/g, '/');
 
-    let destName = entry.name;
+    let destName = fileEntry.name;
     if (usedNames.has(destName.toLowerCase())) {
-      destName = entry.relativePath.replace(/[\\/]/g, '__');
+      destName = fileEntry.relativePath.replace(/[\\/]/g, '__');
     }
     usedNames.add(destName.toLowerCase());
 

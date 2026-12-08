@@ -1,8 +1,8 @@
 /**
  * worker-pool.js
- * Pool Web Workers paralel (maks 6 worker) menggunakan Standard Transferable ArrayBuffer
- * untuk memproses ribuan foto RAW/JPG tanpa SharedArrayBuffer dan tanpa membuat UI macet.
- * Juga mencakup Burst Stack Clustering (64-bit dHash + Timestamp) dan pemilihan Rekomendasi Terbaik.
+ * Mengelola hingga 6 Web Worker paralel untuk menganalisis ribuan foto dengan aman,
+ * menggabungkan hasil ke dalam Burst Stacks (Pose Mirip) via 64-bit dHash Hamming Distance,
+ * mengisolasi file korup / 0 KB & duplikat biner, serta meneruskan metadata EXIF & gaya.
  */
 
 import { extractPhotoPreviewAndMeta } from './raw-extractor.js';
@@ -10,19 +10,17 @@ import { extractPhotoPreviewAndMeta } from './raw-extractor.js';
 const DEFAULT_MAX_WORKERS = 6;
 
 /**
- * Menghitung jarak Hamming antara dua string hex 64-bit dHash (16 karakter).
+ * Menghitung jarak Hamming antara dua 64-bit dHash (string hex 16 karakter).
  */
 export function hammingDistanceHex64(hexA, hexB) {
-  if (!hexA || !hexB || hexA.length !== 16 || hexB.length !== 16) {
-    return 64;
-  }
+  if (!hexA || !hexB || hexA.length !== hexB.length) return 64;
   let dist = 0;
-  for (let i = 0; i < 16; i += 4) {
-    let x = parseInt(hexA.slice(i, i + 4), 16) ^ parseInt(hexB.slice(i, i + 4), 16);
-    while (x) {
-      dist += x & 1;
-      x >>>= 1;
-    }
+  for (let i = 0; i < hexA.length; i++) {
+    const xor = parseInt(hexA[i], 16) ^ parseInt(hexB[i], 16);
+    if (xor & 1) dist++;
+    if (xor & 2) dist++;
+    if (xor & 4) dist++;
+    if (xor & 8) dist++;
   }
   return dist;
 }
@@ -31,6 +29,9 @@ export function hammingDistanceHex64(hexA, hexB) {
  * Skor kualitas gabungan untuk memilih Rekomendasi Terbaik di dalam sebuah burst / pose mirip.
  */
 function computeQualityScore(item) {
+  if (item.isCorrupt || item.aiCategory === 'corrupt') return -2000;
+  if (item.isDuplicate || item.aiCategory === 'duplicate') return -1500;
+
   let score = 0;
 
   // Penalti keras untuk cacat teknis
@@ -63,6 +64,7 @@ function computeQualityScore(item) {
 /**
  * Mengelompokkan foto berpose mirip (Burst Stack) berdasarkan kedekatan dHash 64-bit & timestamp,
  * lalu menandai pemenang tiap grup sebagai Rekomendasi Terbaik (isBestShot).
+ * File korup & duplikat biner diisolasi agar tidak ikut cluster maupun terpilih isBestShot.
  */
 export function clusterBurstPhotos(results, options = {}) {
   const maxHamming = options.maxHamming ?? 10;
@@ -70,7 +72,29 @@ export function clusterBurstPhotos(results, options = {}) {
 
   if (!Array.isArray(results) || results.length === 0) return [];
 
-  const sorted = [...results].sort((a, b) => {
+  const isolated = [];
+  const cleanList = [];
+  for (const r of results) {
+    if (r.isCorrupt || r.aiCategory === 'corrupt') {
+      r.clusterId = null;
+      r.isBestShot = false;
+      r.aiCategory = 'corrupt';
+      r._qualityScore = -2000;
+      isolated.push(r);
+    } else if (r.isDuplicate || r.aiCategory === 'duplicate') {
+      r.clusterId = null;
+      r.isBestShot = false;
+      r.aiCategory = 'duplicate';
+      r._qualityScore = -1500;
+      isolated.push(r);
+    } else {
+      cleanList.push(r);
+    }
+  }
+
+  if (cleanList.length === 0) return isolated;
+
+  const sorted = [...cleanList].sort((a, b) => {
     const tDiff = (a.timestamp || 0) - (b.timestamp || 0);
     if (tDiff !== 0) return tDiff;
     return String(a.relativePath || a.photoId).localeCompare(
@@ -116,8 +140,9 @@ export function clusterBurstPhotos(results, options = {}) {
     }
 
     if (group.length > 1 && bestItem) {
-      // Tandai pemenang grup jika secara teknis layak
       const hasHardDefect =
+        bestItem.isCorrupt ||
+        bestItem.isDuplicate ||
         bestItem.aiCategory === 'eyes_closed' ||
         bestItem.aiCategory === 'blurry' ||
         bestItem.aiCategory === 'exposure';
@@ -134,8 +159,9 @@ export function clusterBurstPhotos(results, options = {}) {
         }
       }
     } else if (group.length === 1 && bestItem) {
-      // Foto tunggal yang sangat tajam & tersenyum alami ikut masuk Rekomendasi Terbaik
       if (
+        !bestItem.isCorrupt &&
+        !bestItem.isDuplicate &&
         bestItem.aiCategory === 'passed' &&
         (bestItem.smileScore || 0) >= 0.35 &&
         (bestItem.blurScore || 0) >= 110
@@ -146,7 +172,7 @@ export function clusterBurstPhotos(results, options = {}) {
     }
   }
 
-  return sorted;
+  return [...sorted, ...isolated];
 }
 
 export class CullingWorkerPool {
@@ -182,6 +208,7 @@ export class CullingWorkerPool {
 
   /**
    * Memproses seluruh daftar PhotoFileEntry secara paralel.
+   * Item korup (0 KB / header rusak) dan duplikat biner langsung diisolasi sebelum decode berat.
    * @param {Array<Object>} entries
    * @param {{ onProgress?: Function, onBatchReady?: Function }} callbacks
    */
@@ -198,6 +225,23 @@ export class CullingWorkerPool {
     let completed = 0;
     let pendingBatch = [];
 
+    const buildBaseEntryMeta = (entry) => ({
+      photoId: entry.id,
+      name: entry.name,
+      relativePath: entry.relativePath,
+      ext: entry.ext,
+      isRaw: entry.isRaw,
+      isPaired: Boolean(entry.isPaired),
+      pairLabel: entry.pairLabel || '',
+      linkedRawPath: entry.linkedRawPath || '',
+      isDuplicate: Boolean(entry.isDuplicate),
+      duplicateOf: entry.duplicateOf || '',
+      isCorrupt: Boolean(entry.isCorrupt),
+      userStatus: 'auto',
+      isBestShot: false,
+      clusterId: null
+    });
+
     const runOnWorker = (worker) => {
       return new Promise((resolve) => {
         const step = async () => {
@@ -210,83 +254,158 @@ export class CullingWorkerPool {
           const entry = entries[idx];
 
           try {
-            const file = await entry.getFile();
-            const extracted = await extractPhotoPreviewAndMeta(file);
-            const buffer = await extracted.previewBlob.arrayBuffer();
-
-            const workerRes = await new Promise((resMsg) => {
-              const handleMsg = (ev) => {
-                worker.removeEventListener('message', handleMsg);
-                worker.removeEventListener('error', handleErr);
-                resMsg(ev.data);
+            // Isolasi instan file 0 KB / korup atau duplikat biner sebelum decode berat
+            if (entry.isCorrupt || entry.size === 0) {
+              const corruptItem = {
+                ...buildBaseEntryMeta(entry),
+                timestamp: entry.lastModified || 0,
+                orientation: 1,
+                aiCategory: 'corrupt',
+                isCorrupt: true,
+                blurScore: 0,
+                brightness: 0,
+                frameBrightness: 0,
+                earLeft: null,
+                earRight: null,
+                smileScore: null,
+                faceBox: null,
+                lightingTag: '-',
+                sceneTag: 'File Rusak',
+                isEditedVersion: false,
+                exifMeta: {},
+                dHash: '',
+                extractError: 'File kosong (0 KB) atau rusak.'
               };
-              const handleErr = (err) => {
-                worker.removeEventListener('message', handleMsg);
-                worker.removeEventListener('error', handleErr);
-                resMsg({ ok: false, error: err?.message || 'Worker error' });
+              results[idx] = corruptItem;
+              pendingBatch.push(corruptItem);
+            } else if (entry.isDuplicate) {
+              const dupItem = {
+                ...buildBaseEntryMeta(entry),
+                timestamp: entry.lastModified || 0,
+                orientation: 1,
+                aiCategory: 'duplicate',
+                isDuplicate: true,
+                blurScore: 0,
+                brightness: 128,
+                frameBrightness: 128,
+                earLeft: null,
+                earRight: null,
+                smileScore: null,
+                faceBox: null,
+                lightingTag: '-',
+                sceneTag: 'Duplikat Biner',
+                isEditedVersion: false,
+                exifMeta: {},
+                dHash: ''
               };
-              worker.addEventListener('message', handleMsg);
-              worker.addEventListener('error', handleErr);
+              results[idx] = dupItem;
+              pendingBatch.push(dupItem);
+            } else {
+              const file = await entry.getFile();
+              const extracted = await extractPhotoPreviewAndMeta(file);
 
-              // Kirim menggunakan Standard Transferable ArrayBuffer (tanpa SharedArrayBuffer)
-              worker.postMessage(
-                {
-                  type: 'ANALYZE',
-                  photoId: entry.id,
-                  buffer,
-                  mimeType: extracted.previewBlob.type || 'image/jpeg',
-                  orientation: extracted.orientation || 1
-                },
-                [buffer]
-              );
-            });
+              if (extracted.isCorrupt || !extracted.previewBlob) {
+                const corruptItem = {
+                  ...buildBaseEntryMeta(entry),
+                  timestamp: extracted.timestamp || entry.lastModified || 0,
+                  orientation: extracted.orientation || 1,
+                  aiCategory: 'corrupt',
+                  isCorrupt: true,
+                  blurScore: 0,
+                  brightness: 0,
+                  frameBrightness: 0,
+                  earLeft: null,
+                  earRight: null,
+                  smileScore: null,
+                  faceBox: null,
+                  lightingTag: '-',
+                  sceneTag: 'File Rusak',
+                  isEditedVersion: false,
+                  exifMeta: extracted.exifMeta || {},
+                  dHash: '',
+                  extractError: extracted.error || 'Gagal membaca pratinjau file'
+                };
+                results[idx] = corruptItem;
+                pendingBatch.push(corruptItem);
+              } else {
+                const buffer = await extracted.previewBlob.arrayBuffer();
 
-            const merged = {
-              photoId: entry.id,
-              name: entry.name,
-              relativePath: entry.relativePath,
-              ext: entry.ext,
-              isRaw: entry.isRaw,
-              timestamp: extracted.timestamp || entry.lastModified || 0,
-              orientation: extracted.orientation || 1,
-              userStatus: 'auto',
-              isBestShot: false,
-              clusterId: null,
-              ...(workerRes?.ok && workerRes.result
-                ? workerRes.result
-                : {
-                    aiCategory: 'passed',
-                    blurScore: 80,
-                    brightness: 128,
-                    earLeft: null,
-                    earRight: null,
-                    smileScore: null,
-                    faceBox: null,
-                    dHash: ''
-                  })
-            };
+                const workerRes = await new Promise((resMsg) => {
+                  const handleMsg = (ev) => {
+                    worker.removeEventListener('message', handleMsg);
+                    worker.removeEventListener('error', handleErr);
+                    resMsg(ev.data);
+                  };
+                  const handleErr = (err) => {
+                    worker.removeEventListener('message', handleMsg);
+                    worker.removeEventListener('error', handleErr);
+                    resMsg({ ok: false, isCorrupt: true, error: err?.message || 'Worker error' });
+                  };
+                  worker.addEventListener('message', handleMsg);
+                  worker.addEventListener('error', handleErr);
 
-            results[idx] = merged;
-            pendingBatch.push(merged);
+                  // Kirim menggunakan Standard Transferable ArrayBuffer (tanpa SharedArrayBuffer)
+                  worker.postMessage(
+                    {
+                      type: 'ANALYZE',
+                      photoId: entry.id,
+                      buffer,
+                      mimeType: extracted.previewBlob.type || 'image/jpeg',
+                      orientation: extracted.orientation || 1,
+                      exifMeta: extracted.exifMeta || {},
+                      isDuplicate: Boolean(entry.isDuplicate)
+                    },
+                    [buffer]
+                  );
+                });
+
+                const merged = {
+                  ...buildBaseEntryMeta(entry),
+                  timestamp: extracted.timestamp || entry.lastModified || 0,
+                  orientation: extracted.orientation || 1,
+                  ...(workerRes?.ok && workerRes.result
+                    ? workerRes.result
+                    : {
+                        aiCategory: workerRes?.isCorrupt ? 'corrupt' : 'passed',
+                        isCorrupt: Boolean(workerRes?.isCorrupt),
+                        blurScore: workerRes?.isCorrupt ? 0 : 80,
+                        brightness: 128,
+                        frameBrightness: 128,
+                        earLeft: null,
+                        earRight: null,
+                        smileScore: null,
+                        faceBox: null,
+                        lightingTag: 'Natural Light',
+                        sceneTag: workerRes?.isCorrupt ? 'File Rusak' : 'Scene / Detail',
+                        isEditedVersion: false,
+                        exifMeta: extracted.exifMeta || {},
+                        dHash: '',
+                        extractError: workerRes?.error || ''
+                      })
+                };
+
+                results[idx] = merged;
+                pendingBatch.push(merged);
+              }
+            }
           } catch (err) {
             const fallbackItem = {
-              photoId: entry.id,
-              name: entry.name,
-              relativePath: entry.relativePath,
-              ext: entry.ext,
-              isRaw: entry.isRaw,
+              ...buildBaseEntryMeta(entry),
               timestamp: entry.lastModified || 0,
               orientation: 1,
-              aiCategory: 'passed',
-              userStatus: 'auto',
-              isBestShot: false,
-              clusterId: null,
+              aiCategory: 'corrupt',
+              isCorrupt: true,
               blurScore: 0,
-              brightness: 128,
+              brightness: 0,
+              frameBrightness: 0,
               earLeft: null,
               earRight: null,
               smileScore: null,
               faceBox: null,
+              lightingTag: '-',
+              sceneTag: 'File Rusak',
+              isEditedVersion: false,
+              exifMeta: {},
               dHash: '',
               extractError: err?.message || 'Gagal membaca pratinjau'
             };
