@@ -16,7 +16,7 @@
 <style>
 :root{
   color-scheme:light;
-  --bg:#efeafb;--pn:#ffffff;--p2:#f6f2ff;--tx:#1d1946;--mu:#5f5b87;--ln:#e2dcf5;
+  --bg:#efeafb;--bg-app:#efeafb;--pn:#ffffff;--p2:#f6f2ff;--tx:#1d1946;--mu:#5f5b87;--ln:#e2dcf5;
   --pr:#6a47e0;--on:#ffffff;
   --ok:#0f9d68;--wn:#b86e00;--er:#cf2f66;--bl:#3b6ff0;
   --sh:0 8px 28px rgba(70,40,150,.10);
@@ -24,7 +24,7 @@
 }
 [data-theme="dark"]{
   color-scheme:dark;
-  --bg:#18181f;--pn:#23232c;--p2:#2c2c38;--tx:#f3f2f9;--mu:#a6a4bc;--ln:#383847;
+  --bg:#18181f;--bg-app:#18181f;--pn:#23232c;--p2:#2c2c38;--tx:#f3f2f9;--mu:#a6a4bc;--ln:#383847;
   --pr:#8b7be8;--on:#14122b;
   --ok:#5fd4a0;--wn:#f2b45a;--er:#ff8fae;--bl:#709bff;
   --sh:0 8px 28px rgba(0,0,0,.38);
@@ -66,6 +66,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   #catSearch,#catSortSel{max-width:none!important;width:100%!important}
   .mob-btn-2{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;width:100%}
   .mob-btn-2 .btn{width:100%;justify-content:center;padding:8px 6px;font-size:12px;gap:5px;min-height:40px;white-space:nowrap}
+  @media(max-width:480px){.mob-btn-2.brand-actions{grid-template-columns:1fr!important;gap:8px!important;width:100%!important}.mob-btn-2.brand-actions .btn{white-space:normal;text-align:center;padding:10px 12px}}
   .pills{justify-content:flex-start!important}
   .mob-full{width:100%;justify-content:center;min-height:40px}.srch-pop{position:fixed;top:96px;left:12px;right:12px;width:auto}}
 .srch-grp{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--mu);padding:6px 8px 4px}
@@ -109,9 +110,12 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .guide-box{padding:12px 14px;border-radius:12px;background:rgba(106,71,224,.09);border:1px solid rgba(106,71,224,.28);margin-bottom:14px;font-size:13px;line-height:1.5}
 .ok{color:var(--ok)}.er{color:var(--er)}.wn{color:var(--wn)}.mu{color:var(--mu)}
 
-details.adv{border:1px solid var(--ln);border-radius:14px;padding:8px 12px;margin:10px 0;background:var(--p2)}
-details.adv summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--pr);padding:4px 0;user-select:none}
-details.adv[open] summary{margin-bottom:10px;border-bottom:1px solid var(--ln);padding-bottom:8px}
+details.adv{border:1px solid var(--ln);border-radius:14px;padding:8px 14px;margin:10px 0;background:var(--p2)}
+details.adv summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--pr);padding:6px 2px;user-select:none;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+details.adv summary::-webkit-details-marker{display:none}
+details.adv summary::after{content:'';width:16px;height:16px;flex-shrink:0;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .2s ease}
+details.adv[open] summary::after{transform:rotate(180deg)}
+details.adv[open] summary{margin-bottom:10px;border-bottom:1px solid var(--ln);padding-bottom:10px}
 
 /* Hero (No polka-dot sphere!) */
 .hero{border-radius:var(--rad);padding:24px;color:#fff;display:flex;align-items:center;gap:14px;margin:8px 0 14px;box-shadow:var(--sh);position:relative;overflow:hidden;min-height:140px}
@@ -355,7 +359,7 @@ table.dt tr:hover td{background:var(--p2)}
 .ai-act-btn:active{transform:scale(.97)}
 @keyframes aiDot{0%,80%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-5px);opacity:1}}
 @media(max-width:640px){
-  .main{padding-bottom:108px !important}
+  .main{padding-bottom:calc(104px + env(safe-area-inset-bottom)) !important}
   table.dt,table.dt tbody,table.dt tr,table.dt td{display:block;width:100%}
   table.dt thead{display:none}
   table.dt tr{background:var(--pn2);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin-bottom:8px}
@@ -990,8 +994,8 @@ html.is-scrolled .top{
 }
 #mobile-nav-scrim{
   display:block;position:fixed;left:0;right:0;bottom:0;
-  height:calc(84px + env(safe-area-inset-bottom));
-  background:linear-gradient(to bottom, transparent 0%, var(--bg-app, var(--bg)) 72%);
+  height:calc(96px + env(safe-area-inset-bottom));
+  background:linear-gradient(to bottom, color-mix(in srgb, var(--bg-app, var(--bg)) 0%, transparent) 0%, color-mix(in srgb, var(--bg-app, var(--bg)) 18%, transparent) 28%, color-mix(in srgb, var(--bg-app, var(--bg)) 52%, transparent) 55%, color-mix(in srgb, var(--bg-app, var(--bg)) 88%, transparent) 78%, var(--bg-app, var(--bg)) 94%);
   pointer-events:none;z-index:124;
 }
 #app-launch-screen{
@@ -1070,7 +1074,7 @@ html.is-scrolled .top{
   }
 }
 @media(max-width:899px){
-  .app{padding-bottom:calc(115px + env(safe-area-inset-bottom))!important}
+  .app{padding-bottom:0!important}
 }
 
 
@@ -3775,7 +3779,7 @@ function renderCatat() {
         <div class="g2"><label>${L('Jam Estimasi','Est. Hours')}<input name="estHours" type="number" step="0.5" value="${numVal(d.estHours)}" placeholder="${L('Contoh: 11.5','e.g. 11.5')}"></label><label>${L('Jam Aktual','Actual Hours')}<input name="hours" type="number" step="0.5" value="${numVal(d.hours)}" placeholder="${L('Contoh: 11.5','e.g. 11.5')}"></label></div>
         <div class="g2"><label>${L('Biaya Langsung Est. (Rp)','Est. Direct Cost (Rp)')}<input name="estCost" class="rp-inp" type="text" inputmode="numeric" value="${rpVal(d.estCost)}" placeholder="${L('Contoh: 250.000','e.g. 250,000')}"></label><label>${L('Biaya Langsung Aktual (Rp)','Actual Direct Cost (Rp)')}<input name="cost" class="rp-inp" type="text" inputmode="numeric" value="${rpVal(d.cost)}" placeholder="${L('Contoh: 250.000','e.g. 250,000')}"></label></div>
         </details>
-        <div class="g2"><label>${L('Pendapatan Disepakati (Rp)','Agreed Revenue (Rp)')}<input name="income" class="rp-inp" type="text" inputmode="numeric" value="${rpVal(d.income)}" placeholder="${L('Contoh: 1.500.000','e.g. 1,500,000')}"></label><label>Status<select name="status"><option ${d.status==='Draft'?'selected':''}>Draft</option><option ${d.status==='Selesai'?'selected':''}>Selesai</option><option ${d.status==='Dibayar'?'selected':''}>Dibayar</option></select><small class="mu" style="display:block;margin-top:4px;font-size:11px">${L('Draft: rencana/DP · Selesai: kerja rampung, belum lunas · Dibayar: lunas','Draft: planned/deposit · Selesai: shot done, unpaid · Dibayar: paid')}</small></label></div>
+        <div class="g2"><label>${L('Pendapatan Disepakati (Rp)','Agreed Revenue (Rp)')}<input name="income" class="rp-inp" type="text" inputmode="numeric" value="${rpVal(d.income)}" placeholder="${L('Contoh: 1.500.000','e.g. 1,500,000')}"></label><label>Status<select name="status"><option ${d.status==='Draft'?'selected':''}>Draft</option><option ${d.status==='Selesai'?'selected':''}>Selesai</option><option ${d.status==='Dibayar'?'selected':''}>Dibayar</option></select><small class="mu" style="display:block;margin:4px 0 10px;font-size:11px;line-height:1.4">${L('Draft: rencana/DP · Selesai: kerja rampung, belum lunas · Dibayar: lunas','Draft: planned/deposit · Selesai: shot done, unpaid · Dibayar: paid')}</small></label></div>
         <label>${L('Catatan','Notes')}<input name="note" value="${esc(d.note||'')}" placeholder="${L('Contoh: Lokasi outdoor, serah SD card ke vendor / kirim Drive...','e.g. Outdoor venue, hand over RAWs / send Drive...')}"></label>
         <div class="pv" id="pv"></div>
         <button type="submit" class="btn" style="width:100%">${ic('plus',16)} ${L('Simpan Job, Jadwal & Task','Save Job, Schedule & Tasks')}</button>
@@ -5206,7 +5210,7 @@ function renderSettings() {
           <label>${L('Judul Utama Launch Screen','Launch Screen Title')}<input data-cfg="launchTitle" value="${esc(c.launchTitle||'SMART LOG')}" placeholder="SMART LOG"></label>
           <label>${L('Sub-Judul Launch Screen','Launch Screen Subtitle')}<input data-cfg="launchSub" value="${esc(c.launchSub||'by KHAF PROJECT')}" placeholder="by KHAF PROJECT"></label>
         </div>
-        <div class="mob-btn-2" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <div class="mob-btn-2 brand-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
           <button type="button" class="btn sm" data-a="downloadPwaIcons">${ic('dl',14)} ${L('Unduh Ikon APK/PWA (512px & 192px)','Download APK/PWA Icons (512px & 192px)')}</button>
           <button type="button" class="btn sm ghost" data-a="resetBrandIdentity">${L('Reset ke Default','Reset to Default')}</button>
         </div>

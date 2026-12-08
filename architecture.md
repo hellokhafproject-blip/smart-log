@@ -1,6 +1,6 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.8.5`
+* **App Version**: `2.8.6`
 
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 
@@ -12,7 +12,7 @@
 
 | File | Role | Size | 
 | ----- | ----- | ----- | 
-| `index.html` (`smart-log-v2.html`) | Core SPA: CSS, UI views, calibrated V2 pricing, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel('smartlog_realtime_bus')`, 800ms pref debounce, 100% Inspect/Edit parity, `showConfirm`, `.row-removing`, Custom Brand Logo & Launch Screen, `firePreWarmPing()` | 6,828 lines (\~930 KB) | 
+| `index.html` (`smart-log-v2.html`) | Core SPA: CSS, UI views, calibrated V2 pricing, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel('smartlog_realtime_bus')`, 800ms pref debounce, 100% Inspect/Edit parity, `showConfirm`, `.row-removing`, Custom Brand Logo & Launch Screen, `firePreWarmPing()` | 6,842 lines (\~931 KB) | 
 | `manifest.json` | Static PWA manifest (`#121216`, `display: "standalone"`, `assets/icon-192.png`, `assets/icon-512.png`, 3 app shortcuts) | 40 lines (\~991 B) | 
 | `assets/icon-192.png` & `assets/icon-512.png` | Physical PNG PWA icons (KHAF studio camera logo with 20% safe padding on `#121216`) | 1.3 KB & 3.6 KB | 
 | `404.html` | GitHub Pages fallback for unknown subpaths (borderless, auto-theme, SVG plug) | 76 lines (\~5.5 KB) | 
@@ -142,3 +142,8 @@
 
   * **Strict Contextual Action Bar**: Draft/Invoice refinement buttons (`Salin Draf`, `Padatkan 1 Paragraf`, `Ubah Nada`, `Variasi Baru`, `Ke Invoice`) render strictly when `isDraftOrClientMsg` or `isInvoiceRelevant` is true—completely hidden on greetings, general info, and error bubbles.
   * **`/sortir/` Smart Culling v2.8.5 Upgrades**: Added **Smart RAW+JPEG Pair Linking** (`linkRawJpegPairs` + `expandPairedEntries` in `file-adapter.js` for dual-file export & `.xmp` sidecars), **FNV-1a Binary Duplicate Detection** (`computeBinaryFingerprint`: `size` + first/last 16 KB), **3000ms Corrupt File Quarantine** (`extractPhotoPreviewAndMeta` 0 KB/header check + `DECODE_TIMEOUT_MS` `Promise.race` in `culling-worker.js` + `worker-pool.js` isolation), **Artistic Exposure Guard** (`Low-Key / Strobist` & `High-Key / Studio` protection across worker and 0ms sensitivity slider), **Single-Pass Lighting & Scene Classifier** (`Direct Flash`, `Slow Shutter`, `Natural Light`, `Candid`, `Portrait / Couple`, `Group / Event`, `Scene / Detail`, `Versi Edit` via optical EXIF + MediaPipe yaw), backward-compatible `SmartLogSortirDB` metadata persistence (`db-session.js`), and custom theme-matched `Gaya & Cahaya` dropdown (`sortir/index.html` + `studio-ui.js`).
+* **v2.8.6 Mobile `360px` Polish, Multi-Stop Scrim & Accordion Chevron**:
+  * **Stacked Brand Buttons (`< 480px`)**: `.mob-btn-2.brand-actions` switches to 1 column (`grid-template-columns: 1fr; width: 100%`) so `Unduh Ikon APK/PWA (512px & 192px)` and `Reset ke Default` never collide.
+  * **Anti-White-Midpoint `#mobile-nav-scrim`**: Defined `--bg-app` across `:root` and `[data-theme="dark"]` and rebuilt `#mobile-nav-scrim` (`calc(96px + env(safe-area-inset-bottom))`, `z-index: 124`) using a 5-stop `color-mix(in srgb, var(--bg-app) ...)` easing gradient.
+  * **Single Mobile Bottom Scroll Padding**: Removed duplicate `.app` bottom padding (`0`) and standardized `.main` mobile `padding-bottom: calc(104px + env(safe-area-inset-bottom))`.
+  * **Accordion `<details class="adv">` & `Catatan` Spacing**: Replaced native browser triangles with a rotating right-aligned SVG chevron on `details.adv summary`, and added `margin: 4px 0 10px` below the `Catat Pekerjaan` status hint.
