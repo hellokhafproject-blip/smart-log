@@ -1,6 +1,6 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.8.2`
+* **App Version**: `2.8.3`
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 * **Backend**: Google Apps Script (`Code.gs.txt` → Web App `/exec`) + Google Sheets RDBMS + Gemini API (`gemini-2.5-flash`)
 * **RBAC Model**: 2-Role Architecture (**Owner** & **Client**) — Crew role removed to maximize core stability, bundle efficiency, and cross-device performance.
@@ -9,7 +9,7 @@
 
 | File | Role | Size |
 | ----- | ----- | ----- |
-| `index.html` (`smart-log-v2.html`) | Core SPA: CSS, UI views, calibrated V2 pricing, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel('smartlog_realtime_bus')`, 800ms pref debounce, 100% Inspect/Edit parity, `showConfirm`, `.row-removing`, Custom Brand Logo & Launch Screen, `firePreWarmPing()` | 6,568 lines (~899 KB) |
+| `index.html` (`smart-log-v2.html`) | Core SPA: CSS, UI views, calibrated V2 pricing, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel('smartlog_realtime_bus')`, 800ms pref debounce, 100% Inspect/Edit parity, `showConfirm`, `.row-removing`, Custom Brand Logo & Launch Screen, `firePreWarmPing()` | 6,805 lines (~925 KB) |
 | `manifest.json` | Static PWA manifest (`#121216`, `display: "standalone"`, `assets/icon-192.png`, `assets/icon-512.png`, 3 app shortcuts) | 40 lines (~991 B) |
 | `assets/icon-192.png` & `assets/icon-512.png` | Physical PNG PWA icons (KHAF studio camera logo with 20% safe padding on `#121216`) | 1.3 KB & 3.6 KB |
 | `404.html` | GitHub Pages fallback for unknown subpaths (borderless, auto-theme, SVG plug) | 76 lines (~5.5 KB) |
@@ -17,7 +17,7 @@
 | `sw.js` | Network-First navigation SW (`smartlog-offline-v4`; **must remain at root** on GitHub Pages due to SW scope rules) | 37 lines (~1.9 KB) |
 | `js/store.js` | Modular ES Reactive Store: `safeStorageGet/Set`, auto-recovery, `AppState` (5 themes + ID/EN), `BroadcastChannel` | 194 lines (~6.0 KB) |
 | `js/sync-engine.js` | Modular ES Delta Sync: Outbox `CloudQueue`, 800ms pref debounce, `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `runDiagnosticAutoFix` | 284 lines (~9.0 KB) |
-| `Code.gs.txt` | GAS RDBMS backend (11 tables incl. `Sync_Meta` & `Log_Sortir_Foto`), fast `PING` (zero SpreadsheetApp), 600s `CacheService` (`sl_global_ver`, `sl_srv_ms`), `safeParseJson_`, `LockService` (`15000ms`), `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `heal_db_json` | 1,013 lines (~48 KB) |
+| `Code.gs.txt` | GAS RDBMS backend (11 tables incl. `Sync_Meta` & `Log_Sortir_Foto`), fast `PING` (zero SpreadsheetApp), 600s `CacheService` (`sl_global_ver`, `sl_srv_ms`), `safeParseJson_`, `LockService` (`15000ms`), `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `heal_db_json` | 1,078 lines (~53 KB) |
 | `sortir/index.html` | **Sortir Foto Cerdas** SPA with inlined 4"–4K CSS, Loader `%` + ETA + Cancel, Sensitivity Panel, 4 Quick Tabs + Batch Bar, Thumb-Zone Zoom Modal | 944 lines (~36.8 KB) |
 | `sortir/js/file-adapter.js` | Hybrid File Engine (`showDirectoryPicker` + `<input webkitdirectory>`), Copy to `Foto_Terpilih` / `Siap_Edit` / `Siap_Upload`, `.xmp`, streaming ZIP, `.bat`/`.command` | 381 lines (~12.5 KB) |
 | `sortir/js/raw-extractor.js` | Pure `DataView` binary EXIF (`DateTimeOriginal`, `Orientation`) & embedded JPEG preview extractor for JPG/PNG/WEBP & RAW | 365 lines (~12.0 KB) |
@@ -80,3 +80,7 @@
   * **Settings -> Appearance (Section 3: Identitas Brand & Launch Screen)**: Live Mini Preview, 8 Studio Preset SVG icons (`BRAND_PRESET_ICONS`), 5 Recording Dot colors (`BRAND_REC_DOTS`), custom logo upload auto-compressed via HTML5 Canvas to `256×256px` (`< 35 KB`), editable `launchTitle`/`launchSub`, `Reset ke Default`, and `Unduh Ikon APK/PWA (512px & 192px)` Canvas PNG exporter — synced across `#app-launch-screen` and sidebar brand logo.
   * **Local-First Boot (`< 20ms`) + `firePreWarmPing()`**: Renders `SmartLog_DB` locally in `< 20ms` while firing a non-blocking `?action=PING` request to pre-warm the GAS container in parallel.
   * **Calibrated `GAS_Latency` Thresholds**: `<= 3500ms` (Optimal Warm), `3501–6500ms` (Normal Cold Start), `> 6500ms` (High Latency).
+* **v2.8.3 Crew vs. Freelancer Rate Card, 4-Flow SOP Drive, Log Hardening & Smart Assistant Cognitive Upgrade**:
+  * **Mode & Log Integrity**: Added `refreshCustomSelect()` on Mode change (`Mandiri`/`Freelance`/`Volume`), aligned `ohShare` across preview/save/inspect, added `reconcileLogsAndJobs()` + `'logs'` in `mergeStatesById()` to eliminate missing/orphaned logs, fixed `#md_scope` (`includeEdit` vs `includePrint`) & `#md_crew` (`1` option), and added `requestAnimationFrame` scroll/resize tracking for open Desktop custom select popovers.
+  * **Crew Pay vs. Freelancer Rate Card + 4-Flow SOP Drive**: Internal Crew (`hasCrew='1'`) auto-calculates pay from `katalogFreelance` + gear compensation (`+0%/+15%/+30%`); External Freelancer (`del_photo`/`del_full`) supports free-form deal fee, `S.freelancerRates` auto-memory, and studio benchmark comparison (`gearOwn` controls studio `ohShare` only). Added 4 SOP Drive flows (`out_client`, `in_then_out` with Fase 0 inbound team link, `in_review_out`, and `skip_sop` default for Freelance mode).
+  * **Smart Assistant Cognitive Upgrade (`ASK_ASSISTANT`)**: Injects Live System Telemetry (`globalVersion`, `CloudQueue`, device mode, `currentHour`, last 5 jobs, unpaid drafts, catalogs), 21-Feature Knowledge Graph in `Code.gs.txt`, 10-turn conversation memory + anti-repetition (`temperature: 0.82, topP: 0.92`), Situational Problem-Solving Matrix, 6 Pillars Business Ethics + Time-Aware Guard (`< 07:00 || >= 21:00`), Dynamic Offline Composer, and Interactive Reply Action Bar (`Salin Draf`, `Kembangkan Variasi Baru`, `Padatkan 1 Paragraf`, `Ubah Nada (Lembut / Tegas)`).
