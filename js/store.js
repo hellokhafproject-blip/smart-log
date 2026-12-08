@@ -86,6 +86,7 @@ export function createDefaultState() {
     gearOwned: [],
     overhead: [],
     trash: [],
+    brand: { mode: 'preset', presetId: 'cam', dotColor: '#EF4444', customDataUrl: '', title: 'SMART LOG', subtitle: 'by KHAF PROJECT' },
     vendor: { name: 'Smart Log Studio', email: '', ig: '', addr: '', bank: '', logoText: 'STUDIO', logoImg: '' },
     cfg: { brandName: 'Smart Log', acc: '#6a47e0', gasUrl: '', umk: 2818585, pajak: 0, feePayment: 0 },
     _localUpdatedAt: Date.now(),

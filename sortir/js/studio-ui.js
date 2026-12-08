@@ -377,7 +377,7 @@ function refreshStyleFilterDropdown(counts) {
   const stillValid = opts.some(([val]) => val === prev);
   state.styleFilter = stillValid ? prev : 'all';
   sel.value = state.styleFilter;
-  btn.disabled = state.results.length === 0;
+  btn.disabled = false;
   if (typeof sel._syncCustomLbl === 'function') sel._syncCustomLbl();
 }
 
@@ -438,8 +438,12 @@ function applyFilter() {
   } else if (sf === 'special:duplicate') {
     baseList = state.results.filter((r) => r.isDuplicate || r.aiCategory === 'duplicate');
   } else {
-    // Sembunyikan duplikat biner & file rusak dari grid utama secara default
-    baseList = state.results.filter((r) => !r.isDuplicate && !r.isCorrupt && r.aiCategory !== 'duplicate' && r.aiCategory !== 'corrupt');
+    // Pada tab 'Semua Foto', tampilkan seluruh foto (kecuali duplikat biner) agar tidak ada foto yang hilang
+    if (f === 'all' && sf === 'all') {
+      baseList = state.results.filter((r) => !r.isDuplicate && r.aiCategory !== 'duplicate');
+    } else {
+      baseList = state.results.filter((r) => !r.isDuplicate && !r.isCorrupt && r.aiCategory !== 'duplicate' && r.aiCategory !== 'corrupt');
+    }
     if (sf.startsWith('tag:')) {
       const targetTag = sf.slice(4);
       baseList = baseList.filter((r) => r.lightingTag === targetTag || r.sceneTag === targetTag);

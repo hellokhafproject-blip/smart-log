@@ -16,7 +16,7 @@ import { FilesetResolver, FaceLandmarker } from 'https://cdn.jsdelivr.net/npm/@m
 const ANALYSIS_MAX_DIM = 512;
 const EAR_CLOSED_THRESHOLD = 0.18;
 const BLUR_THRESHOLD = 65;
-const DECODE_TIMEOUT_MS = 3000;
+const DECODE_TIMEOUT_MS = 15000;
 
 const LEFT_EYE_IDX = [33, 160, 158, 133, 153, 144];
 const RIGHT_EYE_IDX = [362, 385, 387, 263, 373, 380];
@@ -331,12 +331,22 @@ async function decodeOrientedBitmap(blob, orientation) {
     try {
       return await createImageBitmap(blob, opts);
     } catch (_) {
-      return await createImageBitmap(blob);
+      try {
+        return await createImageBitmap(blob);
+      } catch (decodeErr) {
+        const err = new Error(decodeErr?.message || 'Browser gagal merender gambar');
+        err.isDecodeFailure = true;
+        throw err;
+      }
     }
   })();
 
   const timeoutTask = new Promise((_, reject) => {
-    setTimeout(() => reject(new Error('Decode timeout > 3000ms (file korup)')), DECODE_TIMEOUT_MS);
+    setTimeout(() => {
+      const err = new Error('Decode timeout > 15000ms');
+      err.isTimeout = true;
+      reject(err);
+    }, DECODE_TIMEOUT_MS);
   });
 
   return Promise.race([decodeTask, timeoutTask]);
@@ -505,12 +515,14 @@ self.onmessage = async (ev) => {
     const analysis = await analyzePhotoBuffer(msg);
     self.postMessage({ type: 'RESULT', ok: true, result: analysis });
   } catch (err) {
+    const genuineCorrupt = Boolean(err?.isDecodeFailure);
     self.postMessage({
       type: 'RESULT',
       ok: false,
       photoId: msg.photoId,
-      isCorrupt: true,
-      error: err?.message || 'Gagal menganalisis foto (korup / timeout)'
+      isCorrupt: genuineCorrupt,
+      isTimeout: Boolean(err?.isTimeout),
+      error: err?.message || 'Analisis AI dilewati'
     });
   }
 };

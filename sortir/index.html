@@ -620,9 +620,10 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
 /* Custom Theme-Matched Dropdown */
 .c-sel-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;transition:border-color .14s ease,background-color .14s ease}
 .c-sel-btn:hover{border-color:var(--accent);background:var(--panel-hover)}
+.c-sel-btn > span,.c-sel-btn > svg{pointer-events:none}
 .c-sel-btn svg{color:var(--muted);transition:transform .16s ease;flex-shrink:0}
 .c-sel-btn[aria-expanded="true"] svg{transform:rotate(180deg);color:var(--accent)}
-.c-sel-ov{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.48);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center}
+.c-sel-ov{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.48);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center}
 .c-sel-menu{width:100%;max-width:480px;background:var(--panel);border:1px solid var(--border-strong);border-radius:20px 20px 0 0;padding:10px 12px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -12px 36px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:4px}
 .c-sel-handle{width:38px;height:4px;border-radius:99px;background:var(--border-strong);margin:2px auto 8px}
 .c-sel-opt{width:100%;min-height:44px;padding:0 12px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;font-weight:500;color:var(--text);text-align:left;transition:background-color .12s ease}
@@ -722,7 +723,7 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
         <select id="styleFilterSelect" hidden aria-hidden="true">
           <option value="all">Gaya &amp; Cahaya: Semua</option>
         </select>
-        <button type="button" id="styleFilterBtn" class="c-sel-btn" aria-expanded="false" title="Filter Gaya &amp; Pencahayaan" disabled>
+        <button type="button" id="styleFilterBtn" class="c-sel-btn" aria-expanded="false" title="Filter Gaya &amp; Pencahayaan">
           <span id="styleFilterLbl">Gaya &amp; Cahaya: Semua</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
@@ -995,21 +996,37 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
   <script>
     (function(){
       var ov = null, activeBtn = null;
+      var dropdownMap = {
+        exportStageBtn: { selId: 'exportStageSelect', lblId: 'exportStageLbl' },
+        styleFilterBtn: { selId: 'styleFilterSelect', lblId: 'styleFilterLbl' }
+      };
       function closeMenu() {
         if (ov) { ov.remove(); ov = null; }
         if (activeBtn) { activeBtn.setAttribute('aria-expanded', 'false'); activeBtn = null; }
       }
-      function bindCustomDropdown(selId, btnId, lblId) {
-        var sel = document.getElementById(selId);
-        var btn = document.getElementById(btnId);
-        var lbl = document.getElementById(lblId);
-        if (!sel || !btn || !lbl) return;
-        function syncLbl() { var o = sel.options[sel.selectedIndex] || sel.options[0]; if (o) lbl.textContent = o.textContent; }
-        sel.addEventListener('change', syncLbl);
-        sel._syncCustomLbl = syncLbl;
-        btn.addEventListener('click', function(ev) {
+      function syncOne(selId, lblId) {
+        var sel = document.getElementById(selId), lbl = document.getElementById(lblId);
+        if (!sel || !lbl) return;
+        var o = sel.options[sel.selectedIndex] || sel.options[0];
+        if (o) lbl.textContent = o.textContent;
+      }
+      Object.keys(dropdownMap).forEach(function(btnId) {
+        var cfg = dropdownMap[btnId];
+        var sel = document.getElementById(cfg.selId);
+        if (sel) {
+          sel.addEventListener('change', function() { syncOne(cfg.selId, cfg.lblId); });
+          sel._syncCustomLbl = function() { syncOne(cfg.selId, cfg.lblId); };
+          syncOne(cfg.selId, cfg.lblId);
+        }
+      });
+      document.addEventListener('click', function(ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('#styleFilterBtn, #exportStageBtn') : null;
+        if (btn) {
           ev.stopPropagation();
           if (btn.disabled) return;
+          var cfg = dropdownMap[btn.id];
+          var sel = cfg ? document.getElementById(cfg.selId) : null;
+          if (!sel) return;
           if (ov && activeBtn === btn) { closeMenu(); return; }
           closeMenu();
           activeBtn = btn;
@@ -1022,7 +1039,7 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
             ob.className = 'c-sel-opt' + (opt.value === sel.value ? ' on' : '');
             ob.innerHTML = '<span>' + opt.textContent + '</span>' + (opt.value === sel.value ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : '');
             ob.addEventListener('click', function(e) {
-              e.stopPropagation(); sel.value = opt.value; syncLbl();
+              e.stopPropagation(); sel.value = opt.value; syncOne(cfg.selId, cfg.lblId);
               sel.dispatchEvent(new Event('change', { bubbles: true }));
               closeMenu();
             });
@@ -1036,13 +1053,12 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
             var mw = Math.max(r.width, 240);
             menu.style.width = mw + 'px';
             menu.style.left = Math.min(window.innerWidth - mw - 12, Math.max(12, r.left)) + 'px';
-            menu.style.top = (r.bottom + 6) + 'px';
+            menu.style.top = Math.min(window.innerHeight - 260, r.bottom + 6) + 'px';
           }
-        });
-        syncLbl();
-      }
-      bindCustomDropdown('exportStageSelect', 'exportStageBtn', 'exportStageLbl');
-      bindCustomDropdown('styleFilterSelect', 'styleFilterBtn', 'styleFilterLbl');
+          return;
+        }
+        if (ov && !ev.target.closest('.c-sel-menu')) closeMenu();
+      });
       window.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeMenu(); });
     })();
   </script>

@@ -999,20 +999,21 @@ html.is-scrolled .top{
   pointer-events:none;z-index:124;
 }
 #app-launch-screen{
-  position:fixed;inset:0;z-index:9999;background:#121216;
+  position:fixed;inset:0;width:100%;height:100dvh;min-height:100vh;z-index:9999;background:#121216;
+  padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);box-sizing:border-box;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   overflow:hidden;opacity:1;transform:scale(1);
   transition:opacity .35s ease,transform .35s ease;
 }
 #app-launch-screen.ls-exit{opacity:0;transform:scale(1.03);pointer-events:none}
-.ls-glow{position:absolute;width:300px;height:300px;border-radius:50%;background:var(--pr,#7C3AED);opacity:.14;filter:blur(80px);pointer-events:none}
+.ls-glow{position:absolute;width:clamp(220px,35vw,380px);height:clamp(220px,35vw,380px);border-radius:50%;background:var(--pr,#7C3AED);opacity:.14;filter:blur(80px);pointer-events:none}
 .ls-glow.tr{top:-90px;right:-80px}
 .ls-glow.bl{bottom:-90px;left:-80px}
 .ls-center{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;animation:lsIn .45s cubic-bezier(.22,1,.36,1) both}
 @keyframes lsIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
-.ls-logo-box{width:84px;height:84px;border-radius:24px;background:#1A1A21;border:1px solid rgba(255,255,255,.1);display:grid;place-items:center;box-shadow:0 16px 40px rgba(0,0,0,.45)}
-.ls-logo-box img{max-width:58px;max-height:58px;object-fit:contain}
-.ls-sign{position:absolute;left:0;right:0;bottom:calc(36px + env(safe-area-inset-bottom));z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px}
+.ls-logo-box{position:relative;width:clamp(76px,18vw,96px);height:clamp(76px,18vw,96px);aspect-ratio:1/1;border-radius:24px;background:#18181F;border:1px solid rgba(255,255,255,.12);padding:12px;box-sizing:border-box;display:grid;place-items:center;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.ls-logo-box img{width:100%;height:100%;object-fit:contain;display:block}
+.ls-sign{position:absolute;left:16px;right:16px;bottom:calc(32px + env(safe-area-inset-bottom));z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .ls-dots{display:flex;align-items:center;gap:5px}
 .ls-dots span{width:6px;height:6px;border-radius:50%;background:#8b5cf6;animation:dotWave 1.4s ease-in-out infinite}
 .ls-dots span:nth-child(2){animation-delay:.12s}
@@ -1604,12 +1605,63 @@ const BRAND_REC_DOTS = [
   { id:'#F59E0B', name:'Amber' },
   { id:'none', name:'Nonaktif' }
 ];
-function getBrandIconSvg(sz = 28) {
-  const pid = (S && S.cfg && S.cfg.brandPreset) || 'cam';
-  const dot = (S && S.cfg && S.cfg.brandRecDot) || '#EF4444';
-  const item = BRAND_PRESET_ICONS.find(x => x.id === pid) || BRAND_PRESET_ICONS[0];
-  const dotSvg = dot !== 'none' ? `<circle cx="46" cy="24" r="3.2" fill="${dot}"/>` : '';
+function defaultBrand() {
+  return { mode:'preset', presetId:'cam', dotColor:'#EF4444', customDataUrl:'', title:'SMART LOG', subtitle:'by KHAF PROJECT' };
+}
+function getBrand() {
+  if (!S) return defaultBrand();
+  if (!S.brand || typeof S.brand !== 'object') {
+    const c = S.cfg || {};
+    const v = S.vendor || {};
+    const legacyUrl = c.brandLogo || v.logoImg || '';
+    const isUpload = (c.brandIcon === 'logo' || (!c.brandIcon && legacyUrl)) && !!legacyUrl;
+    S.brand = {
+      mode: isUpload ? 'upload' : 'preset',
+      presetId: c.brandPreset || 'cam',
+      dotColor: c.brandRecDot || '#EF4444',
+      customDataUrl: legacyUrl,
+      title: c.launchTitle || 'SMART LOG',
+      subtitle: c.launchSub || 'by KHAF PROJECT'
+    };
+  }
+  const b = Object.assign(defaultBrand(), S.brand);
+  if (!BRAND_PRESET_ICONS.some(x => x.id === b.presetId)) b.presetId = 'cam';
+  if (!BRAND_REC_DOTS.some(x => x.id === b.dotColor)) b.dotColor = '#EF4444';
+  if (b.mode !== 'upload' || !b.customDataUrl) b.mode = 'preset';
+  S.brand = b;
+  return b;
+}
+function syncBrandMirrors() {
+  if (!S) return;
+  const b = getBrand();
+  S.cfg = S.cfg || {};
+  S.vendor = S.vendor || {};
+  S.cfg.brandPreset = b.presetId;
+  S.cfg.brandRecDot = b.dotColor;
+  S.cfg.brandIcon = b.mode === 'upload' && b.customDataUrl ? 'logo' : 'cam';
+  S.cfg.brandLogo = b.mode === 'upload' ? (b.customDataUrl || '') : '';
+  S.cfg.launchTitle = b.title || 'SMART LOG';
+  S.cfg.launchSub = b.subtitle || 'by KHAF PROJECT';
+  S.vendor.logoImg = b.mode === 'upload' && b.customDataUrl ? b.customDataUrl : '';
+}
+function getBrandIconSvg(sz = 28, withDot = true) {
+  const b = getBrand();
+  const item = BRAND_PRESET_ICONS.find(x => x.id === b.presetId) || BRAND_PRESET_ICONS[0];
+  const dotSvg = (withDot && b.dotColor !== 'none') ? `<circle cx="48" cy="20" r="3.4" fill="${b.dotColor}"/>` : '';
   return `<svg width="${sz}" height="${sz}" viewBox="0 0 64 64" fill="none">${item.svg}${dotSvg}</svg>`;
+}
+function renderBrandBadgeHtml(sz = 30, radius = 9) {
+  const b = getBrand();
+  const pad = Math.max(3, Math.round(sz * 0.14));
+  const dotSz = Math.max(4, Math.round(sz * 0.15));
+  const dotOff = Math.max(3, Math.round(sz * 0.11));
+  const inner = (b.mode === 'upload' && b.customDataUrl)
+    ? `<img src="${b.customDataUrl}" alt="Brand" style="width:100%;height:100%;object-fit:contain;display:block">`
+    : getBrandIconSvg(Math.max(12, Math.round(sz * 0.64)), false);
+  const dotEl = b.dotColor !== 'none'
+    ? `<span style="position:absolute;top:${dotOff}px;right:${dotOff}px;width:${dotSz}px;height:${dotSz}px;border-radius:50%;background:${b.dotColor};box-shadow:0 0 6px ${b.dotColor}88;pointer-events:none"></span>`
+    : '';
+  return `<span class="brand-badge-1x1" style="position:relative;display:inline-grid;place-items:center;width:${sz}px;height:${sz}px;aspect-ratio:1/1;border-radius:${radius}px;background:#18181F;border:1px solid rgba(255,255,255,.12);padding:${pad}px;box-sizing:border-box;flex:none;color:#ffffff;overflow:hidden">${inner}${dotEl}</span>`;
 }
 
 const ACCENT_PALETTE = [
@@ -1792,6 +1844,7 @@ const hp = k => `<button type="button" class="hp" data-a="tip" data-v="${k}" ari
 function defaultState() {
   return {
     lang:'id', theme:'dark', roleMode:'owner', ownerPin:'', ownerPinHash:'',
+    brand:{ mode:'preset', presetId:'cam', dotColor:'#EF4444', customDataUrl:'', title:'SMART LOG', subtitle:'by KHAF PROJECT' },
     vendor:{ name:'Kudus Studio Foto', email:'halo@kudusstudio.id', ig:'@kudusstudio.id', addr:'Kabupaten Kudus, Jawa Tengah', bank:'Bank Jago Syariah (1234 5678 90)\nShopeePay / QRIS a.n. Kudus Studio', logoText:'KUDUS\nSTUDIO', logoImg:'' },
     cfg:{
       wilayah:'Kabupaten Kudus', umk:2818585, level:'Pemula', faktorFreelance:1.15,
@@ -1975,6 +2028,9 @@ function load() {
       S = Object.assign(base, p);
       S.cfg = Object.assign(base.cfg, p.cfg || {});
       S.vendor = Object.assign(base.vendor, p.vendor || {});
+      if (p.brand && typeof p.brand === 'object') S.brand = Object.assign(defaultBrand(), p.brand);
+      else S.brand = null;
+      syncBrandMirrors();
       if (S.cfg.defaultLanding) V = S.cfg.defaultLanding;
       if (p.inv) INV = Object.assign(defaultInv(), p.inv);
       if (S._lastCloudTs) LAST_CLOUD_TS = Number(S._lastCloudTs) || 0;
@@ -2419,17 +2475,29 @@ function syncMobileNavScrim() {
     }
   } catch (_) {}
   setTimeout(() => { try { dismissLaunchScreen(); } catch (_) {} }, 1100);
+  setTimeout(() => {
+    try { dismissLaunchScreen(true); } catch (_) {
+      const ls = document.getElementById('app-launch-screen');
+      if (ls) { ls.style.display = 'none'; ls.remove(); }
+    }
+  }, 1800);
 })();
 function syncLaunchScreenVisuals() {
   try {
+    const b = getBrand();
     const box = document.getElementById('lsLogoBox');
     const brEl = document.querySelector('#app-launch-screen .ls-brand');
     const sbEl = document.querySelector('#app-launch-screen .ls-sub');
-    if (brEl) brEl.textContent = (S && S.cfg && S.cfg.launchTitle) || 'SMART LOG';
-    if (sbEl) sbEl.textContent = (S && S.cfg && S.cfg.launchSub) || 'by KHAF PROJECT';
+    if (brEl) brEl.textContent = b.title || 'SMART LOG';
+    if (sbEl) sbEl.textContent = b.subtitle || 'by KHAF PROJECT';
     if (box) {
-      const logoSrc = (S && S.cfg && S.cfg.brandIcon === 'logo' && S.cfg.brandLogo) || '';
-      box.innerHTML = logoSrc ? `<img src="${logoSrc}" alt="Brand">` : getBrandIconSvg(42);
+      const inner = (b.mode === 'upload' && b.customDataUrl)
+        ? `<img src="${b.customDataUrl}" alt="Brand">`
+        : getBrandIconSvg(46, false);
+      const dotEl = b.dotColor !== 'none'
+        ? `<span style="position:absolute;top:10px;right:10px;width:10px;height:10px;border-radius:50%;background:${b.dotColor};box-shadow:0 0 8px ${b.dotColor}88;pointer-events:none"></span>`
+        : '';
+      box.innerHTML = `${inner}${dotEl}`;
     }
   } catch (_) {}
 }
@@ -2441,13 +2509,19 @@ function firePreWarmPing() {
     }
   } catch (_) {}
 }
-function dismissLaunchScreen() {
+function dismissLaunchScreen(force = false) {
   const ls = document.getElementById('app-launch-screen');
-  if (!ls || ls.dataset.exiting) return;
+  if (!ls) return;
+  if (force) {
+    ls.classList.add('ls-exit');
+    setTimeout(() => { try { ls.style.display = 'none'; ls.remove(); } catch (_) {} }, 250);
+    return;
+  }
+  if (ls.dataset.exiting) return;
   ls.dataset.exiting = '1';
   syncLaunchScreenVisuals();
   ls.classList.add('ls-exit');
-  setTimeout(() => { ls.style.display = 'none'; }, 360);
+  setTimeout(() => { try { ls.style.display = 'none'; ls.remove(); } catch (_) {} }, 360);
 }
 
 setTimeout(() => { syncLaunchScreenVisuals(); firePreWarmPing(); }, 20);
@@ -2502,7 +2576,8 @@ function applyTabBranding() {
     const svgCam = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${acc}"/><path d="M18 23h7l3-4h8l3 4h7a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V27a4 4 0 0 1 4-4z" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="32" cy="36" r="7" fill="none" stroke="#fff" stroke-width="3.5"/></svg>`)}`;
     const svgIni = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${acc}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="Inter,sans-serif" font-weight="800" font-size="26">${ini}</text></svg>`)}`;
     const blankGif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-    const logoSrc = S.cfg.brandLogo || (S.vendor && S.vendor.logoImg) || '';
+    const b = getBrand();
+    const logoSrc = (b.mode === 'upload' && b.customDataUrl) ? b.customDataUrl : '';
     const tIcon = S.cfg.tabIcon || 'none';
     let favHref = blankGif;
     if (tIcon === 'cam') favHref = svgCam;
@@ -2642,19 +2717,10 @@ function buildNavItemsHtml() {
   return `<div class="lbl">${t('secOps')}</div>${ops.join('')}${mgmt.length?`<div class="lbl">${t('secMgmt')}</div>${mgmt.join('')}`:''}${sys.length?`<div class="lbl">${t('secSys')}</div>${sys.join('')}`:''}<div style="flex:1"></div>${gMode ? '' : nav('settings','gear',t('navSet'))}`;
 }
 function renderBrandLogo(sz=22) {
-  const nm = esc(S.cfg.brandName || 'Smart Log');
-  const icoKey = S.cfg.brandIcon || 'cam';
-  const logoSrc = S.cfg.brandLogo || S.vendor.logoImg;
-  let icoHtml = '';
-  if (icoKey === 'logo' && logoSrc) {
-    icoHtml = `<img src="${logoSrc}" alt="Logo" style="max-height:${sz+6}px;max-width:${sz+46}px;width:auto;height:auto;object-fit:contain;border-radius:7px;flex:none">`;
-  } else if (icoKey === 'initials') {
-    const ini = (S.cfg.brandName || 'SL').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
-    icoHtml = `<span style="width:${sz+6}px;height:${sz+6}px;border-radius:8px;background:var(--pr);color:var(--on);display:inline-grid;place-items:center;font-size:${Math.round(sz*0.52)}px;font-weight:800;flex:none">${esc(ini)}</span>`;
-  } else if (icoKey !== 'none') {
-    icoHtml = ic('cam', sz);
-  }
-  return `${icoHtml}<span class="logo-txt">${nm}</span>`;
+  const b = getBrand();
+  const nm = esc(S.cfg.brandName || b.title || 'Smart Log');
+  const badge = renderBrandBadgeHtml(sz + 8, Math.max(7, Math.round((sz + 8) * 0.28)));
+  return `${badge}<span class="logo-txt">${nm}</span>`;
 }
 function renderSide() {
   $('#side').innerHTML = `<div class="logo"><button type="button" class="side-tog" data-a="toggleCollapse" title="${L('Ciutkan / Perluas Sidebar','Collapse / Expand Sidebar')}" aria-label="${L('Ciutkan / Perluas Sidebar','Collapse / Expand Sidebar')}">${ic('menu',20)}</button><div class="logo-brand">${renderBrandLogo(20)}</div></div>${buildNavItemsHtml()}`;
@@ -4825,13 +4891,14 @@ function renderSettings() {
         <h3>${L('Identitas Bisnis & Kop Invoice','Business & Invoice Identity')} <span class="tag-inp">INPUT</span></h3>
         <div class="g2">
           <label>${L('Nama Aplikasi / Sidebar','App / Sidebar Name')}<input data-cfg="brandName" value="${esc(c.brandName||'Smart Log')}" placeholder="${L('Contoh: Kudus Studio','e.g. Kudus Studio')}"></label>
-          <label>${L('Ikon Sidebar','Sidebar Icon')}<select data-cfg="brandIcon"><option value="cam" ${(c.brandIcon||'cam')==='cam'?'selected':''}>${L('Ikon Kamera Studio','Studio Camera Icon')}</option><option value="initials" ${c.brandIcon==='initials'?'selected':''}>${L('Inisial Nama Brand (2 Huruf)','Brand Initials Badge')}</option><option value="logo" ${c.brandIcon==='logo'?'selected':''}>${L('Upload Logo Sendiri','Upload Custom Logo')}</option><option value="none" ${c.brandIcon==='none'?'selected':''}>${L('Tanpa Ikon (Teks Saja)','Text Only')}</option></select></label>
+          <label>${L('Judul Tab Browser','Browser Tab Title')}<input data-cfg="tabTitle" value="${esc(c.tabTitle||'')}" placeholder="${L('Default: Ikuti Nama Aplikasi','Default: Follow App Name')}"></label>
         </div>
         <div class="g2">
-          <label>${L('Judul Tab Browser','Browser Tab Title')}<input data-cfg="tabTitle" value="${esc(c.tabTitle||'')}" placeholder="${L('Default: Ikuti Nama Aplikasi','Default: Follow App Name')}"></label>
           <label>${L('Ikon Tab Browser (Favicon)','Browser Tab Icon (Favicon)')}<select data-cfg="tabIcon"><option value="none" ${(c.tabIcon||'none')==='none'?'selected':''}>${L('Tanpa Ikon (Teks Saja — Default)','Text Only (No Icon — Default)')}</option><option value="cam" ${c.tabIcon==='cam'?'selected':''}>${L('Ikon Kamera Studio','Studio Camera Icon')}</option><option value="initials" ${c.tabIcon==='initials'?'selected':''}>${L('Inisial Brand (2 Huruf)','Brand Initials Badge')}</option><option value="logo" ${c.tabIcon==='logo'?'selected':''}>${L('Logo Kustom / Invoice','Custom / Invoice Logo')}</option></select></label>
+          <div style="display:flex;align-items:flex-end;padding-bottom:2px">
+            <button type="button" class="btn sm ghost" style="width:100%;justify-content:center" data-a="setTab" data-v="theme">${ic('palette',14)} ${L('Atur Logo & Identitas Brand di Tampilan & Tema','Manage Brand Logo in Appearance')}</button>
+          </div>
         </div>
-        ${c.brandIcon==='logo' ? `<div class="pv" style="margin:0 0 12px"><div style="font-size:12px;font-weight:600;color:var(--mu);margin-bottom:4px">${L('Logo Sidebar (PNG/JPG/WEBP)','Sidebar Logo (PNG/JPG/WEBP)')}</div><div class="file-pick"><label class="file-pick-lbl" for="uploadBrandLogo">${L('Pilih Gambar','Choose Image')}</label><input id="uploadBrandLogo" type="file" accept="image/png,image/jpeg,image/webp">${(c.brandLogo||v.logoImg)?`<img src="${c.brandLogo||v.logoImg}" alt="Preview" style="height:36px;min-width:36px;max-width:96px;object-fit:contain;border-radius:8px;border:1px solid var(--ln);background:repeating-conic-gradient(#38374a 0% 25%,#48475e 0% 50%) 50%/10px 10px;padding:4px"><small class="ok">${L('Logo aktif terpasang','Active logo set')}</small>${c.brandLogo?`<button type="button" class="btn sm ghost" data-a="clearBrandLogo">${L('Hapus','Remove')}</button>`:''}`:`<small class="mu">${L('Belum ada logo khusus (memakai logo invoice jika ada).','No custom logo yet (falls back to invoice logo).')}</small>`}</div></div>` : ''}
         <div class="g2">
           <label>${L('Nama Bisnis','Business Name')}<input data-vnd="name" value="${esc(v.name)}" placeholder="${L('Contoh: Kudus Studio Foto','e.g. Kudus Photo Studio')}"></label>
           <label>Email<input type="email" data-vnd="email" value="${esc(v.email)}" placeholder="${L('Contoh: halo@studio.id','e.g. hello@studio.id')}"></label>
@@ -4841,13 +4908,9 @@ function renderSettings() {
         <label>${L('Rekening Bank / E-Wallet','Bank / E-Wallet')}<textarea data-vnd="bank" rows="3" style="min-height:80px;line-height:1.45" placeholder="${L('Contoh: BCA 1234567890 a.n. Studio','e.g. Bank Account / Payment Details')}">${esc(v.bank)}</textarea></label>
         <div class="g2" style="margin-top:10px">
           <label>${L('Teks Logo Invoice','Invoice Logo Text')} ${hp('logoText')}<textarea data-vnd="logoText" rows="2" placeholder="STUDIO">${esc(v.logoText)}</textarea></label>
-          <div>
-            <div style="font-size:11.5px;font-weight:600;color:var(--mu)">${L('Logo Gambar Invoice (Opsional)','Invoice Image Logo (Optional)')}</div>
-            <div class="file-pick">
-              <label class="file-pick-lbl" for="uploadLogo">${L('Unggah Logo','Upload Logo')}</label>
-              <input id="uploadLogo" type="file" accept="image/png,image/jpeg,image/webp">
-              ${v.logoImg ? `<img src="${v.logoImg}" alt="Logo" style="height:36px;min-width:36px;max-width:110px;object-fit:contain;border-radius:6px;background:repeating-conic-gradient(#38374a 0% 25%,#48475e 0% 50%) 50%/10px 10px;padding:4px;border:1px solid var(--ln)"><button type="button" class="btn sm ghost" data-a="clearLogo">${L('Hapus Logo','Remove Logo')}</button>` : `<small class="mu">${L('PNG transparan / JPG, maks 8 MB','Transparent PNG / JPG, max 8 MB')}</small>`}
-            </div>
+          <div class="pv" style="margin:0;display:flex;flex-direction:column;justify-content:center;gap:6px">
+            <div style="font-size:11.5px;font-weight:600;color:var(--mu)">${L('Logo Gambar Kop Invoice','Invoice Header Logo')}</div>
+            <div style="font-size:12px;color:var(--tx)">${getBrand().mode==='upload'&&getBrand().customDataUrl?L('Otomatis memakai Logo Kustom aktif dari Tampilan & Tema.','Automatically synced from Appearance Custom Logo.'):L('Memakai Teks Logo Invoice (atau unggah Logo Kustom di Tampilan & Tema).','Using Invoice Logo Text (or upload a Custom Logo in Appearance).')}</div>
           </div>
         </div>
         <div class="kop-prev">
@@ -5183,38 +5246,36 @@ function renderSettings() {
         <p class="mu" style="font-size:12.5px;margin:2px 0 8px">${L('Sembunyikan fitur yang belum diperlukan tanpa menghapus data. Mode Kru/Klien otomatis mengunci data modal & profit.','Hide unneeded features safely without deleting data. Crew/Client mode auto-locks internal financials.')}</p>
         <div class="g2">${[['showCalc',t('navCalc')],['showCatalog',t('navCatalog')],['showCatat',t('navCatat')],['showLog',t('navLog')],['showSched',t('navSched')],['showTasks',t('navTasks')],['showInv',t('navInv')],['showAi',t('navAi')],['showSum',t('navSum')],['showNotif',t('navNotif')],['showHelp',t('navHelp')]].map(([k,lbl])=>`<div class="srow" style="padding:7px 0;border-bottom:1px solid var(--ln)"><span>${lbl}</span><label class="tg"><input type="checkbox" data-cfg-chk-bool="${k}" ${c[k]!==false?'checked':''}><i></i></label></div>`).join('')}</div>
             </div>
-      <div class="card">
+      ${(()=>{ const b = getBrand(); return `<div class="card">
         <h3>5. ${L('Identitas Brand & Launch Screen','Brand Identity & Launch Screen')}</h3>
         <div class="pv" style="display:flex;align-items:center;gap:14px;background:#121216;color:#F4F4F6;border:1px solid rgba(255,255,255,.1);margin-bottom:12px">
-          <div style="width:52px;height:52px;border-radius:14px;background:#1A1A21;border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;flex:none">
-            ${(c.brandIcon==='logo'&&c.brandLogo)?`<img src="${c.brandLogo}" alt="Preview" style="max-width:36px;max-height:36px;object-fit:contain">`:getBrandIconSvg(30)}
-          </div>
+          ${renderBrandBadgeHtml(52, 14)}
           <div style="min-width:0">
-            <div style="font-size:12.5px;font-weight:800;letter-spacing:.18em">${esc(c.launchTitle||'SMART LOG')}</div>
-            <div style="font-size:11px;color:#9CA3AF;letter-spacing:.05em">${esc(c.launchSub||'by KHAF PROJECT')}</div>
+            <div id="brandPrevTitle" style="font-size:12.5px;font-weight:800;letter-spacing:.18em">${esc(b.title||'SMART LOG')}</div>
+            <div id="brandPrevSub" style="font-size:11px;color:#9CA3AF;letter-spacing:.05em">${esc(b.subtitle||'by KHAF PROJECT')}</div>
           </div>
         </div>
         <label style="margin:0 0 6px">${L('Mode A: Ikon Preset Studio (8 Pilihan)','Mode A: Studio Preset Icons')}</label>
-        <div class="pills" style="margin:0 0 10px">${BRAND_PRESET_ICONS.map(ip=>`<button type="button" class="pill ${(c.brandIcon!=='logo'&&(c.brandPreset||'cam')===ip.id)?'on':''}" data-a="setBrandPreset" data-v="${ip.id}">${ip.name}</button>`).join('')}</div>
+        <div class="pills" style="margin:0 0 10px">${BRAND_PRESET_ICONS.map(ip=>`<button type="button" class="pill ${(b.mode==='preset'&&b.presetId===ip.id)?'on':''}" data-a="setBrandPreset" data-v="${ip.id}">${ip.name}</button>`).join('')}</div>
         <label style="margin:0 0 6px">${L('Warna Titik Indikator (Recording Dot)','Recording Dot Color')}</label>
-        <div class="pills" style="margin:0 0 12px">${BRAND_REC_DOTS.map(dt=>`<button type="button" class="pill ${(c.brandRecDot||'#EF4444')===dt.id?'on':''}" data-a="setBrandDot" data-v="${dt.id}">${dt.id!=='none'?`<span style="width:9px;height:9px;border-radius:50%;background:${dt.id};display:inline-block"></span>`:''}${dt.name}</button>`).join('')}</div>
+        <div class="pills" style="margin:0 0 12px">${BRAND_REC_DOTS.map(dt=>`<button type="button" class="pill ${b.dotColor===dt.id?'on':''}" data-a="setBrandDot" data-v="${dt.id}">${dt.id!=='none'?`<span style="width:9px;height:9px;border-radius:50%;background:${dt.id};display:inline-block"></span>`:''}${dt.name}</button>`).join('')}</div>
         <div style="margin-bottom:12px">
           <div style="font-size:12px;font-weight:600;color:var(--mu);margin-bottom:4px">${L('Mode B: Upload Logo Sendiri (Auto-Kompres 256×256px < 35 KB)','Mode B: Upload Custom Logo (Auto-Compressed 256×256px < 35 KB)')}</div>
           <div class="file-pick">
             <label class="file-pick-lbl" for="uploadBrandPresetLogo">${L('Unggah Logo Kustom','Upload Custom Logo')}</label>
             <input id="uploadBrandPresetLogo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
-            ${c.brandIcon==='logo'&&c.brandLogo?`<small class="ok">${L('Logo kustom aktif','Custom logo active')}</small>`:''}
+            ${b.mode==='upload'&&b.customDataUrl?`<small class="ok">${L('Logo kustom aktif','Custom logo active')}</small><button type="button" class="btn sm ghost" data-a="clearBrandCustomLogo">${L('Hapus','Remove')}</button>`:''}
           </div>
         </div>
         <div class="g2">
-          <label>${L('Judul Utama Launch Screen','Launch Screen Title')}<input data-cfg="launchTitle" value="${esc(c.launchTitle||'SMART LOG')}" placeholder="SMART LOG"></label>
-          <label>${L('Sub-Judul Launch Screen','Launch Screen Subtitle')}<input data-cfg="launchSub" value="${esc(c.launchSub||'by KHAF PROJECT')}" placeholder="by KHAF PROJECT"></label>
+          <label>${L('Judul Utama Launch Screen','Launch Screen Title')}<input data-brand="title" value="${esc(b.title||'SMART LOG')}" placeholder="SMART LOG"></label>
+          <label>${L('Sub-Judul Launch Screen','Launch Screen Subtitle')}<input data-brand="subtitle" value="${esc(b.subtitle||'by KHAF PROJECT')}" placeholder="by KHAF PROJECT"></label>
         </div>
         <div class="mob-btn-2 brand-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
           <button type="button" class="btn sm" data-a="downloadPwaIcons">${ic('dl',14)} ${L('Unduh Ikon APK/PWA (512px & 192px)','Download APK/PWA Icons (512px & 192px)')}</button>
           <button type="button" class="btn sm ghost" data-a="resetBrandIdentity">${L('Reset ke Default','Reset to Default')}</button>
         </div>
-</div>`;
+</div>`; })()}`;
   } else {
     const usedKb = ((JSON.stringify(S).length * 2) / 1024).toFixed(1), dupCount = S.jobs.length - new Set((S.jobs||[]).map(j=>String(j?.title||'').toLowerCase()+String(j?.eventDate||''))).size;
     panel = `<div class="guide-box"><b>${L('Kelola Data, Backup & Diagnostik Cloud:','Data Management, Backup & Cloud Diagnostics:')}</b> ${L('Cadangkan data lokal (JSON/CSV/Excel), hubungkan Google Apps Script untuk sinkronisasi otomatis, dan pantau kesehatan 7 lapisan sistem.','Back up local data (JSON/CSV/Excel), connect Google Apps Script for auto-sync, and monitor 7-layer system health.')}</div>
@@ -5635,28 +5696,59 @@ document.addEventListener('click', e => {
   else if (a === 'shiftSched') { const d=new Date(SCHED_DATE+'T00:00:00'); if (v==='prevMo'||v==='nextMo') { const targetMo=d.getMonth()+(v==='nextMo'?1:-1), day=d.getDate(); d.setDate(1); d.setMonth(targetMo); const maxD=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); d.setDate(Math.min(day,maxD)); } else { d.setDate(d.getDate()+(+v)); } SCHED_DATE=localDateStr(d); render(); }
   else if (a === 'focusBookForm') { const el=$('#bf_title'); if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>el.focus(),250); } }
   else if (a === 'bumpUmk') { S.cfg.umk=Math.round(S.cfg.umk*(+v||1.065)); save('umk'); render(); pushStack(L('UMK Disesuaikan','UMK Adjusted'),rp(S.cfg.umk),'ok'); }
-  else if (a === 'setBrandPreset') { S.cfg.brandPreset = v; S.cfg.brandIcon = 'cam'; save('theme_update'); render(); }
-  else if (a === 'setBrandDot') { S.cfg.brandRecDot = v; save('theme_update'); render(); }
-  else if (a === 'resetBrandIdentity') { S.cfg.brandPreset = 'cam'; S.cfg.brandRecDot = '#EF4444'; S.cfg.brandIcon = 'cam'; S.cfg.brandLogo = ''; S.cfg.launchTitle = 'SMART LOG'; S.cfg.launchSub = 'by KHAF PROJECT'; save('theme_update'); render(); pushStack(L('Identitas Brand Direset','Brand Identity Reset'),'','ok'); }
+  else if (a === 'setBrandPreset') {
+    const b = getBrand(); b.mode = 'preset'; b.presetId = v;
+    syncBrandMirrors(); syncLaunchScreenVisuals(); save('theme_update'); render();
+  }
+  else if (a === 'setBrandDot') {
+    const b = getBrand(); b.dotColor = v;
+    syncBrandMirrors(); syncLaunchScreenVisuals(); save('theme_update'); render();
+  }
+  else if (a === 'clearBrandCustomLogo') {
+    const b = getBrand(); b.mode = 'preset'; b.customDataUrl = '';
+    syncBrandMirrors(); syncLaunchScreenVisuals(); save('theme_update'); render();
+    pushStack(L('Logo Kustom Dihapus','Custom Logo Removed'),'','ok');
+  }
+  else if (a === 'resetBrandIdentity') {
+    S.brand = defaultBrand();
+    syncBrandMirrors(); syncLaunchScreenVisuals(); save('theme_update'); render();
+    pushStack(L('Identitas Brand Direset','Brand Identity Reset'),'','ok');
+  }
   else if (a === 'downloadPwaIcons') {
-    const src = (S.cfg.brandIcon === 'logo' && S.cfg.brandLogo) ? S.cfg.brandLogo : ('data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" color="#ffffff">${(BRAND_PRESET_ICONS.find(x=>x.id===(S.cfg.brandPreset||'cam'))||BRAND_PRESET_ICONS[0]).svg}${(S.cfg.brandRecDot||'#EF4444')!=='none'?`<circle cx="46" cy="24" r="3.2" fill="${S.cfg.brandRecDot||'#EF4444'}"/>`:''}</svg>`));
+    const b = getBrand();
+    const src = (b.mode === 'upload' && b.customDataUrl)
+      ? b.customDataUrl
+      : ('data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" color="#ffffff">${(BRAND_PRESET_ICONS.find(x=>x.id===b.presetId)||BRAND_PRESET_ICONS[0]).svg}</svg>`));
     const im = new Image();
     im.onload = () => {
       [512, 192].forEach((sz, idx) => {
         const cv = document.createElement('canvas'); cv.width = sz; cv.height = sz;
         const ctx = cv.getContext('2d');
         ctx.fillStyle = '#121216'; ctx.fillRect(0, 0, sz, sz);
-        const pad = Math.round(sz * 0.2), box = sz - pad * 2;
-        const sc = Math.min(box / Math.max(1, im.width), box / Math.max(1, im.height));
+        const pad = Math.round(sz * 0.2), box = sz - pad * 2, rad = Math.round(box * 0.26);
+        ctx.fillStyle = '#18181F';
+        ctx.beginPath();
+        ctx.moveTo(pad + rad, pad); ctx.arcTo(pad + box, pad, pad + box, pad + box, rad);
+        ctx.arcTo(pad + box, pad + box, pad, pad + box, rad); ctx.arcTo(pad, pad + box, pad, pad, rad);
+        ctx.arcTo(pad, pad, pad + box, pad, rad); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = Math.max(1, Math.round(sz * 0.004)); ctx.stroke();
+        const innerPad = Math.round(box * 0.16), innerBox = box - innerPad * 2;
+        const sc = Math.min(innerBox / Math.max(1, im.width), innerBox / Math.max(1, im.height));
         const dw = Math.round(im.width * sc), dh = Math.round(im.height * sc);
         ctx.drawImage(im, Math.round((sz - dw) / 2), Math.round((sz - dh) / 2), dw, dh);
+        if (b.dotColor !== 'none') {
+          const dotOff = Math.round(box * 0.14), dotR = Math.max(4, Math.round(box * 0.065));
+          ctx.fillStyle = b.dotColor;
+          ctx.beginPath(); ctx.arc(pad + box - dotOff, pad + dotOff, dotR, 0, Math.PI * 2); ctx.fill();
+        }
         const link = document.createElement('a');
         link.href = cv.toDataURL('image/png');
         link.download = `icon-${sz}.png`;
-        setTimeout(() => { link.click(); }, idx * 250);
+        setTimeout(() => { link.click(); }, idx * 300);
       });
       pushStack(L('Ikon 512px & 192px Diunduh','512px & 192px Icons Downloaded'), 'Upload ke folder assets/', 'ok');
     };
+    im.onerror = () => pushStack(L('Gagal Mengekspor Ikon','Failed to Export Icons'),'','er');
     im.src = src;
   }
   else if (a === 'setMood') { const mb=findMoodboard(v); if(mb){const R=document.documentElement; if(S.cfg.anim!=='none'){clearTimeout(THEME_XFADE_TMR);R.classList.add('theme-xfade');void R.offsetWidth;THEME_XFADE_TMR=setTimeout(()=>R.classList.remove('theme-xfade'),400);} if(mb.theme==='dark') S.cfg.lastDarkMoodboard=mb.id; S.cfg.moodboard=mb.id; S.theme=mb.theme; S.cfg.acc=mb.acc; S.cfg.heroIdx=mb.heroIdx; S.cfg.heroImg=''; S.cfg.heroColor=''; save('theme_update'); render(); pushStack(L('Tema Diterapkan','Theme Applied'),mb.name,'ok');} }
@@ -6318,8 +6410,42 @@ document.addEventListener('change', e => {
   if (e.target && ['md_mode','md_crew','md_gear','md_crew_fee'].includes(e.target.id)) updateInspectNetPreview();
   const el = e.target, d = el.dataset;
   if (el.id==='uploadHeroImg') { withLoader(L('Memproses latar hero...','Processing hero background...'), ()=>handleImageUpload(el.files[0],1200,u=>{S.cfg.heroImg=u;save('theme_update');render();pushStack(L('Latar Hero Diperbarui','Hero Background Updated'),'','ok');})); return; }
-  if (el.id==='uploadBrandLogo') { withLoader(L('Memproses logo sidebar...','Processing sidebar logo...'), ()=>handleImageUpload(el.files[0],256,u=>{S.cfg.brandLogo=u;save('profile_update');render();pushStack(L('Logo Sidebar Diperbarui','Sidebar Logo Updated'),'','ok');},true)); return; }
-  if (el.id==='uploadLogo') { withLoader(L('Memproses logo invoice...','Processing invoice logo...'), ()=>handleImageUpload(el.files[0],400,u=>{S.vendor.logoImg=u;save('profile_update');render();pushStack(L('Logo Invoice Diperbarui','Invoice Logo Updated'),'','ok');},true)); return; }
+  if (el.id==='uploadBrandPresetLogo') {
+    const f = el.files && el.files[0]; if (!f) return;
+    if (f.size > 8 * 1024 * 1024) { pushStack(L('File Terlalu Besar','File Too Large'), 'Maks 8 MB', 'er'); return; }
+    withLoader(L('Mengompresi logo brand...','Compressing brand logo...'), () => {
+      const rd = new FileReader();
+      rd.onload = ev => {
+        const im = new Image();
+        im.onload = () => {
+          const maxDim = 256;
+          const sc = Math.min(1, maxDim / Math.max(1, im.width, im.height));
+          let w = Math.max(1, Math.round(im.width * sc)), h = Math.max(1, Math.round(im.height * sc));
+          const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(im, 0, 0, w, h);
+          let out = cv.toDataURL('image/png');
+          if (out.length > 48000) {
+            const sc2 = Math.min(1, 192 / Math.max(1, w, h));
+            cv.width = Math.max(1, Math.round(w * sc2)); cv.height = Math.max(1, Math.round(h * sc2));
+            cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+            out = cv.toDataURL('image/webp', 0.85);
+            if (!out.startsWith('data:image/webp') || out.length > 48000) {
+              let q = 0.82; out = cv.toDataURL('image/webp', q);
+              while (out.length > 48000 && q > 0.4) { q -= 0.14; out = cv.toDataURL('image/webp', q); }
+              if (!out.startsWith('data:image/webp')) out = cv.toDataURL('image/jpeg', 0.8);
+            }
+          }
+          const b = getBrand(); b.mode = 'upload'; b.customDataUrl = out;
+          syncBrandMirrors(); syncLaunchScreenVisuals(); save('theme_update'); render();
+          pushStack(L('Logo Brand Diperbarui','Brand Logo Updated'), `${Math.round(out.length*0.75/1024)} KB`, 'ok');
+        };
+        im.onerror = () => pushStack(L('Gagal Membaca Logo','Failed to Read Logo'),'','er');
+        im.src = ev.target.result;
+      };
+      rd.readAsDataURL(f);
+    });
+    return;
+  }
   if (el.id==='ownerPinInp') {
     const val = el.value.replace(/[^0-9]/g,'').slice(0,6); el.value = val;
     if (val && val.length < 4) { pushStack(L('PIN Terlalu Pendek','PIN Too Short'), L('Gunakan 4–6 digit angka atau kosongkan.','Use 4–6 digits or leave empty.'), 'warn'); return; }
@@ -6424,6 +6550,7 @@ document.addEventListener('change', e => {
   else if (d.cfgRp) { S.cfg[d.cfgRp]=Math.max(0,parseRp(el.value)); save('cfg_update'); render(); }
   else if (d.cfgChk) { S.cfg[d.cfgChk]=el.checked?'1':''; save('cfg_update'); render(); }
   else if (d.cfgChkBool) { S.cfg[d.cfgChkBool]=el.checked; save('cfg_update'); render(); }
+  else if (d.brand) { const b = getBrand(); b[d.brand] = el.value; syncBrandMirrors(); syncLaunchScreenVisuals(); save('theme_update'); const pt = $('#brandPrevTitle'), ps = $('#brandPrevSub'); if (pt) pt.textContent = b.title || 'SMART LOG'; if (ps) ps.textContent = b.subtitle || 'by KHAF PROJECT'; }
   else if (d.cfg) { let nv = el.type==='checkbox'?el.checked:(el.type==='number'&&el.value!==''?+el.value:el.value); if(d.cfg==='goalJobs') nv=Math.max(1,Math.round(+nv||1)); if(d.cfg==='heroImg'){ const raw=String(nv||'').trim(); if(raw&&!Validate.url(raw)){ pushStack(L('URL Gambar Tidak Valid','Invalid Image URL'),L('Gunakan URL diawali https:// atau http://','Use a URL starting with https:// or http://'),'er'); el.value=''; return; } nv=raw.replace(/["'()\\]/g,''); } S.cfg[d.cfg]=nv; save('cfg_update'); render(); }
   else if (d.tier) { S.cfg.tiers[d.tier]=+el.value||0; save('edit_tier'); render(); }
   else if (d.mkl) { const [k,i]=d.mkl.split(':'); const oldN=S.katalogLayanan[+i].name; S.katalogLayanan[+i][k]=k==='category'?normCat(el.value):(k==='name'||k==='deliverables'||k==='diff')?el.value.trim():Math.max(0,+el.value||0); if(k==='name'&&oldN!==el.value.trim()){ S.templates.forEach(tp=>{if(tp.svc===oldN)tp.svc=el.value.trim();}); if(C_JOB.svc===oldN)C_JOB.svc=el.value.trim(); } save('edit_kl'); if(V==='settings')render(); }

@@ -384,7 +384,7 @@ async function extractRafPreview(file) {
  * @returns {Promise<{previewBlob: Blob|null, timestamp: number, orientation: number, exifMeta: Object, sourceType: string, isCorrupt?: boolean, error?: string}>}
  */
 export async function extractPhotoPreviewAndMeta(file) {
-  if (!file || file.size === 0 || file.size < 64) {
+  if (!file || file.size === 0) {
     return {
       previewBlob: null,
       timestamp: file?.lastModified || 0,
@@ -403,17 +403,7 @@ export async function extractPhotoPreviewAndMeta(file) {
     if (ext === 'jpg' || ext === 'jpeg') {
       const headBuf = await file.slice(0, Math.min(file.size, JPEG_HEADER_SLICE)).arrayBuffer();
       const exif = parseJpegExifHeader(headBuf);
-      if (!exif.validHeader) {
-        return {
-          previewBlob: null,
-          timestamp: file.lastModified,
-          orientation: 1,
-          exifMeta: createEmptyExifMeta(),
-          sourceType: 'corrupt-jpeg',
-          isCorrupt: true,
-          error: 'Header JPEG rusak / tidak diawali SOI (FFD8).'
-        };
-      }
+      // Jangan vonis korup hanya dari header parser manual; biarkan decoder browser yang memverifikasi.
       return {
         previewBlob: file,
         timestamp: exif.timestamp || file.lastModified,
@@ -429,17 +419,7 @@ export async function extractPhotoPreviewAndMeta(file) {
       const sigView = new DataView(sigBuf);
       const validPng = ext === 'png' && sigBuf.byteLength >= 8 && sigView.getUint32(0, false) === 0x89504E47;
       const validWebp = ext === 'webp' && sigBuf.byteLength >= 12 && sigView.getUint32(0, false) === 0x52494646 && sigView.getUint32(8, false) === 0x57454250;
-      if (!validPng && !validWebp) {
-        return {
-          previewBlob: null,
-          timestamp: file.lastModified,
-          orientation: 1,
-          exifMeta: createEmptyExifMeta(),
-          sourceType: `corrupt-${ext}`,
-          isCorrupt: true,
-          error: `Header ${ext.toUpperCase()} rusak / tidak valid.`
-        };
-      }
+      // Jangan vonis korup dari magic bytes manual; biarkan createImageBitmap browser yang memvalidasi.
       return {
         previewBlob: file,
         timestamp: file.lastModified,
@@ -521,14 +501,15 @@ export async function extractPhotoPreviewAndMeta(file) {
       };
     }
   } catch (err) {
+    const isWebImg = ['jpg', 'jpeg', 'png', 'webp'].includes(ext);
     return {
-      previewBlob: null,
+      previewBlob: isWebImg ? file : null,
       timestamp: file.lastModified,
       orientation: 1,
       exifMeta: createEmptyExifMeta(),
-      sourceType: 'corrupt-read-error',
-      isCorrupt: true,
-      error: err?.message || `File rusak / gagal dibaca: ${file.name}`
+      sourceType: 'fallback-read',
+      isCorrupt: false,
+      error: err?.message || `Lewati ekstraksi EXIF: ${file.name}`
     };
   }
 
@@ -537,8 +518,8 @@ export async function extractPhotoPreviewAndMeta(file) {
     timestamp: file.lastModified,
     orientation: 1,
     exifMeta: createEmptyExifMeta(),
-    sourceType: 'corrupt-no-preview',
-    isCorrupt: true,
-    error: `Pratinjau JPEG tidak ditemukan di dalam file RAW: ${file.name}`
+    sourceType: 'raw-no-preview-fallback',
+    isCorrupt: false,
+    error: `Pratinjau tidak ditemukan, tetap dipertahankan: ${file.name}`
   };
 }

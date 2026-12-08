@@ -255,7 +255,7 @@ export class CullingWorkerPool {
 
           try {
             // Isolasi instan file 0 KB / korup atau duplikat biner sebelum decode berat
-            if (entry.isCorrupt || entry.size === 0) {
+            if (entry.size === 0) {
               const corruptItem = {
                 ...buildBaseEntryMeta(entry),
                 timestamp: entry.lastModified || 0,
@@ -304,7 +304,7 @@ export class CullingWorkerPool {
               const file = await entry.getFile();
               const extracted = await extractPhotoPreviewAndMeta(file);
 
-              if (extracted.isCorrupt || !extracted.previewBlob) {
+              if (extracted.isCorrupt) {
                 const corruptItem = {
                   ...buildBaseEntryMeta(entry),
                   timestamp: extracted.timestamp || entry.lastModified || 0,
@@ -327,6 +327,29 @@ export class CullingWorkerPool {
                 };
                 results[idx] = corruptItem;
                 pendingBatch.push(corruptItem);
+              } else if (!extracted.previewBlob) {
+                const autoItem = {
+                  ...buildBaseEntryMeta(entry),
+                  timestamp: extracted.timestamp || entry.lastModified || 0,
+                  orientation: extracted.orientation || 1,
+                  aiCategory: 'auto',
+                  isCorrupt: false,
+                  blurScore: 80,
+                  brightness: 128,
+                  frameBrightness: 128,
+                  earLeft: null,
+                  earRight: null,
+                  smileScore: null,
+                  faceBox: null,
+                  lightingTag: 'Natural Light',
+                  sceneTag: 'Scene / Detail',
+                  isEditedVersion: false,
+                  exifMeta: extracted.exifMeta || {},
+                  dHash: '',
+                  extractError: extracted.error || ''
+                };
+                results[idx] = autoItem;
+                pendingBatch.push(autoItem);
               } else {
                 const buffer = await extracted.previewBlob.arrayBuffer();
 
@@ -339,7 +362,7 @@ export class CullingWorkerPool {
                   const handleErr = (err) => {
                     worker.removeEventListener('message', handleMsg);
                     worker.removeEventListener('error', handleErr);
-                    resMsg({ ok: false, isCorrupt: true, error: err?.message || 'Worker error' });
+                    resMsg({ ok: false, isCorrupt: false, error: err?.message || 'Worker error' });
                   };
                   worker.addEventListener('message', handleMsg);
                   worker.addEventListener('error', handleErr);
@@ -366,7 +389,7 @@ export class CullingWorkerPool {
                   ...(workerRes?.ok && workerRes.result
                     ? workerRes.result
                     : {
-                        aiCategory: workerRes?.isCorrupt ? 'corrupt' : 'passed',
+                        aiCategory: workerRes?.isCorrupt ? 'corrupt' : 'auto',
                         isCorrupt: Boolean(workerRes?.isCorrupt),
                         blurScore: workerRes?.isCorrupt ? 0 : 80,
                         brightness: 128,
@@ -393,9 +416,9 @@ export class CullingWorkerPool {
               ...buildBaseEntryMeta(entry),
               timestamp: entry.lastModified || 0,
               orientation: 1,
-              aiCategory: 'corrupt',
-              isCorrupt: true,
-              blurScore: 0,
+              aiCategory: entry.size === 0 ? 'corrupt' : 'auto',
+              isCorrupt: entry.size === 0,
+              blurScore: entry.size === 0 ? 0 : 80,
               brightness: 0,
               frameBrightness: 0,
               earLeft: null,
