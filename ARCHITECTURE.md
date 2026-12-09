@@ -1,6 +1,6 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.8.12`
+* **App Version**: `2.8.13`
 
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 
@@ -21,14 +21,14 @@
 | `js/store.js` | Modular ES Reactive Store: `safeStorageGet/Set`, auto-recovery, `AppState` (5 themes + ID/EN), `BroadcastChannel` | 195 lines (\~6.2 KB) | 
 | `js/sync-engine.js` | Modular ES Delta Sync: Outbox `CloudQueue`, 800ms pref debounce, `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `runDiagnosticAutoFix` | 284 lines (\~9.0 KB) | 
 | `Code.gs.txt` | GAS RDBMS backend (12 tables incl. `Sync_Meta`, `Log_Sortir_Foto` & `Archive_History`), fast `PING` (zero SpreadsheetApp), 600s `CacheService` (`sl_global_ver`, `sl_srv_ms`), `safeParseJson_`, `LockService` (`15000ms`), `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `heal_db_json` | 1,202 lines (\~60.0 KB) | 
-| `sortir/index.html` | **Sortir Foto Cerdas** SPA with inlined 4"–4K CSS, Loader `%` + ETA + Cancel, Sensitivity Panel, 4 Quick Tabs + Batch Bar, Thumb-Zone Zoom Modal | 944 lines (\~36.8 KB) | 
-| `sortir/js/file-adapter.js` | Hybrid File Engine (`showDirectoryPicker` + `<input webkitdirectory>`), Copy to `Foto_Terpilih` / `Siap_Edit` / `Siap_Upload`, `.xmp`, streaming ZIP, `.bat`/`.command` | 381 lines (\~12.5 KB) | 
+| `sortir/index.html` | **Sortir Foto Cerdas** SPA with inlined 4"–4K CSS, Loader `%` + ETA + Cancel, Sensitivity Panel, 4 Quick Tabs + Batch Bar, Thumb-Zone Zoom Modal | 1,189 lines (\~49.1 KB) | 
+| `sortir/js/file-adapter.js` | Hybrid File Engine (`showDirectoryPicker` + `<input webkitdirectory>`), Copy to `Foto_Terpilih` / `Siap_Edit` / `Siap_Upload`, `.xmp`, streaming ZIP, `.bat`/`.command` | 718 lines (\~24.7 KB) | 
 | `sortir/js/raw-extractor.js` | Pure `DataView` binary EXIF (`DateTimeOriginal`, `Orientation`) & embedded JPEG preview extractor for JPG/PNG/WEBP & RAW | 365 lines (\~12.0 KB) | 
-| `sortir/js/lru-cache.js` | Strict 150-thumbnail LRU Cache (`ThumbnailLRUCache`) with `URL.revokeObjectURL()` and `bitmap.close()` | 148 lines (\~4.0 KB) | 
+| `sortir/js/lru-cache.js` | Strict 150-thumbnail LRU Cache (`ThumbnailLRUCache`) with `URL.revokeObjectURL()` and `bitmap.close()` | 174 lines (\~5.0 KB) | 
 | `sortir/js/db-session.js` | IndexedDB persistence (`SmartLogSortirDB`) for 1,000–5,000 photo culling sessions | 195 lines (\~6.3 KB) | 
 | `sortir/js/culling-worker.js` | Module Web Worker: Face-ROI brightness, MediaPipe Face Landmarker WASM (`EAR < 0.18`), calibrated Face-ROI Laplacian (`*1.8`), 64-bit `dHash`, EXIF rotation | 400 lines (\~11.9 KB) | 
 | `sortir/js/worker-pool.js` | Parallel Web Worker pool (`<= 6` workers) via Standard Transferable `ArrayBuffer` (zero `SharedArrayBuffer`) + `clusterBurstPhotos` | 320 lines (\~9.6 KB) | 
-| `sortir/js/studio-ui.js` | `IntersectionObserver` + 4-concurrent thumb queue, Pinch/Double-Tap/Pan/Swipe Zoom Modal, 0ms Live Sensitivity Re-Filter, WhatsApp Client Matcher, Tab Branding | 1,459 lines (\~54.4 KB) | 
+| `sortir/js/studio-ui.js` | `IntersectionObserver` + 4-concurrent thumb queue, Pinch/Double-Tap/Pan/Swipe Zoom Modal, 0ms Live Sensitivity Re-Filter, WhatsApp Client Matcher, Tab Branding | 2,048 lines (\~78.5 KB) | 
 
 ## 2. State, Storage & Multi-Device Sync Contract
 
@@ -170,3 +170,78 @@
   * **`ASK_ASSISTANT` `modelChain` HTML/404/429 Guard (`Code.gs.txt`)**: Continues iterating through `[primaryModel, 'gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-3-flash']` when `UrlFetchApp.fetch` returns HTML (`<!DOCTYPE html>`), `404`, or `429`, and strips raw HTML tags before returning diagnostic errors to the frontend.
   * **Spreadsheet Formula Injection Guard (`Code.gs.txt` → `sanitizeCellText_`)**: Prepends `'` to any string cell value starting with `=`, `+`, `-`, or `@` before writing to Google Sheets across `upsertRowByPk_`, `batchSyncSheet_`, `appendChatLog_`, and `simpanLogSortirFoto`.
   * **Annual Archive Utility (`Code.gs.txt` → `archiveOldRecords()`)**: Moves completed `Logs` and `Projects_Archive` records older than `365` days into `Archive_History` (callable manually or via monthly Time-Driven Trigger) to keep the active workbook lightweight.
+* **v2.8.13 Sortir Foto Cerdas — High-Res 6-Slot LRU, Non-Destructive XMP, Sync Split-Compare & Session Resume**:
+  * **High-Res Preview LRU Cache (`sortir/js/lru-cache.js`)**: Added `HighResPreviewLRUCache` (`highResPreviewCache`, strict max 6 active slots) with automatic `URL.revokeObjectURL()` eviction for Zoom & Compare modes.
+  * **Non-Destructive `.XMP` Merge & Collision Guard (`sortir/js/file-adapter.js`)**: `writeXmpSidecarsChromium` uses `mergeXmpContent()` to preserve existing Lightroom `crs:` edit blocks while updating `xmp:Rating` and `xmp:Label`; `copySelectedToFolderChromium`, `exportSelectedAsZip`, and `generateOrganizerScripts` resolve duplicate filenames across subfolders via `_2`, `_3`, ... (including `.xmp` sidecars).
+  * **Overhauled `Fokus Wajah` & `Bandingkan` (`sortir/index.html` + `sortir/js/studio-ui.js`)**: Auto-targets first grid photo if none selected, auto-centers zoom on `faceBox` (or `50% 50%`) with `Fokus Wajah (100%)` <-> `Lihat Penuh (Fit)` toggle and thumb-zone review controls; Split-Screen Compare supports 2–4 checked or `clusterId` photos, real-time `Sync Zoom: ON/OFF`, Desktop side-by-side vs. Mobile `1fr 1fr` stacked rows, highest `blurScore` green highlight, eye status, per-pane Pick/Reject, and touch-device `.desktop-kbd` hiding.
+  * **Session Resume Re-Link Banner (`sortir/index.html` + `sortir/js/studio-ui.js`)**: Automatically restores the latest `SmartLogSortirDB` session on boot with a `Pilih Ulang Folder Asli untuk Ekspor` banner and disables export actions until live folder handles are re-linked.
+
+## 7. Filosofi Arsitektur & Kerangka Logika (Akar → Batang)
+
+* **5 Prinsip Akar**:
+  1. **Local-First Boot (`< 20ms`)**: Render UI langsung dari `SmartLog_DB` di `localStorage` tanpa menunggu jaringan, sambil mengirim `GET ?action=PING` non-blocking (`firePreWarmPing()`) untuk membangunkan container Google Apps Script.
+  2. **Offline-First & Zero-Data-Loss**: Seluruh mutasi di `index.html` masuk ke `CloudQueue` (`S.syncQueue`) untuk dikirim saat online; di `/sortir/`, hasil kurasi disimpan per batch ke `SmartLogSortirDB` (`IndexedDB`) dan file asli tidak pernah dipindah atau diubah.
+  3. **2-Role RBAC (`Owner` & `Client`)**: Akses Owner dilindungi `ownerPin` + `appToken`, sedangkan Client hanya melihat katalog publik, jadwal, invoice, dan galeri Drive miliknya.
+  4. **Zero-Secret di Frontend**: `index.html` tidak pernah menyimpan URL `/exec` hardcoded atau `GEMINI_API_KEY` secara default; kunci sensitif dikelola melalui `Script Properties` di GAS.
+  5. **Defensive Security & Anti-Corruption**: `safeStorageGet/Set` mencegah *double-stringify*, `LockService` (`15000ms`) mencegah tabrakan tulis GAS, dan `sanitizeCellText_` menambahkan `'` pada string berawalan `=`, `+`, `-`, `@` sebelum masuk ke sel Sheets.
+* **Alur Logika Bisnis Utama**:
+  * **Pricing & Margin V2 (`calc`)**: Menghitung `HPP`, `ohShare` (berdasarkan `gearOwn`), kompensasi kru (`katalogFreelance` + `+0%/+15%/+30%` alat), fee freelancer eksternal, hingga 5 tier margin harga jual.
+  * **SOP 5 Fase & 4 Alur Drive**: `out_client` (langsung ke klien), `in_then_out` (Fase 0 upload tim → kurasi → kirim klien), `in_review_out` (review + revisi), dan `skip_sop` (default mode Freelance), dengan pengingat otomatis batas 30 jam upload raw.
+  * **Pipeline Sortir Foto Cerdas (`/sortir/`)**: `File Engine` (`openFolderChromium` / `webkitdirectory`) → `linkRawJpegPairs` + `annotateBinaryDuplicates` (FNV-1a) → `worker-pool.js` (`<= 6` worker) → `culling-worker.js` (`raw-extractor` EXIF/preview + MediaPipe Face Landmarker EAR/Yaw + Laplacian ketajaman) → `0ms` Live Sensitivity Re-Filter → Ekspor non-destruktif (`Foto_Terpilih` + anti-collision `_2` + merge `.XMP` `crs:` + ZIP/script fallback).
+
+## 8. Pohon Fitur Lengkap (Daun Sistem)
+
+* **13 Rute Utama SPA (`index.html`)**:
+  * `home`: Ringkasan KPI studio, antrean SOP aktif, Recent Logs klik-untuk-inspeksi, dan Client Portal carousel.
+  * `calc`: Kalkulator Harga & Margin V2 (5 tier), simulator kompensasi kru/freelancer, dan simpan simulasi (`CALC_SIM_KEY`).
+  * `catalog`: Katalog Layanan (`katalogLayanan`), Volume (`katalogVolume`), Kru/Freelance (`katalogFreelance`), dan Modifiers.
+  * `catat`: Form pencatatan pekerjaan + Quick Templates + status hint + `<details class="adv">` progressive disclosure.
+  * `log`: Riwayat Log Pekerjaan, pencarian global, filter, modal **Inspeksi & Edit Detail Job** (100% paritas dengan create), dan Tempat Sampah (`purgeTrash`).
+  * `sum`: Ringkasan & grafik analitik performa finansial studio.
+  * `sched`: Jadwal sesi & integrasi pembuatan acara Google Calendar (`create_gcal_event`).
+  * `tasks`: Manajemen tugas operasional studio terkait proyek.
+  * `inv`: Editor & Arsip Invoice dengan generator Canvas → PNG/PDF download dan sinkronisasi kop vendor (`S.vendor.logoImg`).
+  * `ai`: Smart Assistant (`ASK_ASSISTANT`) berbasis telemetri real-time, 21-feature Knowledge Graph, 10-turn memory, dan contextual action bar.
+  * `notif`: Pusat notifikasi sistem & peringatan batas waktu SOP.
+  * `help`: Panduan pengguna & dokumentasi ringkas (termasuk panduan mode Client).
+  * `settings`: Tab `Data & Cloud` (GAS URL, `appToken`, Gemini Model `gemini-3.8-flash` / `gemini-4-hydrogen`, **Deep Self-Check 6 Lapisan** `18000ms` sequential + auto-flush), `Appearance` (5 tema, 10 aksen, Identitas Brand `S.brand` & Launch Screen + export ikon PNG `512px`/`192px`), dan `Profile`.
+* **Sub-Aplikasi `/sortir/`**:
+  * Pemindaian paralel lokal (JPG/PNG/WEBP + CR2/CR3/NEF/ARW/RAF/DNG), deteksi duplikat biner, deteksi kedipan/ketajaman/gaya pencahayaan, `0ms` slider sensitivitas, **Fokus Wajah** (100% eye-zoom `faceBox` + 6-slot High-Res LRU), **Bandingkan** (2–4 panel split-screen `Sync Zoom: ON/OFF` + highlight `blurScore` tertinggi), **Daftar Klien** WhatsApp matcher, **Session Resume** re-link banner, dan ekspor `.XMP` non-destruktif / folder / ZIP / `.bat` / `.command`.
+* **PWA & Halaman Fallback**:
+  * `sw.js` (`smartlog-offline-v2.8.11`), `manifest.json`, `404.html` (resolusi path dinamis + `Previous Page`), dan `offline.html` (cek status live + `tryReconnect()` + bypass `?offline=1`).
+
+## 9. Design System, UI/UX & Motion Spec
+
+* **Tema & Kontras**: 5 tema terkalibrasi (`studio-default`, `midnight-peach`, `cobalt-cyber`, `velvet-obsidian`, `nordic-alabaster`), 10 aksen gradien, variabel `--bg-app`, serta guard kontras WCAG AA berbasis luminance YIQ (`--accent-fg` / `--accent-text-safe`).
+* **Katalog Animasi (`@keyframes`)**:
+  * **Transisi Halaman & Kartu (`index.html`)**: `viewIn` (`6px` slide + fade), `cardRise`, `subTabIn`, `accReveal`, `popIn`, `popDown`, `toastIn`, `drawerSlide`, `slideUpSheet` (mobile bottom sheet), `themePop`, `langPop`, `mobPopIn`, dan `.row-removing` (`260–280ms` collapse).
+  * **Loader & Status (`index.html` + `/sortir/`)**: 5-dot launch/loading wave (`dotM1`–`dotM5` di `index.html`, `waveMerge` + `250ms` `.closing` scale-fade di `/sortir/`), `aiDot` (typing indicator), `diagFlow` / `diagPulse` + `rAF` GPU `scaleX` bar pada Self-Check, serta `cardReveal` stagger (`20ms`–`220ms`) pada grid `/sortir/`.
+  * **Interaksi SVG Fallback (`404.html` & `offline.html`)**: `plugL`/`plugR`/`sparkPulse` (`404.html`) dan `cloudFloat`/`boltFlash`/`wifiPing`/`ringSpin` (`offline.html`) lengkap dengan *pointer-parallax* dan *tap-spark/pulse*.
+* **Aksesibilitas & Ergonomi Sentuh**: Target sentuh minimum `44×44px` pada `<= 767px`, `.desktop-kbd` tersembunyi pada `@media (hover: none), (pointer: coarse)`, `:focus-visible` ring, `env(safe-area-inset-*)`, dan dukungan `@media (prefers-reduced-motion: reduce)`.
+
+## 10. Kamus Skema RDBMS (12 Tabel) & Kontrak Endpoint `Code.gs.txt`
+
+* **12 Tabel Google Sheets (`SCHEMA_SPECS`)**:
+  1. `SmartLog_DB`: `state_json`, `updated_at`, `version` (state JSON utama terpecah chunk `45.000` char/sel).
+  2. `AI_System_Prompt`: `parameter`, `content` (override instruksi sistem Asisten AI).
+  3. `Users`: `user_id`, `role`, `name`, `email`, `phone`, `created_at`, `updated_at`, `updated_by`.
+  4. `Packages`: `package_id`, `category`, `name`, `mode`, `public_price`, `kuota_min`, `kuota_max`, `tipe_alur`, `show_public`, `created_at`, `updated_at`, `updated_by`.
+  5. `Projects`: 24 kolom (`project_id`, `client_id`, `package_id`, `title`, `event_date`, `event_time`, `status`, `paid`, `stage`, `link_gdrive_utama`, `sop_status`, `label_antrean`, kuota/revisi, 4 timestamp fase SOP, `created_at`, `updated_at`, `updated_by`).
+  6. `Projects_Archive`: 24 kolom identik dengan `Projects` (proyek selesai > 14 hari dari `archiveExpiredProjects_`).
+  7. `Logs`: 15 kolom (`log_id`, `project_id`, `client_id`, `package_id`, `event_date`, `title`, `mode`, `hours_actual`, `direct_cost`, `income`, `net_profit`, `status`, `created_at`, `updated_at`, `updated_by`).
+  8. `Tasks`: `task_id`, `project_id`, `title`, `due_date`, `priority`, `done`, `created_at`, `updated_at`, `updated_by`.
+  9. `ChatHistory`: `chat_id`, `role`, `client_id`, `question`, `reply`, `created_at`, `updated_at`, `updated_by`.
+  10. `Log_Sortir_Foto`: `session_id`, `project_name`, `session_date`, `total_photos`, `passed_photos`, `rejected_photos`, `best_shots`, `created_at`, `updated_at`, `updated_by`.
+  11. `Sync_Meta`: `key`, `value`, `updated_at` (`global_version` untuk `CHECK_VERSION`).
+  12. `Archive_History`: `record_type`, `record_id`, `project_id`, `status`, `record_date`, `title_or_client`, `amount_or_info`, `archived_at`, `raw_payload_json` (arsip tahunan > 365 hari via `archiveOldRecords()`).
+* **Endpoint `doGet` / `doPost` (`Code.gs.txt`)**:
+  * `PING` (`GET`/`POST` cepat tanpa `SpreadsheetApp`), `CHECK_VERSION` (`CacheService` 600s), `sync_pull` / `sync_pull_owner`, `sync_push`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `ASK_ASSISTANT`, `SAVE_AI_CONFIG`, `deep_self_check`, `auto_heal` (`heal_db_json`), `create_gcal_event`, dan `simpan_log_sortir_foto`.
+
+## 11. Timeline Milestone Versi
+
+* **Periode Pengembangan Aktif (V2 → v2.8.13)**: 3–9 Desember 2026 (~6 hari iterasi intensif).
+
+* **`v2.5.0` (Fondasi V2)**: Arsitektur SPA 13 rute, Kalkulator 5-tier, 5-Fase SOP, dan integrasi awal Google Sheets + PWA.
+* **`v2.8.2` – `v2.8.6` (Desain, Kognitif AI, & Mobile Polish)**: Mini-Rail Sidebar, 5 Tema + YIQ, Identitas Brand `S.brand`, Crew vs. Freelancer Rate Card, 4-Flow SOP Drive, Upgrade `ASK_ASSISTANT`, `/sortir/` RAW+JPG Pair & FNV-1a Duplicate, serta perbaikan scrim & accordion mobile `360px`.
+* **`v2.8.7` – `v2.8.11` (Stabilitas Produksi & Offline Hardening)**: Refactor Launch Screen `1800ms`, perbaikan timeout `/sortir/` (`15000ms`) & portal `#styleFilterBtn`, migrasi model `gemini-3.8-flash`, auto-prune `SmartLogSortirDB` (15 sesi), serta hardening `404.html`, `offline.html`, dan `sw.js` (`?offline=1`).
+* **`v2.8.12` – `v2.8.13` (Ketahanan Skala Panjang & Kurasi Pro — Saat Ini, Des 2026)**: Sequential Warm-Up `18000ms` + Auto-Flush `CloudQueue`, sanitasi HTML error Gemini & Formula Injection Guard, `archiveOldRecords()` (`Archive_History`), High-Res 6-slot LRU, non-destructive `.XMP` merge, anti-collision `_2`, **Fokus Wajah** `faceBox` 100%, **Bandingkan** 2–4 panel sync zoom, dan **Session Resume** re-link banner.

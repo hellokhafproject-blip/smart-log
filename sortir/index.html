@@ -259,6 +259,28 @@ button { cursor: pointer; border: 0; background: none; }
 .stage-select:hover { border-color: var(--accent); }
 .stage-select option { background-color: #18181b; color: #f4f4f5; }
 
+/* Session Resume Re-Link Banner */
+.relink-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(124, 58, 237, 0.12));
+  border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.relink-banner.hidden { display: none; }
+.relink-banner-msg {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+  color: #fde68a;
+  min-width: 0;
+}
+
 /* Batch Bar & Sensitivity Panel */
 .sub-bar {
   display: flex;
@@ -358,7 +380,7 @@ button { cursor: pointer; border: 0; background: none; }
   animation: cardReveal .26s cubic-bezier(.22, 1, .36, 1) both;
 }
 .photo-card:hover { border-color: var(--border-strong); }
-.photo-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.38); }
+.photo-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 10px 24px rgba(124, 58, 237, 0.28); }
 .photo-card.is-picked { border-color: rgba(16, 185, 129, 0.58); }
 .photo-card.is-rejected { opacity: 0.5; }
 
@@ -404,6 +426,24 @@ button { cursor: pointer; border: 0; background: none; }
   background: rgba(9, 9, 11, 0.82); border: 1px solid var(--border-strong);
   font-size: 10px; font-weight: 700; color: #d4d4d8; text-transform: uppercase;
 }
+
+.card-check-btn {
+  position: absolute; bottom: 8px; right: 8px; z-index: 3;
+  width: 26px; height: 26px; border-radius: 8px;
+  background: rgba(9, 9, 11, 0.78);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  color: transparent;
+  display: grid; place-items: center;
+  backdrop-filter: blur(6px);
+  transition: all .14s ease;
+}
+.card-check-btn:hover { border-color: var(--accent); background: rgba(24, 24, 27, 0.92); }
+.card-check-btn.checked {
+  background: var(--accent);
+  border-color: #ddd6fe;
+  color: #fff;
+}
+.card-check-btn > svg { pointer-events: none; }
 
 .photo-meta { padding: 9px 11px; display: flex; flex-direction: column; gap: 5px; }
 .photo-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -478,6 +518,7 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 12px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;
   background: rgba(24, 24, 27, 0.9);
+  flex-wrap: wrap;
 }
 .modal-title {
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
@@ -527,12 +568,74 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
   .desktop-kbd { display: none !important; }
 }
 
-.compare-grid { width: 100%; height: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.compare-pane { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
-.compare-pane-head { padding: 9px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; }
-.compare-pane-head span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.compare-pane-img { flex: 1; min-height: 0; background: #0d0d10; display: grid; place-items: center; overflow: hidden; padding: 6px; }
-.compare-pane-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+/* Synchronized Split-Screen Compare */
+.compare-grid {
+  width: 100%; height: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
+  gap: 10px;
+  overflow-y: auto;
+}
+.compare-grid[data-count="3"] { grid-template-columns: repeat(3, 1fr); }
+.compare-grid[data-count="4"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+
+.compare-pane {
+  display: flex; flex-direction: column; min-height: 0;
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius-md); overflow: hidden;
+}
+.compare-pane.is-picked { border-color: rgba(16, 185, 129, 0.65); }
+.compare-pane.is-rejected { opacity: 0.6; }
+.compare-pane-head {
+  padding: 8px 11px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12px; font-weight: 600; flex-wrap: wrap;
+}
+.compare-pane-title {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px;
+}
+.compare-pane-badges {
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+}
+.cmp-pill {
+  padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+  background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.cmp-pill.cmp-score-best {
+  background: var(--emerald-soft); border-color: var(--emerald); color: #6ee7b7;
+}
+.cmp-pill.cmp-eye-ok { color: #93c5fd; border-color: rgba(147, 197, 253, 0.3); }
+.cmp-pill.cmp-eye-closed { background: var(--amber-soft); border-color: var(--amber); color: #fcd34d; }
+
+.compare-pane-img {
+  position: relative; flex: 1; min-height: 0; background: #0d0d10;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; touch-action: none; user-select: none; cursor: grab;
+}
+.compare-pane-img:active { cursor: grabbing; }
+.compare-pane-img img {
+  max-width: 100%; max-height: 100%; object-fit: contain;
+  transform-origin: center center; will-change: transform; pointer-events: none;
+}
+.compare-pane-foot {
+  padding: 7px 10px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  background: rgba(24, 24, 27, 0.92);
+}
+
+.cmp-picker-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px; max-height: 50dvh; overflow-y: auto; margin: 10px 0 14px;
+}
+.cmp-pick-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--panel-2);
+  font-size: 12px; text-align: left; cursor: pointer;
+}
+.cmp-pick-item.active { border-color: var(--accent); background: var(--accent-soft); }
 
 .dialog-card {
   width: min(560px, 94vw);
@@ -577,7 +680,7 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
 /* 4K & Ultrawide */
 @media (min-width: 1920px) {
   body { font-size: 15px; }
-  .topbar, .toolbar, .sub-bar, .sensitivity-panel { padding-left: clamp(24px, 2.5vw, 48px); padding-right: clamp(24px, 2.5vw, 48px); }
+  .topbar, .toolbar, .sub-bar, .sensitivity-panel, .relink-banner { padding-left: clamp(24px, 2.5vw, 48px); padding-right: clamp(24px, 2.5vw, 48px); }
   .workspace { padding: 20px clamp(24px, 2.5vw, 48px) 96px; }
   .shortcut-bar { padding: 11px clamp(24px, 2.5vw, 48px); font-size: 13px; }
 }
@@ -588,7 +691,7 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
 }
 
 /* Mobile & Small Phones (4" 320px -> 768px) */
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .app-shell { height: auto; min-height: 100dvh; overflow: visible; }
   .topbar { position: sticky; top: 0; z-index: 30; padding: 9px 12px; gap: 8px; }
   .title-wrap h1 { font-size: 14.5px; }
@@ -597,7 +700,7 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
   .toolbar { padding: 8px 12px; gap: 8px; }
   .toolbar-right { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; }
   .toolbar-right::-webkit-scrollbar { display: none; }
-  .sub-bar, .sensitivity-panel { padding: 8px 12px; }
+  .sub-bar, .sensitivity-panel, .relink-banner { padding: 8px 12px; }
   .btn { min-height: 38px; padding: 0 11px; font-size: 12px; }
   .stage-select { min-height: 36px; font-size: 13px; }
   .client-ta { font-size: 16px; min-height: 120px; }
@@ -605,7 +708,14 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
   .empty-state { margin: 14px auto; padding: 20px 14px; }
   .photo-meta { padding: 8px 9px; gap: 4px; }
   .photo-metrics { font-size: 10.5px; }
-  .compare-grid { grid-template-columns: 1fr; }
+  .compare-grid,
+  .compare-grid[data-count="2"],
+  .compare-grid[data-count="3"],
+  .compare-grid[data-count="4"] {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+    grid-auto-rows: minmax(45%, 1fr);
+  }
   .dialog-card { width: 100%; max-height: 86dvh; border-radius: 18px 18px 0 0; margin-top: auto; margin-bottom: 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
   .shortcut-bar { padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); justify-content: center; }
   .kbd-list { display: none; }
@@ -747,6 +857,18 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
       </div>
     </section>
 
+    <!-- Session Resume Re-Link Banner -->
+    <section class="relink-banner hidden" id="relinkBanner">
+      <div class="relink-banner-msg">
+        <i data-lucide="alert-triangle" width="16" height="16" style="flex-shrink:0"></i>
+        <span id="relinkBannerText">Sesi dipulihkan dari penyimpanan lokal. Hubungkan ulang folder asli untuk mengaktifkan pratinjau penuh &amp; ekspor.</span>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" id="btnRelinkFolder">
+        <i data-lucide="folder-open" width="14" height="14"></i>
+        <span>Pilih Ulang Folder Asli untuk Ekspor</span>
+      </button>
+    </section>
+
     <!-- Live Sensitivity Control Panel -->
     <section class="sensitivity-panel hidden" id="sensitivityPanel">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
@@ -816,7 +938,7 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
           </div>
           <div class="spec-card">
             <strong><i data-lucide="hard-drive" width="14" height="14" style="color:#a78bfa"></i> Hemat Memori</strong>
-            <span>Lazy loading, antrean 4-foto, dan LRU Cache 150 thumbnail aman untuk 1.000–5.000 foto.</span>
+            <span>Lazy loading, antrean 4-foto, dan LRU Cache 150 thumbnail + 6 High-Res slot aman untuk 1.000–5.000 foto.</span>
           </div>
         </div>
       </div>
@@ -833,7 +955,7 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
       <div class="kbd-list">
         <span class="kbd-item"><kbd>&larr;</kbd><kbd>&rarr;</kbd> Navigasi</span>
         <span class="kbd-item"><kbd>P</kbd> / <kbd>1</kbd> Lolos</span>
-        <span class="kbd-item"><kbd>X</kbd> / <kbd>0</kbd> Lewati</span>
+        <span class="kbd-item"><kbd>X</kbd> / <kbd>0</kbd> Tolak</span>
         <span class="kbd-item"><kbd>Spasi</kbd> Fokus Wajah</span>
         <span class="kbd-item"><kbd>C</kbd> Bandingkan</span>
       </div>
@@ -866,7 +988,7 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
     </button>
   </div>
 
-  <!-- Overhauled Modal Cek Fokus Wajah (Touch Gestures + Thumb-Zone Bar) -->
+  <!-- Overhauled Modal Cek Fokus Wajah (100% Eye-Zoom + Touch Gestures + Thumb-Zone Bar) -->
   <div class="modal-backdrop hidden" id="zoomModal">
     <div class="modal-header">
       <div class="modal-title">
@@ -876,7 +998,7 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
       </div>
       <button type="button" class="btn btn-sm" id="zoomCloseBtn" aria-label="Tutup">
         <i data-lucide="x" width="16" height="16"></i>
-        <span class="desktop-kbd">Tutup (Esc)</span>
+        <span>Tutup <span class="desktop-kbd">(Esc)</span></span>
       </button>
     </div>
     <div class="modal-body">
@@ -886,55 +1008,55 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
     </div>
     <div class="zoom-bottom-bar">
       <button type="button" class="btn btn-sm" id="zoomPrevBtn" aria-label="Sebelumnya">
-        <i data-lucide="chevron-left" width="16" height="16"></i>
+        <i data-lucide="chevron-left" width="15" height="15"></i>
+        <span>Sebelumnya</span>
       </button>
-      <button type="button" class="btn btn-sm" id="zoomToggleScale">Fit / 100%</button>
+      <button type="button" class="btn btn-sm" id="zoomToggleScale">Lihat Penuh (Fit)</button>
       <button type="button" class="btn btn-emerald btn-sm" id="zoomPickBtn">
         <i data-lucide="check-circle-2" width="15" height="15"></i>
-        <span>Pilih <span class="desktop-kbd">(P)</span></span>
+        <span>Lolos <span class="desktop-kbd">(P)</span></span>
       </button>
       <button type="button" class="btn btn-danger btn-sm" id="zoomRejectBtn">
         <i data-lucide="x-circle" width="15" height="15"></i>
-        <span>Lewati <span class="desktop-kbd">(X)</span></span>
+        <span>Tolak <span class="desktop-kbd">(X)</span></span>
       </button>
       <button type="button" class="btn btn-sm" id="zoomNextBtn" aria-label="Berikutnya">
-        <i data-lucide="chevron-right" width="16" height="16"></i>
+        <span>Berikutnya</span>
+        <i data-lucide="chevron-right" width="15" height="15"></i>
       </button>
     </div>
   </div>
 
-  <!-- Modal Bandingkan Foto (C) -->
+  <!-- Overhauled Modal Bandingkan Foto (2-4 Panel Synchronized Split-Screen Compare) -->
   <div class="modal-backdrop hidden" id="compareModal">
     <div class="modal-header">
       <div class="modal-title">
         <i data-lucide="columns-2" width="18" height="18" style="color:#a78bfa;flex-shrink:0"></i>
-        <span>Bandingkan Foto (Side-by-Side)</span>
+        <span id="compareHeaderTitle">Bandingkan Foto (2–4 Panel)</span>
       </div>
-      <button type="button" class="btn btn-sm" id="compareCloseBtn">
-        <i data-lucide="x" width="15" height="15"></i>
-        <span class="desktop-kbd">Tutup (Esc)</span>
-      </button>
+      <div class="top-actions" style="gap:6px">
+        <button type="button" class="btn btn-sm active-toggle" id="cmpSyncToggle" aria-pressed="true">Sync Zoom: ON</button>
+        <button type="button" class="btn btn-sm" id="cmpAddSwapBtn">+ Tambah / Ganti Foto</button>
+        <button type="button" class="btn btn-sm" id="compareCloseBtn">
+          <i data-lucide="x" width="15" height="15"></i>
+          <span>Tutup <span class="desktop-kbd">(Esc)</span></span>
+        </button>
+      </div>
     </div>
-    <div class="modal-body" style="padding:12px">
-      <div class="compare-grid">
-        <div class="compare-pane">
-          <div class="compare-pane-head">
-            <span id="cmpLeftName">-</span>
-            <button type="button" class="btn btn-emerald btn-sm" id="cmpPickLeft">Pilih Kiri</button>
-          </div>
-          <div class="compare-pane-img">
-            <img id="cmpLeftImg" alt="Foto Kiri">
-          </div>
-        </div>
-        <div class="compare-pane">
-          <div class="compare-pane-head">
-            <span id="cmpRightName">-</span>
-            <button type="button" class="btn btn-emerald btn-sm" id="cmpPickRight">Pilih Kanan</button>
-          </div>
-          <div class="compare-pane-img">
-            <img id="cmpRightImg" alt="Foto Kanan">
-          </div>
-        </div>
+    <div class="modal-body" style="padding:10px">
+      <div class="compare-grid" id="compareGrid" data-count="2"></div>
+    </div>
+  </div>
+
+  <!-- Sub-Modal Pilih / Ganti Foto untuk Bandingkan -->
+  <div class="modal-backdrop hidden" id="cmpPickerModal" style="z-index:95">
+    <div class="dialog-card">
+      <h3>Pilih 2–4 Foto untuk Dibandingkan</h3>
+      <p>Centang minimal 2 dan maksimal 4 foto dari tab aktif untuk dibandingkan secara paralel.</p>
+      <div class="cmp-picker-list" id="cmpPickerList"></div>
+      <div class="top-actions" style="justify-content:flex-end">
+        <button type="button" class="btn btn-sm" id="cmpPickerCancelBtn">Batal</button>
+        <button type="button" class="btn btn-primary btn-sm" id="cmpPickerApplyBtn">Terapkan Panel</button>
       </div>
     </div>
   </div>
@@ -1062,6 +1184,6 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
       window.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeMenu(); });
     })();
   </script>
-  <script type="module" src="./js/studio-ui.js?v=7"></script>
+  <script type="module" src="./js/studio-ui.js?v=8"></script>
 </body>
 </html>

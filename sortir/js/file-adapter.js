@@ -5,6 +5,8 @@
  * - Universal Fallback (Safari, Firefox): <input webkitdirectory> + Zero-Compression Streaming ZIP (fflate) + Skrip Organizer (.bat/.command) + .xmp.
  * v2.8.6: Smart RAW+JPEG Pair Linking, Binary Duplicate Fingerprinting (size + 16KB awal/akhir),
  * dan dukungan ekspor ganda (RAW + JPG + .xmp) untuk entri berpasangan.
+ * v2.8.13: Non-Destructive .XMP Sidecar Merge (mempertahankan blok crs: Lightroom) &
+ * Anti-Overwrite Filename Collision (_2, _3, ... beserta sidecar .xmp).
  */
 
 import { zipSync, Zip, ZipPassThrough } from 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js';
@@ -33,6 +35,11 @@ function getExt(filename) {
 function getStem(filename) {
   const idx = filename.lastIndexOf('.');
   return idx > 0 ? filename.slice(0, idx) : filename;
+}
+
+function getOrigExtWithDot(filename) {
+  const idx = filename.lastIndexOf('.');
+  return idx > 0 ? filename.slice(idx) : '';
 }
 
 function getDirKey(relativePath) {
@@ -208,6 +215,64 @@ function expandPairedEntries(entries) {
 }
 
 /**
+ * Menyelesaikan tabrakan nama file tujuan dalam satu sesi ekspor secara konsisten.
+ * Jika file `DSC_0001.JPG` sudah terpakai (dari subfolder kartu memori berbeda),
+ * salinannya otomatis diubah menjadi `DSC_0001_2.JPG` (dan pasangan RAW/sidecar `.xmp`
+ * ikut memakai akhiran `_2` agar tetap sinkron).
+ */
+function resolveExportPlan(selectedEntries, usedNames = new Set()) {
+  const plan = [];
+  const seenPaths = new Set();
+
+  for (const parentEntry of selectedEntries || []) {
+    const rawList = Array.isArray(parentEntry.pairedFiles) && parentEntry.pairedFiles.length
+      ? parentEntry.pairedFiles
+      : [parentEntry];
+    const groupFiles = [];
+    for (const fileEntry of rawList) {
+      if (!fileEntry || seenPaths.has(fileEntry.relativePath)) continue;
+      seenPaths.add(fileEntry.relativePath);
+      groupFiles.push(fileEntry);
+    }
+    if (!groupFiles.length) continue;
+
+    let suffixNum = 1;
+    let candidateNames = null;
+    while (true) {
+      const suffix = suffixNum === 1 ? '' : `_${suffixNum}`;
+      const proposed = groupFiles.map((fe) => {
+        const stem = fe.stem || getStem(fe.name);
+        const origExtDot = getOrigExtWithDot(fe.name);
+        const destName = `${stem}${suffix}${origExtDot}`;
+        const sourceXmpName = fe.isRaw ? `${stem}.${fe.ext}.xmp` : `${stem}.xmp`;
+        const destXmpName = fe.isRaw ? `${stem}${suffix}.${fe.ext}.xmp` : `${stem}${suffix}.xmp`;
+        return {
+          fileEntry: fe,
+          parentEntry,
+          destName,
+          sourceXmpName,
+          destXmpName
+        };
+      });
+
+      const hasCollision = proposed.some((item) => usedNames.has(item.destName.toLowerCase()));
+      if (!hasCollision) {
+        candidateNames = proposed;
+        break;
+      }
+      suffixNum++;
+    }
+
+    for (const item of candidateNames) {
+      usedNames.add(item.destName.toLowerCase());
+      plan.push(item);
+    }
+  }
+
+  return plan;
+}
+
+/**
  * Membangun konten sidecar .XMP standar Adobe Lightroom / Camera Raw.
  * @param {number} rating 0-5 (default 5 untuk Foto Lolos / Rekomendasi Terbaik)
  * @param {string} label 'Green' | 'Yellow' | 'Red' | ''
@@ -225,6 +290,66 @@ export function buildXmpContent(rating = 5, label = 'Green') {
  </rdf:RDF>
 </x:xmpmeta>
 <?xpacket end="w"?>`;
+}
+
+/**
+ * Menggabungkan rating & label baru ke file .XMP yang sudah ada secara non-destruktif,
+ * mempertahankan seluruh blok `crs:` (edit Lightroom/Camera Raw) dan metadata lainnya.
+ * @param {string} existingXml
+ * @param {number} rating
+ * @param {string} label
+ * @returns {string}
+ */
+export function mergeXmpContent(existingXml, rating = 5, label = 'Green') {
+  if (!existingXml || typeof existingXml !== 'string' || !/<rdf:Description\b/i.test(existingXml)) {
+    return buildXmpContent(rating, label);
+  }
+
+  const safeRating = Math.max(0, Math.min(5, Number(rating) || 0));
+  const safeLabel = sanitizeXml(label);
+  let merged = existingXml;
+
+  // Pastikan namespace xmlns:xmp tersedia pada rdf:Description jika belum dideklarasikan
+  if (!/xmlns:xmp\s*=/.test(merged)) {
+    merged = merged.replace(
+      /<rdf:Description\b/,
+      '<rdf:Description xmlns:xmp="http://ns.adobe.com/xap/1.0/"'
+    );
+  }
+
+  // Perbarui atau sisipkan xmp:Rating
+  if (/<xmp:Rating>[^<]*<\/xmp:Rating>/i.test(merged)) {
+    merged = merged.replace(/<xmp:Rating>[^<]*<\/xmp:Rating>/gi, `<xmp:Rating>${safeRating}</xmp:Rating>`);
+  }
+  if (/\bxmp:Rating\s*=\s*["'][^"']*["']/i.test(merged)) {
+    merged = merged.replace(/\bxmp:Rating\s*=\s*["'][^"']*["']/gi, `xmp:Rating="${safeRating}"`);
+  } else if (!/<xmp:Rating>/i.test(merged)) {
+    merged = merged.replace(
+      /(<rdf:Description\b[^>]*?)(\s*\/?>)/i,
+      `$1\n    xmp:Rating="${safeRating}"$2`
+    );
+  }
+
+  // Perbarui, sisipkan, atau bersihkan xmp:Label
+  if (safeLabel) {
+    if (/<xmp:Label>[^<]*<\/xmp:Label>/i.test(merged)) {
+      merged = merged.replace(/<xmp:Label>[^<]*<\/xmp:Label>/gi, `<xmp:Label>${safeLabel}</xmp:Label>`);
+    }
+    if (/\bxmp:Label\s*=\s*["'][^"']*["']/i.test(merged)) {
+      merged = merged.replace(/\bxmp:Label\s*=\s*["'][^"']*["']/gi, `xmp:Label="${safeLabel}"`);
+    } else if (!/<xmp:Label>/i.test(merged)) {
+      merged = merged.replace(
+        /(<rdf:Description\b[^>]*?)(\s*\/?>)/i,
+        `$1\n    xmp:Label="${safeLabel}"$2`
+      );
+    }
+  } else {
+    merged = merged
+      .replace(/\s*\bxmp:Label\s*=\s*["'][^"']*["']/gi, '')
+      .replace(/\s*<xmp:Label>[^<]*<\/xmp:Label>/gi, '');
+  }
+
+  return merged;
 }
 
 /**
@@ -344,26 +469,20 @@ export function parseFallbackFileList(fileList, onScanProgress = null) {
 }
 
 /**
- * Chromium: Menyalin file lolos (termasuk pasangan RAW + JPG) secara aman ke subfolder tujuan
- * tanpa mengubah atau memindahkan file asli.
+ * Chromium: Menyalin file lolos (termasuk pasangan RAW + JPG dan sidecar .xmp jika ada)
+ * secara aman ke subfolder tujuan tanpa menimpa file bernamakan sama dari subfolder berbeda.
  */
 export async function copySelectedToFolderChromium(rootHandle, selectedEntries, onProgress = null, targetFolder = EXPORT_FOLDER_NAME) {
   if (!rootHandle) throw new Error('Directory handle tidak tersedia.');
   const safeFolder = String(targetFolder || EXPORT_FOLDER_NAME).trim() || EXPORT_FOLDER_NAME;
   const targetDir = await rootHandle.getDirectoryHandle(safeFolder, { create: true });
 
-  const expanded = expandPairedEntries(selectedEntries);
   const usedNames = new Set();
+  const plan = resolveExportPlan(selectedEntries, usedNames);
   let copied = 0;
-  const total = expanded.length;
+  const total = plan.length;
 
-  for (const { fileEntry } of expanded) {
-    let destName = fileEntry.name;
-    if (usedNames.has(destName.toLowerCase())) {
-      destName = fileEntry.relativePath.replace(/[\\/]/g, '__');
-    }
-    usedNames.add(destName.toLowerCase());
-
+  for (const { fileEntry, destName, sourceXmpName, destXmpName } of plan) {
     const srcFile = await fileEntry.getFile();
     const destFileHandle = await targetDir.getFileHandle(destName, { create: true });
     const writable = await destFileHandle.createWritable();
@@ -376,6 +495,24 @@ export async function copySelectedToFolderChromium(rootHandle, selectedEntries, 
       await writable.close();
     }
 
+    // Ikut salin file sidecar .xmp apabila ada di folder sumber dengan nama tujuan anti-tabrakan
+    if (fileEntry.parentHandle) {
+      try {
+        const srcXmpHandle = await fileEntry.parentHandle.getFileHandle(sourceXmpName, { create: false });
+        const srcXmpFile = await srcXmpHandle.getFile();
+        const xmpText = await srcXmpFile.text();
+        if (!usedNames.has(destXmpName.toLowerCase())) {
+          usedNames.add(destXmpName.toLowerCase());
+          const destXmpHandle = await targetDir.getFileHandle(destXmpName, { create: true });
+          const xmpWritable = await destXmpHandle.createWritable();
+          await xmpWritable.write(xmpText);
+          await xmpWritable.close();
+        }
+      } catch (_) {
+        // Sidecar .xmp belum ada di folder sumber — lanjutkan tanpa error
+      }
+    }
+
     copied++;
     if (onProgress) onProgress(copied, total, destName);
   }
@@ -384,8 +521,8 @@ export async function copySelectedToFolderChromium(rootHandle, selectedEntries, 
 }
 
 /**
- * Chromium: Menulis file sidecar .XMP langsung di sebelah file asli (untuk Adobe Lightroom).
- * Jika entri berpasangan RAW + JPG, keduanya mendapat file sidecar .xmp masing-masing.
+ * Chromium: Menulis file sidecar .XMP secara non-destruktif langsung di sebelah file asli (untuk Adobe Lightroom).
+ * Jika file .xmp sudah ada, seluruh blok `crs:` (edit Lightroom) dipertahankan dan hanya xmp:Rating / xmp:Label yang diperbarui.
  */
 export async function writeXmpSidecarsChromium(entries, ratingResolver, onProgress = null) {
   const expanded = expandPairedEntries(entries);
@@ -403,9 +540,22 @@ export async function writeXmpSidecarsChromium(entries, ratingResolver, onProgre
     if (writtenNames.has(xmpKey)) continue;
     writtenNames.add(xmpKey);
 
+    let existingContent = '';
+    try {
+      const existingHandle = await fileEntry.parentHandle.getFileHandle(xmpName, { create: false });
+      const existingFile = await existingHandle.getFile();
+      existingContent = await existingFile.text();
+    } catch (_) {
+      existingContent = '';
+    }
+
+    const finalXml = existingContent
+      ? mergeXmpContent(existingContent, meta.rating, meta.label)
+      : buildXmpContent(meta.rating, meta.label);
+
     const xmpHandle = await fileEntry.parentHandle.getFileHandle(xmpName, { create: true });
     const writable = await xmpHandle.createWritable();
-    await writable.write(buildXmpContent(meta.rating, meta.label));
+    await writable.write(finalXml);
     await writable.close();
 
     written++;
@@ -416,7 +566,8 @@ export async function writeXmpSidecarsChromium(entries, ratingResolver, onProgre
 }
 
 /**
- * Universal Fallback: Ekspor paket foto lolos (termasuk pasangan RAW + JPG) sebagai Zero-Compression Streaming ZIP via fflate.
+ * Universal Fallback: Ekspor paket foto lolos (termasuk pasangan RAW + JPG & sidecar .xmp jika ada)
+ * sebagai Zero-Compression Streaming ZIP via fflate dengan anti-tabrakan nama file (`_2`, `_3`, ...).
  */
 export async function exportSelectedAsZip(selectedEntries, zipFilename = 'Foto_Terpilih.zip', onProgress = null, targetFolder = EXPORT_FOLDER_NAME) {
   const chunks = [];
@@ -436,24 +587,35 @@ export async function exportSelectedAsZip(selectedEntries, zipFilename = 'Foto_T
     if (final) doneResolve();
   });
 
-  const expanded = expandPairedEntries(selectedEntries);
   const usedNames = new Set();
-  const total = expanded.length;
+  const plan = resolveExportPlan(selectedEntries, usedNames);
+  const total = plan.length;
+  const safeFolder = String(targetFolder || EXPORT_FOLDER_NAME).trim() || EXPORT_FOLDER_NAME;
 
   for (let i = 0; i < total; i++) {
-    const { fileEntry } = expanded[i];
-    let destName = fileEntry.name;
-    if (usedNames.has(destName.toLowerCase())) {
-      destName = fileEntry.relativePath.replace(/[\\/]/g, '__');
-    }
-    usedNames.add(destName.toLowerCase());
-
+    const { fileEntry, destName, sourceXmpName, destXmpName } = plan[i];
     const file = await fileEntry.getFile();
     const buf = new Uint8Array(await file.arrayBuffer());
-    const safeFolder = String(targetFolder || EXPORT_FOLDER_NAME).trim() || EXPORT_FOLDER_NAME;
     const passFile = new ZipPassThrough(`${safeFolder}/${destName}`);
     zip.add(passFile);
     passFile.push(buf, true);
+
+    // Ikut sertakan sidecar .xmp apabila tersedia di parentHandle dengan nama anti-tabrakan
+    if (fileEntry.parentHandle) {
+      try {
+        const srcXmpHandle = await fileEntry.parentHandle.getFileHandle(sourceXmpName, { create: false });
+        const srcXmpFile = await srcXmpHandle.getFile();
+        const xmpBytes = new Uint8Array(await srcXmpFile.arrayBuffer());
+        if (!usedNames.has(destXmpName.toLowerCase())) {
+          usedNames.add(destXmpName.toLowerCase());
+          const passXmp = new ZipPassThrough(`${safeFolder}/${destXmpName}`);
+          zip.add(passXmp);
+          passXmp.push(xmpBytes, true);
+        }
+      } catch (_) {
+        // Sidecar .xmp belum ada di folder sumber
+      }
+    }
 
     if (onProgress) onProgress(i + 1, total, destName);
   }
@@ -491,34 +653,28 @@ export function exportXmpBundleAsZip(entries, ratingResolver, zipFilename = 'Lab
 
 /**
  * Universal Fallback: Generator skrip organizer otomatis (.bat Windows & .command macOS)
- * Menyalin kedua file (RAW + JPG) jika entri berpasangan.
+ * Menyalin kedua file (RAW + JPG) jika entri berpasangan dengan anti-tabrakan nama file (`_2`).
  */
 export function generateOrganizerScripts(selectedEntries, targetFolder = EXPORT_FOLDER_NAME) {
-  const expanded = expandPairedEntries(selectedEntries);
+  const usedNames = new Set();
+  const plan = resolveExportPlan(selectedEntries, usedNames);
   const batLines = [
     '@echo off',
     'chcp 65001 >nul',
-    `echo Menyalin ${expanded.length} file foto terpilih ke folder "${targetFolder}"...`,
+    `echo Menyalin ${plan.length} file foto terpilih ke folder "${targetFolder}"...`,
     `if not exist "${targetFolder}" mkdir "${targetFolder}"`
   ];
 
   const macLines = [
     '#!/bin/bash',
     'cd "$(dirname "$0")" || exit 1',
-    `echo "Menyalin ${expanded.length} file foto terpilih ke folder ${targetFolder}..."`,
+    `echo "Menyalin ${plan.length} file foto terpilih ke folder ${targetFolder}..."`,
     `mkdir -p "${targetFolder}"`
   ];
 
-  const usedNames = new Set();
-  for (const { fileEntry } of expanded) {
+  for (const { fileEntry, destName } of plan) {
     const winRel = fileEntry.relativePath.replace(/\//g, '\\');
     const unixRel = fileEntry.relativePath.replace(/\\/g, '/');
-
-    let destName = fileEntry.name;
-    if (usedNames.has(destName.toLowerCase())) {
-      destName = fileEntry.relativePath.replace(/[\\/]/g, '__');
-    }
-    usedNames.add(destName.toLowerCase());
 
     batLines.push(`if exist "${winRel}" copy /Y "${winRel}" "${targetFolder}\\${destName}" >nul`);
     macLines.push(`if [ -f "${unixRel}" ]; then cp -f "${unixRel}" "${targetFolder}/${destName}"; fi`);

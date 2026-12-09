@@ -1,7 +1,7 @@
 /**
  * lru-cache.js
- * Manajemen memori ketat (LRU Cache maks 150 thumbnail aktif) untuk mencegah crash
- * pada browser Safari maupun laptop RAM 8 GB saat menangani 1.000–5.000 foto.
+ * Manajemen memori ketat (LRU Cache maks 150 thumbnail aktif + HighResPreviewLRUCache maks 6 slot)
+ * untuk mencegah crash pada browser Safari maupun HP/laptop RAM terbatas saat menangani 1.000–5.000 foto.
  * Otomatis memanggil URL.revokeObjectURL() dan bitmap.close() saat item tergeser.
  */
 
@@ -63,7 +63,7 @@ export class ThumbnailLRUCache {
     if (this.cache.has(key)) {
       const existing = this.cache.get(key);
       if (existing !== value) {
-        if (existing.url && existing.url !== value.url) {
+        if (existing.url && existing.url !== value.url && existing.url.startsWith('blob:')) {
           try { URL.revokeObjectURL(existing.url); } catch (_) {}
         }
         if (existing.bitmap && existing.bitmap !== value.bitmap && typeof existing.bitmap.close === 'function') {
@@ -145,3 +145,30 @@ export class ThumbnailLRUCache {
     };
   }
 }
+
+/**
+ * HighResPreviewLRUCache
+ * Cache pratinjau resolusi penuh khusus mode Zoom & Bandingkan (Compare)
+ * dengan batas ketat maksimal 6 slot aktif agar RAM perangkat mobile tidak bocor.
+ */
+export class HighResPreviewLRUCache extends ThumbnailLRUCache {
+  /**
+   * @param {number} maxEntries Batas maksimal slot pratinjau resolusi penuh (ketat maks 6)
+   */
+  constructor(maxEntries = 6) {
+    super(150);
+    this.maxEntries = Math.max(1, Math.min(6, Number(maxEntries) || 6));
+  }
+
+  /**
+   * Menyimpan URL pratinjau resolusi penuh ke cache (maks 6 slot).
+   * @param {string} key ID unik foto
+   * @param {string|{ url?: string, bitmap?: ImageBitmap, width?: number, height?: number, byteSize?: number }} value
+   */
+  set(key, value) {
+    const normalizedInput = typeof value === 'string' ? { url: value } : (value || {});
+    return super.set(key, normalizedInput);
+  }
+}
+
+export const highResPreviewCache = new HighResPreviewLRUCache(6);
