@@ -5,6 +5,7 @@
  * - BroadcastChannel('smartlog_realtime_bus') untuk sinkronisasi instan antar-tab
  * - Reactive subscribe() / CustomEvent untuk pembaruan UI 0ms (Optimistic UI)
  * - Mendukung Bahasa ID/EN & Tema (dark, light, system, midnight-peach, cobalt-cyber, studio-default)
+ * - Mendukung privacyMode (sensor nominal uang/profit) tersinkron antar-tab
  */
 
 export const STORAGE_KEYS = {
@@ -73,6 +74,7 @@ export function createDefaultState() {
     lang: 'id',
     theme: 'dark',
     roleMode: 'owner',
+    privacyMode: false,
     jobs: [],
     logs: [],
     bookings: [],
@@ -108,6 +110,7 @@ function loadInitialState() {
   return {
     ...base,
     ...saved,
+    privacyMode: Boolean(saved.privacyMode),
     cfg: { ...base.cfg, ...(saved.cfg || {}) },
     vendor: { ...base.vendor, ...(saved.vendor || {}) }
   };
@@ -140,6 +143,7 @@ export function applyUiPreferences(state = AppState) {
       : preset.dataTheme;
   document.documentElement.dataset.theme = resolvedTheme;
   document.documentElement.dataset.themePreset = state.theme || 'dark';
+  document.documentElement.dataset.privacyMode = state.privacyMode ? 'true' : 'false';
   document.documentElement.lang = (state.lang || 'id').toLowerCase();
   if (state.cfg?.acc || preset.acc) {
     document.documentElement.style.setProperty('--pr', state.cfg?.acc || preset.acc);
@@ -148,6 +152,7 @@ export function applyUiPreferences(state = AppState) {
 
 export function updateAppState(mutator, { broadcast = true, source = 'local', changedKeys = [] } = {}) {
   const next = typeof mutator === 'function' ? mutator(AppState) : { ...AppState, ...mutator };
+  next.privacyMode = Boolean(next.privacyMode);
   next._localUpdatedAt = Date.now();
   AppState = next;
   safeStorageSet(STORAGE_KEYS.DB, AppState);
@@ -186,7 +191,13 @@ if (bus) {
     const fresh = safeStorageGet(STORAGE_KEYS.DB, null);
     if (fresh && Number(fresh._localUpdatedAt || 0) > Number(AppState._localUpdatedAt || 0)) {
       const base = createDefaultState();
-      AppState = { ...base, ...fresh, cfg: { ...base.cfg, ...(fresh.cfg || {}) }, vendor: { ...base.vendor, ...(fresh.vendor || {}) } };
+      AppState = {
+        ...base,
+        ...fresh,
+        privacyMode: Boolean(fresh.privacyMode),
+        cfg: { ...base.cfg, ...(fresh.cfg || {}) },
+        vendor: { ...base.vendor, ...(fresh.vendor || {}) }
+      };
       applyUiPreferences(AppState);
       notifySubscribers('broadcast', ev.data.changedKeys || []);
     }
