@@ -11,6 +11,7 @@ const DB_NAME = 'SmartLogSortirDB';
 const DB_VERSION = 1;
 const STORE_SESSIONS = 'sessions';
 const STORE_RESULTS = 'results';
+const MAX_SESSIONS = 15;
 
 let dbPromise = null;
 
@@ -69,7 +70,7 @@ export async function saveSessionMeta(meta) {
       syncedToSheets: Boolean(meta.syncedToSheets)
     };
     store.put(record);
-    tx.oncomplete = () => resolve(record);
+    tx.oncomplete = () => { pruneOldSessions(MAX_SESSIONS).catch(() => {}); resolve(record); };
     tx.onerror = () => reject(tx.error);
   });
 }
@@ -187,6 +188,16 @@ export async function updatePhotoUserStatus(sessionId, photoId, userStatus) {
     tx.oncomplete = () => resolve(true);
     tx.onerror = () => reject(tx.error);
   });
+}
+
+export async function pruneOldSessions(keepCount = MAX_SESSIONS) {
+  const all = await listSessions();
+  if (all.length <= keepCount) return 0;
+  const toDelete = all.slice(keepCount);
+  for (const s of toDelete) {
+    if (s && s.sessionId) await deleteSession(s.sessionId);
+  }
+  return toDelete.length;
 }
 
 export async function deleteSession(sessionId) {

@@ -1,10 +1,10 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.8.8`
+* **App Version**: `2.8.9`
 
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 
-* **Backend**: Google Apps Script (`Code.gs.txt` → Web App `/exec`) + Google Sheets RDBMS + Gemini API (`gemini-2.5-flash`)
+* **Backend**: Google Apps Script (`Code.gs.txt` → Web App `/exec`) + Google Sheets RDBMS + Gemini API (`gemini-3.8-flash`)
 
 * **RBAC Model**: 2-Role Architecture (**Owner** & **Client**) — Crew role removed to maximize core stability, bundle efficiency, and cross-device performance.
 
@@ -155,3 +155,6 @@
 * **v2.8.8 Sortir Foto Cerdas (`/sortir/`) Non-Destructive Timeout & Style Filter Portal Fix**:
   * **Zero False-Positive `isCorrupt` (`15000ms` Timeout + Browser-Truth Validation)**: Raised `DECODE_TIMEOUT_MS` in `sortir/js/culling-worker.js` from `3000ms` to `15000ms` to prevent parallel WASM/RAW cold-load timeouts; timeouts and non-decode errors fall back gracefully to `aiCategory: 'auto'` (`isCorrupt: false`) instead of quarantining healthy photos. Relaxed `sortir/js/raw-extractor.js` so only `0 Byte` files or genuine browser `createImageBitmap` decode failures are marked `isCorrupt: true`, and ensured `Semua Foto` in `sortir/js/studio-ui.js` & `sortir/js/worker-pool.js` displays all non-duplicate photos.
   * **`#styleFilterBtn` Portal & Event Delegation (`sortir/index.html` + `sortir/js/studio-ui.js`)**: Removed `disabled` lock on `#styleFilterBtn`, added `pointer-events: none` to button child icons/labels, switched dropdown binding to `document` event delegation with `stopPropagation()`, and elevated `.c-sel-ov` portal to `z-index: 999` (Desktop `getBoundingClientRect()` floating popover / Mobile `< 768px` bottom sheet).
+* **v2.8.9 Gemini Model Migration (`gemini-3.8-flash` / `gemini-4-hydrogen`), SW Cache Bump & DB Session Pruning**:
+  * **Gemini Model Chain Upgrade (`Code.gs.txt` + `index.html`)**: Replaced deprecated `gemini-2.0-flash` / `gemini-2.5-flash` defaults with `gemini-3.8-flash` (Fast & Recommended) and `gemini-4-hydrogen` (Deep Reasoning), updated `modelChain` to `[primaryModel, 'gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-3-flash']`, simplified the Settings dropdown (`gemini-3.8-flash`, `gemini-4-hydrogen`, `Custom Model ID...`), and added automatic boot migration of legacy saved model strings to `gemini-3.8-flash`.
+  * **Service Worker & IndexedDB Maintenance**: Bumped `sw.js` cache to `smartlog-offline-v2.8.9` (auto-deleting older cache keys on `activate`) and added `pruneOldSessions(15)` in `sortir/js/db-session.js` to retain only the 15 most recent culling sessions in `SmartLogSortirDB`.

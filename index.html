@@ -1866,7 +1866,7 @@ function defaultState() {
       showHero:true, showKpi:true, showAgenda:true, showCalc:true, showCatalog:true, showCatat:true, showLog:true, showSched:true, showTasks:true, showInv:true, showAi:false, showSum:true, showNotif:true, showHelp:true,
       brandName:'Smart Log', brandIcon:'cam', brandLogo:'', brandPreset:'cam', brandRecDot:'#EF4444', launchTitle:'SMART LOG', launchSub:'by KHAF PROJECT', tabTitle:'', tabIcon:'none',
       clientCtrl:{ showProgress:true, showBilling:true, lockDownload:'auto', showPortfolio:true, showConcierge:true, sessionStage:2, deliveryUrl:'' }, heroIdx:0, heroColor:'', heroImg:'', heroOverlay:0.45, heroTitle:'', heroSub:'', tabStyle:'classic', moodboard:'studio-default', lastDarkMoodboard:'studio-default',
-      nOk:true, nSt:true, autoNotif:true, autoSave:true, daily:true, dailyHour:18, gasUrl:'', webhookUrl:'', geminiKey:'', geminiModel:'gemini-3-flash', geminiCustomModel:'', aiPersona:'tactical_copilot', hasBackendAiKey:false
+      nOk:true, nSt:true, autoNotif:true, autoSave:true, daily:true, dailyHour:18, gasUrl:'', webhookUrl:'', geminiKey:'', geminiModel:'gemini-3.8-flash', geminiCustomModel:'', aiPersona:'tactical_copilot', hasBackendAiKey:false
     },
     gearOwned:[
       { id:'g1', name:'Mini PC Geekom IT13 (i7, 32GB)', cat:'Komputer', price:9900000, buyDate:'2024-03-08', lifeMo:48, resPct:0.15, photoPct:0.70, active:true },
@@ -2031,6 +2031,9 @@ function load() {
       if (p.brand && typeof p.brand === 'object') S.brand = Object.assign(defaultBrand(), p.brand);
       else S.brand = null;
       syncBrandMirrors();
+      if (['gemini-2.0-flash','gemini-2.5-flash','gemini-2.5-flash-lite','gemini-3-pro','gemini-3.5-flash-lite','gemini-1.5-flash','gemini-1.5-pro'].includes(S.cfg.geminiModel)) {
+        S.cfg.geminiModel = 'gemini-3.8-flash';
+      }
       if (S.cfg.defaultLanding) V = S.cfg.defaultLanding;
       if (p.inv) INV = Object.assign(defaultInv(), p.inv);
       if (S._lastCloudTs) LAST_CLOUD_TS = Number(S._lastCloudTs) || 0;
@@ -4504,7 +4507,7 @@ function answerSmartAssistant(qText) {
 }
 
 function getActiveAiModel() {
-  return (S.cfg.geminiModel === 'custom' ? (S.cfg.geminiCustomModel || 'gemini-3-flash') : (S.cfg.geminiModel || 'gemini-3-flash')).trim();
+  return (S.cfg.geminiModel === 'custom' ? (S.cfg.geminiCustomModel || 'gemini-3.8-flash') : (S.cfg.geminiModel || 'gemini-3.8-flash')).trim();
 }
 
 let AI_LAST_OPENERS = [], AI_LAST_TONE = 'soft', AI_ACTIVE_MODEL = '';
@@ -4678,7 +4681,7 @@ async function sendAiQuery(qText, opts = {}) {
     const contents = histSnap.map(h => ({ role: h.role, parts: [{ text: h.text }] }));
     contents.push({ role: 'user', parts: [{ text: `Persona: ${persona}. Bahasa: ${S.lang==='en'?'English':'Indonesian'}. JamLokal: ${curHr}:00. Hindari pembuka: ${AI_LAST_OPENERS.join(' | ')}. Konteks: ${ctx}\n\nPertanyaan: ${qText}` }] });
     let usedDirectMdl = mdl;
-    for (const tryMdl of [mdl, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'].filter((v,i,a)=>v&&a.indexOf(v)===i)) {
+    for (const tryMdl of [mdl, 'gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-3-flash'].filter((v,i,a)=>v&&a.indexOf(v)===i)) {
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(tryMdl)}:generateContent?key=${encodeURIComponent(key)}`, {
           method:'POST', headers:{'Content-Type':'application/json'},
@@ -5326,12 +5329,9 @@ function renderSettings() {
           <div class="g2">
             <label>${L('Model Gemini','Gemini Model')}
               <select data-cfg="geminiModel">
-                <option value="gemini-3-flash" ${(c.geminiModel||'gemini-3-flash')==='gemini-3-flash'?'selected':''}>gemini-3-flash</option>
-                <option value="gemini-3-pro" ${c.geminiModel==='gemini-3-pro'?'selected':''}>gemini-3-pro</option>
-                <option value="gemini-3.5-flash-lite" ${c.geminiModel==='gemini-3.5-flash-lite'?'selected':''}>gemini-3.5-flash-lite</option>
-                <option value="gemini-2.5-flash" ${c.geminiModel==='gemini-2.5-flash'?'selected':''}>gemini-2.5-flash</option>
-                <option value="gemini-2.5-flash-lite" ${c.geminiModel==='gemini-2.5-flash-lite'?'selected':''}>gemini-2.5-flash-lite</option>
-                <option value="custom" ${c.geminiModel==='custom'?'selected':''}>${L('Custom (Ketik Manual)','Custom (Manual)')}</option>
+                <option value="gemini-3.8-flash" ${(c.geminiModel||'gemini-3.8-flash')==='gemini-3.8-flash'?'selected':''}>gemini-3.8-flash (${L('Cepat & Disarankan','Fast & Recommended')})</option>
+                <option value="gemini-4-hydrogen" ${c.geminiModel==='gemini-4-hydrogen'?'selected':''}>gemini-4-hydrogen (${L('Penalaran Mendalam','Deep Reasoning')})</option>
+                <option value="custom" ${c.geminiModel==='custom'?'selected':''}>${L('Custom Model ID...','Custom Model ID...')}</option>
               </select>
             </label>
             <label>${L('Gaya Respons AI (Persona)','AI Persona')}
@@ -5342,7 +5342,7 @@ function renderSettings() {
               </select>
             </label>
           </div>
-          ${c.geminiModel==='custom'?`<label>${L('Kode Model Custom','Custom Model ID')}<input data-cfg="geminiCustomModel" value="${esc(c.geminiCustomModel||'')}" placeholder="e.g. gemini-3.5-flash-lite"></label>`:''}
+          ${c.geminiModel==='custom'?`<label>${L('Kode Model Custom','Custom Model ID')}<input data-cfg="geminiCustomModel" value="${esc(c.geminiCustomModel||'')}" placeholder="e.g. gemini-3.8-flash"></label>`:''}
           <button type="button" class="btn sm" style="margin-top:8px" data-a="saveAiConfig">${L('Simpan Konfigurasi AI ke Backend','Save AI Config to Backend')}</button>
           <hr style="border:0;border-top:1px solid var(--ln);margin:14px 0">
           <h4 style="margin:0 0 6px;font-size:14px">${L('Instalasi Aplikasi (Mobile & Tablet)','App Installation (Mobile & Tablet)')}</h4>
@@ -6773,7 +6773,7 @@ async function runDeepSelfCheckClient(silent = false) {
     advStep('Menguji kuota Gemini AI langsung...','Testing Gemini AI quota directly...');
     const tAi = performance.now();
     try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash?key=' + encodeURIComponent(S.cfg.geminiKey.trim()));
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash?key=' + encodeURIComponent(S.cfg.geminiKey.trim()));
       const ms = Math.round(performance.now() - tAi);
       if (r.ok) addRes('ok', 'GeminiAPI', L('Gemini API Key aktif (HTTP 200)','Gemini API Key active (HTTP 200)'), `Respons ${ms}ms.`, ms, 'L4 · Gemini AI');
       else if (r.status === 429 || r.status === 503) { AI_FALLBACK_MODE = true; addRes('warn', 'GeminiAPI', L(`Gemini Limit/Overload (HTTP ${r.status}) — Fallback Mode Aktif`, `Gemini Limit/Overload (HTTP ${r.status}) — Fallback Mode Active`), 'Smart Assistant dialihkan ke FAQ lokal.', ms, 'L4 · Gemini AI', 'enable_ai_fallback'); }
