@@ -1,6 +1,6 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.8.9`
+* **App Version**: `2.8.11`
 
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 
@@ -158,3 +158,9 @@
 * **v2.8.9 Gemini Model Migration (`gemini-3.8-flash` / `gemini-4-hydrogen`), SW Cache Bump & DB Session Pruning**:
   * **Gemini Model Chain Upgrade (`Code.gs.txt` + `index.html`)**: Replaced deprecated `gemini-2.0-flash` / `gemini-2.5-flash` defaults with `gemini-3.8-flash` (Fast & Recommended) and `gemini-4-hydrogen` (Deep Reasoning), updated `modelChain` to `[primaryModel, 'gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-3-flash']`, simplified the Settings dropdown (`gemini-3.8-flash`, `gemini-4-hydrogen`, `Custom Model ID...`), and added automatic boot migration of legacy saved model strings to `gemini-3.8-flash`.
   * **Service Worker & IndexedDB Maintenance**: Bumped `sw.js` cache to `smartlog-offline-v2.8.9` (auto-deleting older cache keys on `activate`) and added `pruneOldSessions(15)` in `sortir/js/db-session.js` to retain only the 15 most recent culling sessions in `SmartLogSortirDB`.
+* **v2.8.10 `404.html` & `offline.html` System, Accessibility & UX Hardening**:
+  * **System & Routing Resilience**: Replaced hardcoded production URL in `404.html` with dynamic root-relative resolution (`/smart-log/index.html` vs `./index.html`), added safe multi-pass `localStorage` unwrapping (`{}{` / double-stringified JSON), synced `<html lang>`, `document.title`, and `<meta name="theme-color">`, and added dynamic `--pr` glow/shadow (`color-mix`) + auto-contrast button text (`--btn-tx`).
+  * **Feedback, Accessibility & Laws of UX**: Added `404` path chip (`location.pathname`) + `Previous Page` secondary action; added live `status-pill` (`Offline Mode` / `Back Online`), `tryReconnect()` fetch ping feedback (`Checking...` / `Still offline`), and `Open Local Workspace` fallback in `offline.html`; added `:focus-visible` rings, `safe-area-inset` padding, and `@media (prefers-reduced-motion: reduce)` across both pages.
+* **v2.8.11 Network-First + Offline Shell Bypass (`?offline=1`)**:
+  * **`sw.js` (`smartlog-offline-v2.8.11`)**: Pre-caches both `./offline.html` and `./index.html` on `install`, refreshes `./index.html` in `CacheStorage` on successful online navigation, and serves cached `./index.html` when navigated with `?offline=1` while offline.
+  * **`offline.html`**: Links **Buka Mode Lokal** to `./index.html?offline=1` and verifies `caches.match('./index.html', { ignoreSearch: true })` on load so the local-mode button only appears when an offline shell is genuinely cached.

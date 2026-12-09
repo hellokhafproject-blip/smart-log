@@ -3,14 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" id="metaThemeColor" content="#121218">
 <title>Offline · Koneksi Terputus — Smart Log Studio</title>
 <style>
-  :root{--bg:#121218;--p2:#1d1c2e;--tx:#f4f4f8;--mu:#9898ad;--ln:rgba(255,255,255,.12);--pr:#6a47e0}
-  [data-theme="light"]{--bg:#f5f4fb;--p2:#ebe8fa;--tx:#181826;--mu:#63637a;--ln:rgba(24,24,38,.12);--pr:#5b3de0}
+  :root{--bg:#121218;--p2:#1d1c2e;--tx:#f4f4f8;--mu:#9e9eb5;--ln:rgba(255,255,255,.14);--pr:#6a47e0;--ok:#10b981;--warn:#f59e0b;--btn-tx:#ffffff}
+  [data-theme="light"]{--bg:#f5f4fb;--p2:#ffffff;--tx:#181826;--mu:#5c5c75;--ln:rgba(24,24,38,.14);--pr:#5b3de0}
   *{box-sizing:border-box}
-  body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:clamp(16px,4vw,48px) clamp(14px,3vw,32px);background:radial-gradient(circle at 50% 35%,rgba(106,71,224,.12),transparent 62%),var(--bg);color:var(--tx);font:clamp(14px,1.2vw,17px)/1.6 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
-  .scene{width:min(100%,clamp(420px,42vw,760px));padding:12px 8px;text-align:center;animation:fadeIn .24s ease both}
-  .illus{width:clamp(175px,36vw,300px);height:auto;margin:0 auto clamp(14px,2.2vw,26px);display:block;overflow:visible}
+  body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top)) clamp(16px,4vw,32px) calc(24px + env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 32%,color-mix(in srgb,var(--pr) 15%,transparent),transparent 62%),var(--bg);color:var(--tx);font:clamp(14px,1.2vw,16.5px)/1.6 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+  .scene{width:min(100%,560px);padding:16px 8px;text-align:center;animation:fadeIn .24s ease both}
+  .illus{width:clamp(175px,36vw,290px);height:auto;margin:0 auto clamp(14px,2.2vw,24px);display:block;overflow:visible;cursor:pointer;transition:transform .2s ease;touch-action:manipulation}
+  .illus.is-pulse .anim-cloud{transform:translateY(-14px) scale(1.04)!important;transition:transform .22s cubic-bezier(.2,1.4,.4,1)}
+  .illus.is-pulse .anim-bolt{filter:drop-shadow(0 0 12px var(--pr));transform:scale(1.25)!important}
   @keyframes fadeIn{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
   @keyframes cloudFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
   @keyframes boltFlash{0%,100%{opacity:.48;transform:scale(.92)}50%{opacity:1;transform:scale(1.1)}}
@@ -24,18 +27,27 @@
   .anim-w3{animation:wifiPing 1.5s ease-in-out infinite .5s;will-change:transform,opacity}
   .anim-ring{animation:ringSpin 8s linear infinite;transform-origin:center;transform-box:fill-box;will-change:transform}
   .anim-spark{animation:sparkPulse 1.25s ease-in-out infinite;transform-origin:center;transform-box:fill-box;will-change:transform,opacity}
-  h1{margin:8px 0 10px;font-size:clamp(22px,3.2vw,38px);font-weight:800;letter-spacing:-.02em}
-  p{margin:0 auto clamp(22px,2.8vw,34px);max-width:clamp(300px,38vw,540px);color:var(--mu);font-size:clamp(13.5px,1.35vw,18px);line-height:1.65}
+  .status-pill{display:inline-flex;align-items:center;gap:8px;margin:0 auto 10px;padding:5px 13px;border-radius:999px;background:var(--p2);border:1px solid var(--ln);font-size:12px;font-weight:700;color:var(--mu)}
+  .status-dot{width:8px;height:8px;border-radius:50%;background:var(--warn);box-shadow:0 0 8px color-mix(in srgb,var(--warn) 70%,transparent)}
+  .status-pill.is-online .status-dot{background:var(--ok);box-shadow:0 0 8px color-mix(in srgb,var(--ok) 70%,transparent)}
+  h1{margin:6px 0 10px;font-size:clamp(22px,3.2vw,36px);font-weight:800;letter-spacing:-.02em}
+  p{margin:0 auto clamp(22px,2.8vw,32px);max-width:46ch;color:var(--mu);font-size:clamp(13.5px,1.3vw,17px);line-height:1.65}
   .acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:clamp(168px,16vw,220px);min-height:clamp(44px,3.4vw,54px);padding:0 clamp(22px,2.2vw,34px);border-radius:999px;font-weight:700;font-size:clamp(14px,1.15vw,16.5px);cursor:pointer;border:1px solid transparent;background:var(--pr);color:#fff;box-shadow:0 10px 24px rgba(106,71,224,.32);transition:transform .16s ease,filter .16s ease}
-  .btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
-  .btn:active{transform:scale(.97)}
-  @media(max-width:639px){.acts{flex-direction:column;align-items:center}.btn{width:min(100%,280px)}}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:168px;min-height:46px;padding:0 24px;border-radius:999px;font-weight:700;font-size:14.5px;text-decoration:none;cursor:pointer;border:1px solid transparent;background:var(--pr);color:var(--btn-tx);box-shadow:0 10px 24px color-mix(in srgb,var(--pr) 34%,transparent);transition:transform .16s ease,filter .16s ease,border-color .16s ease}
+  .btn.ghost{background:var(--p2);color:var(--tx);border-color:var(--ln);box-shadow:none}
+  .btn:disabled{opacity:.72;cursor:wait}
+  .btn:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+  .btn.ghost:hover:not(:disabled){border-color:var(--pr);filter:none}
+  .btn:active:not(:disabled){transform:scale(.97)}
+  .btn:focus-visible{outline:2px solid var(--pr);outline-offset:3px}
+  .hint{margin-top:16px;font-size:12.5px;color:var(--warn);min-height:18px;font-weight:600}
+  @media(max-width:639px){.acts{flex-direction:column;align-items:center}.btn{width:min(100%,290px)}}
+  @media(prefers-reduced-motion:reduce){.scene,.anim-cloud,.anim-bolt,.anim-w1,.anim-w2,.anim-w3,.anim-ring,.anim-spark{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main class="scene">
-  <svg class="illus" viewBox="0 0 240 165" fill="none" aria-hidden="true">
+  <svg class="illus" id="illusOffline" viewBox="0 0 240 165" fill="none" aria-hidden="true">
     <g class="anim-cloud">
       <path d="M62 118 H172 C188 118 200 105 200 89 C200 74 189 62 174 60 C168 41 150 28 129 28 C104 28 84 47 82 71 C64 72 49 85 49 101 C49 111 55 118 62 118 Z" fill="var(--p2)" stroke="var(--pr)" stroke-opacity=".55" stroke-width="2.5"/>
       <path class="anim-bolt" d="M128 80 L112 108 H127 L120 136 L146 102 H130 L138 80 Z" fill="var(--pr)"/>
@@ -49,25 +61,120 @@
     <circle class="anim-ring" style="animation-direction:reverse" cx="192" cy="128" r="9" stroke="var(--mu)" stroke-opacity=".4" stroke-width="1.6" stroke-dasharray="4 3"/>
     <circle class="anim-spark" cx="204" cy="48" r="3" fill="var(--pr)"/>
   </svg>
+  <div class="status-pill" id="netPill" role="status" aria-live="polite">
+    <span class="status-dot"></span>
+    <span id="netLabel">Mode Offline</span>
+  </div>
   <h1 id="tTitle">Ooops! Koneksi Terputus</h1>
   <p id="tDesc">Sepertinya internet Anda sedang offline. Periksa Wi-Fi atau data seluler Anda, lalu coba muat ulang.</p>
   <div class="acts">
-    <button class="btn" id="tRetry" type="button" onclick="location.reload()">Coba Lagi</button>
+    <button class="btn" id="tRetry" type="button">Coba Lagi</button>
+    <a class="btn ghost" id="tLocal" href="./index.html?offline=1">Buka Mode Lokal</a>
   </div>
+  <div class="hint" id="retryHint" aria-live="polite"></div>
 </main>
 <script>
-try {
-  const raw = JSON.parse(localStorage.getItem('smartlog.v4.unified') || 'null');
-  if (raw && raw.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
-  else if ((!raw || raw.theme === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.setAttribute('data-theme', 'light');
-  if (raw && raw.cfg && raw.cfg.acc) document.documentElement.style.setProperty('--pr', raw.cfg.acc);
-  if (raw && raw.lang === 'en') {
+(function(){
+  function readSavedState() {
+    try {
+      let str = String(localStorage.getItem('smartlog.v4.unified') || '').trim();
+      if (!str) return null;
+      if (str.indexOf('{}{') === 0) str = str.slice(2);
+      let parsed = str;
+      for (let i = 0; i < 3 && typeof parsed === 'string'; i++) parsed = JSON.parse(parsed);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch (_) { return null; }
+  }
+  function isLightColor(hex) {
+    const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(hex || ''));
+    if (!m) return false;
+    const lum = (0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16)) / 255;
+    return lum > 0.68;
+  }
+  const raw = readSavedState();
+  const root = document.documentElement;
+  const isEn = !!(raw && raw.lang === 'en');
+  const isLight = (raw && raw.theme === 'light') || ((!raw || raw.theme === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+  if (isLight) {
+    root.setAttribute('data-theme', 'light');
+    const mt = document.getElementById('metaThemeColor');
+    if (mt) mt.setAttribute('content', '#f5f4fb');
+  }
+  if (raw && raw.cfg && raw.cfg.acc) {
+    root.style.setProperty('--pr', raw.cfg.acc);
+    if (isLightColor(raw.cfg.acc)) root.style.setProperty('--btn-tx', '#121218');
+  }
+
+  const retryBtn = document.getElementById('tRetry');
+  const localEl = document.getElementById('tLocal');
+  const pill = document.getElementById('netPill');
+  const netLabel = document.getElementById('netLabel');
+  const hint = document.getElementById('retryHint');
+
+  if (localEl) {
+    if (location.protocol === 'file:') {
+      localEl.setAttribute('href', './smart-log-v2.html?offline=1');
+    } else if ('caches' in window) {
+      localEl.style.display = 'none';
+      caches.match('./index.html', { ignoreSearch: true }).then((hit) => {
+        if (hit) localEl.style.display = '';
+      }).catch(() => {});
+    } else {
+      localEl.style.display = 'none';
+    }
+  }
+
+  if (isEn) {
+    root.lang = 'en';
+    document.title = 'Offline · No Internet Connection — Smart Log Studio';
     document.getElementById('tTitle').textContent = 'Ooops! No Internet Connection';
     document.getElementById('tDesc').textContent = 'It seems your internet is offline. Please check your Wi-Fi or mobile data and try again.';
-    document.getElementById('tRetry').textContent = 'Try Again';
+    retryBtn.textContent = 'Try Again';
+    localEl.textContent = 'Open Local Workspace';
+    netLabel.textContent = 'Offline Mode';
   }
-} catch (e) {}
-window.addEventListener('online', () => location.reload());
+
+  async function tryReconnect() {
+    retryBtn.disabled = true;
+    hint.textContent = isEn ? 'Checking connection...' : 'Memeriksa koneksi...';
+    try {
+      const target = location.protocol === 'file:' ? './smart-log-v2.html' : './index.html';
+      const res = await fetch(target + '?ping=' + Date.now(), { cache: 'no-store' });
+      if (res.ok) {
+        pill.classList.add('is-online');
+        netLabel.textContent = isEn ? 'Back Online' : 'Kembali Online';
+        location.reload();
+        return;
+      }
+    } catch (_) {}
+    retryBtn.disabled = false;
+    hint.textContent = isEn ? 'Still offline — check Wi-Fi or mobile data.' : 'Masih offline — periksa Wi-Fi atau data seluler Anda.';
+  }
+
+  retryBtn.addEventListener('click', tryReconnect);
+  const illusOff = document.getElementById('illusOffline');
+  if (illusOff && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    illusOff.addEventListener('pointermove', (e) => {
+      const r = illusOff.getBoundingClientRect();
+      const dx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 10;
+      const dy = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 8;
+      illusOff.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+    });
+    illusOff.addEventListener('pointerleave', () => { illusOff.style.transform = ''; });
+    illusOff.addEventListener('click', () => {
+      illusOff.classList.remove('is-pulse');
+      void illusOff.offsetWidth;
+      illusOff.classList.add('is-pulse');
+      setTimeout(() => illusOff.classList.remove('is-pulse'), 320);
+      tryReconnect();
+    });
+  }
+  window.addEventListener('online', () => {
+    pill.classList.add('is-online');
+    netLabel.textContent = isEn ? 'Back Online' : 'Kembali Online';
+    location.reload();
+  });
+})();
 </script>
 </body>
 </html>
