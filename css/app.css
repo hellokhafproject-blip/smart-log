@@ -399,7 +399,7 @@ table.dt tr:hover td{background:var(--p2)}
 .tabbar button{flex:1;min-height:56px;border:0;background:none;color:var(--mu);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;border-radius:14px}
 .tabbar .on{color:var(--pr)}
 [data-tabstyle="pill"] .tabbar .on{background:rgba(106,71,224,.15);color:var(--pr)}
-[data-tabstyle="floating"] .tabbar{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border:1px solid var(--border-subtle,var(--ln));border-radius:22px;box-shadow:none;filter:drop-shadow(0 -6px 18px var(--nav-shadow,rgba(0,0,0,.28)));padding:4px 8px}
+[data-tabstyle="floating"] .tabbar{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border:1px solid var(--border-subtle,var(--ln));border-radius:22px;box-shadow:0 10px 28px -4px var(--nav-shadow,rgba(0,0,0,.28));filter:none;padding:4px 8px}
 [data-tabstyle="floating"] .tabbar .on{background:var(--pr);color:var(--on)}
 .rp-box{display:inline-flex;align-items:center;background:var(--p2);border:1px solid var(--ln);border-radius:12px;overflow:hidden}
 .rp-box .rp-pfx{padding:0 8px 0 10px;font-size:12.5px;font-weight:700;color:var(--mu);user-select:none}
@@ -490,7 +490,8 @@ table.dt tr:hover td{background:var(--p2)}
 .ai-sc:hover{border-color:var(--pr)}
 .ai-sc b,.ai-sc small{display:block}
 @keyframes mobPopIn{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
-.mob-drawer-ov{position:fixed;left:0;right:0;top:0;bottom:0;height:100dvh;background:rgba(10,8,30,.42);backdrop-filter:blur(4px);z-index:120;display:flex;justify-content:flex-end;align-items:flex-end;padding:12px 12px calc(76px + env(safe-area-inset-bottom)) 12px}
+.mob-drawer-ov{position:fixed;left:0;right:0;top:0;bottom:0;height:100dvh;background:rgba(10,8,30,.42);backdrop-filter:blur(4px);z-index:165;display:flex;justify-content:flex-end;align-items:flex-end;padding:12px 12px calc(84px + env(safe-area-inset-bottom)) 12px}
+[data-tabstyle="fab"] .mob-drawer-ov{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 .mob-pop-wrap{position:relative;width:min(90vw,300px);animation:mobPopIn .18s cubic-bezier(.22,1,.36,1) both;transform-origin:bottom right}
 .mob-pop-caret{position:absolute;right:var(--caret-right,18px);bottom:-7px;width:16px;height:8px;pointer-events:none;z-index:3;display:block;overflow:visible}
 .tabbar button:focus{outline:none}
@@ -665,7 +666,7 @@ html,body{max-width:100%;overflow-x:clip;overscroll-behavior-y:contain}
 }
 @media(max-width:639px){
   .modal{align-items:end;padding:0}
-  .modal-card{width:100% !important;max-width:100% !important;border-radius:20px 20px 0 0;border-bottom:0;max-height:90vh;overflow-y:auto}
+  .modal-card{width:100% !important;max-width:100% !important;border-radius:20px 20px 0 0;border-bottom:0;max-height:90vh;overflow-y:auto;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
   [data-anim="on"] .modal-card{animation:slideUpSheet .22s cubic-bezier(.2,0,0,1)}
 }
 @media(prefers-reduced-motion:reduce){
@@ -793,12 +794,12 @@ html.theme-xfade td{
 
 /* Keep bottom tabbar crisp & unblurred above mobile popover backdrop */
 .tabbar{z-index:125!important}
-.modal{z-index:140!important}
+.modal{z-index:165!important}
 
 /* Center FAB Mobile Tab Style (Single Seamless Concentric SVG, Zoom-Safe, No Harsh Outline) */
 .tabbar{overflow:visible}
-[data-tabstyle="fab"] .tabbar{background:transparent!important;border-top:0!important;box-shadow:none!important;filter:drop-shadow(0 -6px 18px var(--nav-shadow,rgba(0,0,0,.28)));padding:0 0 env(safe-area-inset-bottom) 0!important;min-height:60px}
-.fab-svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block;overflow:visible}
+[data-tabstyle="fab"] .tabbar{background:transparent!important;border-top:0!important;box-shadow:none!important;filter:none!important;padding:0 0 env(safe-area-inset-bottom) 0!important;min-height:60px}
+.fab-svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block;overflow:visible;filter:drop-shadow(0 -4px 12px var(--nav-shadow,rgba(0,0,0,.28)))}
 [data-tabstyle="fab"] .tabbar button:not(.tab-fab){flex:1 1 0;min-width:0;min-height:60px}
 [data-tabstyle="fab"] .tabbar .on:not(.tab-fab){color:var(--pr)}
 [data-tabstyle="fab"] .tabbar .tab-fab{position:relative;flex:0 0 76px;min-height:60px;overflow:visible;padding:0;background:transparent!important}
@@ -993,7 +994,10 @@ html.is-scrolled .top{
   mask-image:linear-gradient(to bottom, transparent 0%, black 55%);
   -webkit-mask-image:linear-gradient(to bottom, transparent 0%, black 55%);
   pointer-events:none;z-index:124;
+  transition:opacity .2s ease,visibility .2s ease;
 }
+body.modal-open #mobile-nav-scrim{opacity:0;visibility:hidden}
+@media(min-width:768px){#mobile-nav-scrim{display:none!important}}
 #app-launch-screen{
   position:fixed;inset:0;width:100%;height:100dvh;min-height:100vh;z-index:9999;background:#121216;
   padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);box-sizing:border-box;
@@ -1092,7 +1096,7 @@ select.sl-native-hidden{position:absolute!important;width:1px!important;height:1
 .sl-csel-btn[aria-expanded="true"] .sl-csel-chev{transform:translateY(-50%) rotate(180deg);color:var(--pr)}
 
 .sl-csel-ov{
-  position:fixed;inset:0;z-index:160;
+  position:fixed;inset:0;z-index:165;
   background:rgba(9,9,11,.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
   display:flex;align-items:flex-end;justify-content:center;
   animation:cselFade .18s ease;
@@ -1184,9 +1188,16 @@ input[type="time"]{
 }
 
 @media (min-width: 768px) and (max-width: 900px) {
-  .app { display: block !important; padding-left: 72px !important; padding-bottom: 0 !important; overflow-x: hidden; }
+  .app { display: block !important; padding-left: var(--sidebar-collapsed, 72px) !important; padding-bottom: 0 !important; overflow-x: hidden; }
   [data-role="client"] .app { padding-left: 0 !important; }
-  [data-role="client"] .side-bg { display: none !important; }
+  [data-role="client"] .side-bg,
+  [data-role="client"] .app::before { display: none !important; }
+  :not([data-collapsed="1"]) .app::before { content: ''; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 150; pointer-events: auto; backdrop-filter: blur(2px); }
+  :not([data-collapsed="1"]) .side-bg { z-index: 154 !important; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42); }
+  :not([data-collapsed="1"]) .side { z-index: 155 !important; }
+  .set-panel .tbl-wrap, .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-right: 12px; }
+  table.dt th:last-child, table.dt td:last-child { padding-right: 14px; }
+  .mst-row { padding-right: 16px; }
   .tabbar, .mob-only { display: none !important; }
   .desk-only { display: revert !important; }
   .main { width: 100%; max-width: none !important; margin: 0 auto; padding: 0 20px 32px !important; transform: none !important; }
@@ -1224,4 +1235,27 @@ input[type="time"]{
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ==================== v2.9.4 Foldable (560-767px), Mobile Landscape & Ultrawide/8K ==================== */
+@media (min-width: 560px) and (max-width: 767px) {
+  .stats, .kpi-stack, .gear-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .tabbar { max-width: 540px; margin: 0 auto; border-radius: 22px 22px 0 0; border-left: 1px solid var(--border-subtle, var(--ln)); border-right: 1px solid var(--border-subtle, var(--ln)); }
+  [data-tabstyle="floating"] .tabbar { max-width: 540px; margin: 0 auto; border-radius: 22px; }
+  .tabbar button { font-size: 12px; }
+  .tabbar button svg, [data-tabstyle="fab"] .tabbar .tab-fab .fab-orb svg { width: 24px; height: 24px; }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .top { height: 46px; min-height: 46px; padding: 4px 16px; gap: 6px 10px; flex-wrap: nowrap; }
+  .top .eye { display: none; }
+  .top h1 { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card { padding: 10px 14px; margin: 8px 0; }
+  .hero, .hero-bento { min-height: 116px; padding: 14px 18px; }
+  .modal-card { max-height: 92dvh !important; overflow-y: auto !important; }
+  .tabbar button { min-height: 46px; }
+}
+
+@media (min-width: 1920px) {
+  .app { max-width: 1680px; margin: 0 auto; }
 }

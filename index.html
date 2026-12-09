@@ -17,7 +17,25 @@
 <style>
 html[data-device-tier="4"] .main{max-width:1680px}
 html[data-input-mode="touch"] .desktop-kbd{display:none!important}
+html.sl-skip-launch #app-launch-screen{display:none!important}
+.top-actions{min-width:0;max-width:100%}
+.top-status{min-width:0;flex-shrink:1;max-width:100%}
+.save-pill,.conn-pill{min-width:0;flex-shrink:1;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media(max-width:960px){.top-status #saveBadge{display:none!important}}
+@media(min-width:768px) and (max-width:1024px){
+  .top-actions{flex:1 1 auto;min-width:0;justify-content:flex-end;gap:6px!important}
+  .top-ctrl-row{flex:1 1 auto;min-width:0;justify-content:flex-end;flex-wrap:nowrap}
+  .top-ctrl-row .srch-wrap{flex:1 1 120px;min-width:96px;max-width:210px}
+  .top-ctrl-row .ib{flex:none;width:38px;height:38px}
+}
 </style>
+<script>
+(function(){try{
+  var p=(typeof window.matchMedia==='function'&&window.matchMedia('(display-mode: standalone)').matches)||Boolean(window.navigator&&window.navigator.standalone);
+  var s=new URLSearchParams(location.search).get('from')==='sortir'||sessionStorage.getItem('sl_skip_launch')==='1';
+  if(p||s){window.__slSkipLaunch=true;document.documentElement.classList.add('sl-skip-launch');sessionStorage.removeItem('sl_skip_launch');}
+}catch(_){}})();
+</script>
 </head>
 <body>
 <script>
@@ -151,15 +169,28 @@ function setBtnBusy(btn, busy, busyLabel='') {
   }
 }
 let _isExportingPdfOrInv = false;
+let _exportGuardTimer = null;
+function setExportingGuard(active) {
+  _isExportingPdfOrInv = Boolean(active);
+  if (_exportGuardTimer) { clearTimeout(_exportGuardTimer); _exportGuardTimer = null; }
+  if (_isExportingPdfOrInv) {
+    _exportGuardTimer = setTimeout(() => {
+      _isExportingPdfOrInv = false;
+      _exportGuardTimer = null;
+      updateBeforeUnloadGuard();
+    }, 15000);
+  }
+  updateBeforeUnloadGuard();
+}
 function updateBeforeUnloadGuard() {
   const isSyncingQueue = Boolean(
     typeof CloudAdapter !== 'undefined' &&
-    CloudAdapter.busy &&
+    CloudAdapter.busy === true &&
     typeof S !== 'undefined' &&
     Array.isArray(S.syncQueue) &&
     S.syncQueue.length > 0
   );
-  if (isSyncingQueue || _isExportingPdfOrInv) {
+  if (isSyncingQueue || _isExportingPdfOrInv === true) {
     window.onbeforeunload = (e) => {
       e.preventDefault();
       e.returnValue = '';
@@ -169,6 +200,19 @@ function updateBeforeUnloadGuard() {
     window.onbeforeunload = null;
   }
 }
+(() => {
+  try {
+    const syncModalBodyClass = () => {
+      const dr = document.getElementById('mobDrawer');
+      const hasOpen = Boolean((dr && !dr.hidden) || document.querySelector('.modal:not([hidden]), .sl-csel-ov'));
+      document.body.classList.toggle('modal-open', hasOpen);
+    };
+    const obs = new MutationObserver(syncModalBodyClass);
+    obs.observe(document.body, { childList: true });
+    const dr = document.getElementById('mobDrawer');
+    if (dr) obs.observe(dr, { attributes: true, attributeFilter: ['hidden'] });
+  } catch (_) {}
+})();
 window.addEventListener('smartlog:sync-toast', (ev) => {
   const d = ev && ev.detail;
   if (d && typeof pushStack === 'function') {
@@ -1228,7 +1272,7 @@ function syncMobileNavScrim() {
 (() => {
   try {
     const isStandalonePwa = (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches) || Boolean(window.navigator && window.navigator.standalone);
-    const fromSortir = isStandalonePwa || new URLSearchParams(location.search).get('from') === 'sortir' || sessionStorage.getItem('sl_skip_launch') === '1';
+    const fromSortir = Boolean(window.__slSkipLaunch) || isStandalonePwa || new URLSearchParams(location.search).get('from') === 'sortir' || sessionStorage.getItem('sl_skip_launch') === '1';
     if (fromSortir) {
       sessionStorage.removeItem('sl_skip_launch');
       const ls = document.getElementById('app-launch-screen');
@@ -2820,8 +2864,7 @@ function scaleInvoiceCanvasForDevice(srcCanvas) {
 
 const renderInvoiceCanvas = (cb) => window.SmartLogCanvas.renderInvoiceCanvas({ S, INV, defaultInv, rp, fmtInvDate, localDateStr }, cb);
 function downloadInvoiceJpg() {
-  _isExportingPdfOrInv = true;
-  updateBeforeUnloadGuard();
+  setExportingGuard(true);
   try {
     renderInvoiceCanvas(c => {
       try {
@@ -2832,20 +2875,17 @@ function downloadInvoiceJpg() {
         a.click();
         pushStack('Invoice JPEG Diunduh', a.download, 'ok');
       } finally {
-        _isExportingPdfOrInv = false;
-        updateBeforeUnloadGuard();
+        setExportingGuard(false);
       }
     });
   } catch (err) {
-    _isExportingPdfOrInv = false;
-    updateBeforeUnloadGuard();
+    setExportingGuard(false);
     throw err;
   }
 }
 
 function downloadInvoicePdf() {
-  _isExportingPdfOrInv = true;
-  updateBeforeUnloadGuard();
+  setExportingGuard(true);
   const allItems = INV.items.slice();
   try {
     if (allItems.length <= 8) {
@@ -2855,8 +2895,7 @@ function downloadInvoicePdf() {
           canvasToPdfDownload(scaleInvoiceCanvasForDevice(c), fn);
           pushStack(L('Invoice PDF Diunduh','Invoice PDF Downloaded'), fn, 'ok');
         } finally {
-          _isExportingPdfOrInv = false;
-          updateBeforeUnloadGuard();
+          setExportingGuard(false);
         }
       });
       return;
@@ -2872,8 +2911,7 @@ function downloadInvoicePdf() {
           canvasesToPdfDownload(canvases, fn);
           pushStack(L(`Invoice PDF (${pages.length} Hal) Diunduh`,`Invoice PDF (${pages.length} Pages) Downloaded`), fn, 'ok');
         } finally {
-          _isExportingPdfOrInv = false;
-          updateBeforeUnloadGuard();
+          setExportingGuard(false);
         }
         return;
       }
@@ -2883,8 +2921,7 @@ function downloadInvoicePdf() {
     next(0);
   } catch (err) {
     INV.items = allItems;
-    _isExportingPdfOrInv = false;
-    updateBeforeUnloadGuard();
+    setExportingGuard(false);
     throw err;
   }
 }
@@ -4684,8 +4721,7 @@ document.addEventListener('click', e => {
     });
   }
   else if (a === 'exportCatalogPdf') {
-    _isExportingPdfOrInv = true;
-    updateBeforeUnloadGuard();
+    setExportingGuard(true);
     try {
       renderPricelistCanvas(c => {
         try {
@@ -4693,13 +4729,11 @@ document.addEventListener('click', e => {
           canvasToPdfDownload(c, fn);
           pushStack(L('Pricelist PDF Diunduh','Pricelist PDF Downloaded'), fn, 'ok');
         } finally {
-          _isExportingPdfOrInv = false;
-          updateBeforeUnloadGuard();
+          setExportingGuard(false);
         }
       });
     } catch (err) {
-      _isExportingPdfOrInv = false;
-      updateBeforeUnloadGuard();
+      setExportingGuard(false);
       throw err;
     }
   }

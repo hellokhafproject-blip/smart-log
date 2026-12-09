@@ -549,27 +549,91 @@ export function getDeviceMaxPreviewDim() {
   return getAdaptiveDeviceProfile().maxPreviewPx || 2560;
 }
 
+export function applyExifOrientationTransform(ctx, orientation, drawW, drawH) {
+  const ori = Number(orientation) || 1;
+  switch (ori) {
+    case 2:
+      ctx.translate(drawW, 0);
+      ctx.scale(-1, 1);
+      break;
+    case 3:
+      ctx.translate(drawW, drawH);
+      ctx.rotate(Math.PI);
+      break;
+    case 4:
+      ctx.translate(0, drawH);
+      ctx.scale(1, -1);
+      break;
+    case 5:
+      ctx.rotate(0.5 * Math.PI);
+      ctx.scale(1, -1);
+      break;
+    case 6:
+      ctx.translate(drawH, 0);
+      ctx.rotate(0.5 * Math.PI);
+      break;
+    case 7:
+      ctx.translate(drawH, drawW);
+      ctx.rotate(0.5 * Math.PI);
+      ctx.scale(-1, 1);
+      break;
+    case 8:
+      ctx.translate(0, drawW);
+      ctx.rotate(-0.5 * Math.PI);
+      break;
+    default:
+      break;
+  }
+}
+
 export async function buildCappedPreviewBlobUrl(previewBlob, orientation = 1, maxDim = getDeviceMaxPreviewDim(), quality = 0.88) {
   if (!previewBlob) return null;
+  const ori = Number(orientation) || 1;
   let bitmap = null;
+  let applyManualRotate = false;
   try {
-    try {
-      bitmap = await createImageBitmap(previewBlob, { imageOrientation: 'from-image' });
-    } catch (_) {
-      bitmap = await createImageBitmap(previewBlob);
+    if (ori >= 2 && ori <= 8) {
+      try {
+        bitmap = await createImageBitmap(previewBlob, { imageOrientation: 'none' });
+        applyManualRotate = true;
+      } catch (_) {
+        try {
+          bitmap = await createImageBitmap(previewBlob, { imageOrientation: 'from-image' });
+        } catch (__) {
+          bitmap = await createImageBitmap(previewBlob);
+        }
+      }
+    } else {
+      try {
+        bitmap = await createImageBitmap(previewBlob, { imageOrientation: 'from-image' });
+      } catch (_) {
+        bitmap = await createImageBitmap(previewBlob);
+      }
     }
 
     const srcW = bitmap.width || 1;
     const srcH = bitmap.height || 1;
-    const scale = maxDim ? Math.min(1, maxDim / Math.max(srcW, srcH)) : 1;
-    const tw = Math.max(1, Math.round(srcW * scale));
-    const th = Math.max(1, Math.round(srcH * scale));
+    const swapDims = applyManualRotate && ori >= 5 && ori <= 8;
+    const orientedW = swapDims ? srcH : srcW;
+    const orientedH = swapDims ? srcW : srcH;
+    const scale = maxDim ? Math.min(1, maxDim / Math.max(orientedW, orientedH)) : 1;
+    const tw = Math.max(1, Math.round(orientedW * scale));
+    const th = Math.max(1, Math.round(orientedH * scale));
+    const drawW = Math.max(1, Math.round(srcW * scale));
+    const drawH = Math.max(1, Math.round(srcH * scale));
 
-    if (scale < 1) {
+    if (scale < 1 || applyManualRotate) {
       if (typeof OffscreenCanvas !== 'undefined') {
         const oc = new OffscreenCanvas(tw, th);
         const ctx = oc.getContext('2d');
-        ctx.drawImage(bitmap, 0, 0, tw, th);
+        if (applyManualRotate) {
+          ctx.save();
+          applyExifOrientationTransform(ctx, ori, drawW, drawH);
+          ctx.drawImage(bitmap, 0, 0, drawW, drawH);
+          ctx.restore();
+        } else {
+          ctx.drawImage(bitmap, 0, 0, tw, th);
+        }
         const outBlob = await oc.convertToBlob({ type: 'image/jpeg', quality });
         return { url: URL.createObjectURL(outBlob), byteSize: outBlob.size, w: tw, h: th };
       }
@@ -578,7 +642,14 @@ export async function buildCappedPreviewBlobUrl(previewBlob, orientation = 1, ma
         canvas.width = tw;
         canvas.height = th;
         const ctx = canvas.getContext('2d');
-        ctx.drawImage(bitmap, 0, 0, tw, th);
+        if (applyManualRotate) {
+          ctx.save();
+          applyExifOrientationTransform(ctx, ori, drawW, drawH);
+          ctx.drawImage(bitmap, 0, 0, drawW, drawH);
+          ctx.restore();
+        } else {
+          ctx.drawImage(bitmap, 0, 0, tw, th);
+        }
         const outBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
         if (outBlob) {
           return { url: URL.createObjectURL(outBlob), byteSize: outBlob.size, w: tw, h: th };

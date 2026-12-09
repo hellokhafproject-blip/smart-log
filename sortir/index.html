@@ -788,6 +788,7 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
 /* 4K & Ultrawide */
 @media (min-width: 1920px) {
   body { font-size: 15px; }
+  .app-shell { max-width: 1680px; margin: 0 auto; }
   .topbar, .toolbar, .sub-bar, .sensitivity-panel, .relink-banner { padding-left: clamp(24px, 2.5vw, 48px); padding-right: clamp(24px, 2.5vw, 48px); }
   .workspace { padding: 20px clamp(24px, 2.5vw, 48px) 96px; }
   .shortcut-bar { padding: 11px clamp(24px, 2.5vw, 48px); font-size: 13px; }
@@ -951,6 +952,15 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
   text-align: center;
 }
 
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .topbar { padding: 6px 12px; min-height: 46px; }
+  .toolbar { padding: 6px 12px; }
+  .dialog-card { max-height: 92dvh; overflow-y: auto; }
+  .modal-backdrop { overflow-y: auto; }
+  .modal-header { padding: 6px 12px; min-height: 44px; }
+  .zoom-stage, .compare-grid { max-height: calc(92dvh - 54px); }
+}
 </style>
 </head>
 <body>
