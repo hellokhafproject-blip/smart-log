@@ -523,3 +523,110 @@ export async function extractPhotoPreviewAndMeta(file) {
     error: `Pratinjau tidak ditemukan, tetap dipertahankan: ${file.name}`
   };
 }
+
+export function getAdaptiveDeviceProfile() {
+  if (typeof window !== 'undefined' && window.SmartLogDeviceProfiler && typeof window.SmartLogDeviceProfiler.getDeviceProfile === 'function') {
+    return window.SmartLogDeviceProfiler.getDeviceProfile();
+  }
+  const nav = typeof navigator !== 'undefined' ? navigator : {};
+  const mem = Number(nav.deviceMemory) || 0;
+  const cores = Math.max(1, Number(nav.hardwareConcurrency) || 4);
+  const vw = typeof window !== 'undefined' ? (Number(window.innerWidth) || 1280) : 1280;
+
+  if ((mem > 0 && mem <= 3) || (cores <= 4 && vw < 768)) {
+    return { tier: 1, maxWorkers: 2, aiAnalysisDim: 640, maxPreviewPx: 1280, thumbCacheMax: 60, highResCacheMax: 3, maxCompareSlots: 2, domPageSize: 30, canvasExportScale: 1.5 };
+  }
+  if ((mem > 0 && mem <= 6) || vw < 1024) {
+    return { tier: 2, maxWorkers: 4, aiAnalysisDim: 896, maxPreviewPx: 1800, thumbCacheMax: 120, highResCacheMax: 5, maxCompareSlots: 3, domPageSize: 60, canvasExportScale: 2.0 };
+  }
+  if (vw >= 1920) {
+    return { tier: 4, maxWorkers: Math.max(2, Math.min(8, cores)), aiAnalysisDim: 1280, maxPreviewPx: 3200, thumbCacheMax: 250, highResCacheMax: 12, maxCompareSlots: 4, domPageSize: 150, canvasExportScale: 3.0 };
+  }
+  return { tier: 3, maxWorkers: Math.max(2, Math.min(6, cores)), aiAnalysisDim: 1024, maxPreviewPx: 2560, thumbCacheMax: 180, highResCacheMax: 8, maxCompareSlots: 4, domPageSize: 100, canvasExportScale: 2.5 };
+}
+
+export function getDeviceMaxPreviewDim() {
+  return getAdaptiveDeviceProfile().maxPreviewPx || 2560;
+}
+
+export async function buildCappedPreviewBlobUrl(previewBlob, orientation = 1, maxDim = getDeviceMaxPreviewDim(), quality = 0.88) {
+  if (!previewBlob) return null;
+  let bitmap = null;
+  try {
+    try {
+      bitmap = await createImageBitmap(previewBlob, { imageOrientation: 'from-image' });
+    } catch (_) {
+      bitmap = await createImageBitmap(previewBlob);
+    }
+
+    const srcW = bitmap.width || 1;
+    const srcH = bitmap.height || 1;
+    const scale = maxDim ? Math.min(1, maxDim / Math.max(srcW, srcH)) : 1;
+    const tw = Math.max(1, Math.round(srcW * scale));
+    const th = Math.max(1, Math.round(srcH * scale));
+
+    if (scale < 1) {
+      if (typeof OffscreenCanvas !== 'undefined') {
+        const oc = new OffscreenCanvas(tw, th);
+        const ctx = oc.getContext('2d');
+        ctx.drawImage(bitmap, 0, 0, tw, th);
+        const outBlob = await oc.convertToBlob({ type: 'image/jpeg', quality });
+        return { url: URL.createObjectURL(outBlob), byteSize: outBlob.size, w: tw, h: th };
+      }
+      if (typeof document !== 'undefined') {
+        const canvas = document.createElement('canvas');
+        canvas.width = tw;
+        canvas.height = th;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(bitmap, 0, 0, tw, th);
+        const outBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+        if (outBlob) {
+          return { url: URL.createObjectURL(outBlob), byteSize: outBlob.size, w: tw, h: th };
+        }
+      }
+    }
+
+    return { url: URL.createObjectURL(previewBlob), byteSize: previewBlob.size, w: tw, h: th };
+  } finally {
+    if (bitmap) bitmap.close();
+  }
+}
+
+/**
+ * Menormalkan nama model kamera dari metadata EXIF untuk pengelompokan Sinkron Jam Kamera.
+ * @param {Object} exifMeta
+ * @returns {string}
+ */
+export function normalizeCameraModelName(exifMeta) {
+  if (!exifMeta || typeof exifMeta !== 'object') return '';
+  const model = String(exifMeta.model || '').replace(/\0/g, '').trim();
+  const make = String(exifMeta.make || '').replace(/\0/g, '').trim();
+  if (!model) return make;
+  if (make && !model.toLowerCase().includes(make.toLowerCase())) {
+    return `${make} ${model}`.trim();
+  }
+  return model;
+}
+
+/**
+ * Menerapkan offset menit (±) per model kamera secara non-destruktif terhadap timestamp dasar EXIF.
+ * @param {Array<Object>} results
+ * @param {Record<string, number>} offsetMinutesByModel
+ */
+export function applyCameraClockOffsets(results, offsetMinutesByModel = {}) {
+  if (!Array.isArray(results)) return results;
+  for (const item of results) {
+    if (!item) continue;
+    if (typeof item._baseTimestamp !== 'number') {
+      item._baseTimestamp = Number(item.timestamp) || 0;
+    }
+    const camName = normalizeCameraModelName(item.exifMeta);
+    const offsetMin = camName && Object.prototype.hasOwnProperty.call(offsetMinutesByModel, camName)
+      ? (Number(offsetMinutesByModel[camName]) || 0)
+      : 0;
+    item.timestamp = item._baseTimestamp > 0
+      ? Math.max(0, item._baseTimestamp + offsetMin * 60000)
+      : 0;
+  }
+  return results;
+}

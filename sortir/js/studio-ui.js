@@ -58,7 +58,7 @@ import {
   exportXmpBundleAsZip,
   downloadOrganizerScript
 } from './file-adapter.js';
-import { extractPhotoPreviewAndMeta } from './raw-extractor.js';
+import { extractPhotoPreviewAndMeta, getAdaptiveDeviceProfile, getDeviceMaxPreviewDim, buildCappedPreviewBlobUrl, normalizeCameraModelName, applyCameraClockOffsets } from './raw-extractor.js';
 import { ThumbnailLRUCache, highResPreviewCache } from './lru-cache.js';
 import {
   saveSessionMeta,
@@ -67,9 +67,17 @@ import {
   listSessions,
   loadSession
 } from './db-session.js';
-import { CullingWorkerPool } from './worker-pool.js';
+import { CullingWorkerPool, clusterBurstPhotos } from './worker-pool.js';
 
-const thumbCache = new ThumbnailLRUCache(150);
+const initialDeviceProfile = getAdaptiveDeviceProfile();
+const thumbCache = new ThumbnailLRUCache(initialDeviceProfile.thumbCacheMax || 150);
+highResPreviewCache.setMaxEntries(initialDeviceProfile.highResCacheMax || 6);
+if (typeof window !== 'undefined' && window.SmartLogDeviceProfiler && typeof window.SmartLogDeviceProfiler.onProfileChange === 'function') {
+  window.SmartLogDeviceProfiler.onProfileChange((prof) => {
+    thumbCache.setMaxEntries(prof.thumbCacheMax || 150);
+    highResPreviewCache.setMaxEntries(prof.highResCacheMax || 6);
+  });
+}
 const caps = detectFileEngineCapabilities();
 
 const PRESETS = {
@@ -95,10 +103,26 @@ const state = {
   needsRelink: false,
   isRelinking: false,
   isProcessing: false,
+  isScanning: false,
+  isExporting: false,
+  cameraOffsets: {},
   staggerReveal: false,
   pool: null,
   sensitivity: { ...PRESETS.standard }
 };
+
+function updateBeforeUnloadGuard() {
+  if (typeof window === 'undefined') return;
+  if (state.isScanning || state.isExporting) {
+    window.onbeforeunload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+      return '';
+    };
+  } else {
+    window.onbeforeunload = null;
+  }
+}
 
 const $ = (sel) => document.querySelector(sel);
 const els = {
@@ -130,6 +154,13 @@ const els = {
   batchInfoText: $('#batchInfoText'),
   btnPickAllAi: $('#btnPickAllAi'),
   btnCopyFilenames: $('#btnCopyFilenames'),
+  btnClockSync: $('#btnClockSync'),
+  clockSyncModal: $('#clockSyncModal'),
+  clockSyncList: $('#clockSyncList'),
+  btnClockSyncClose: $('#btnClockSyncClose'),
+  btnClockSyncReset: $('#btnClockSyncReset'),
+  btnClockSyncApply: $('#btnClockSyncApply'),
+  batterySaverBadge: $('#batterySaverBadge'),
   btnClientList: $('#btnClientList'),
   styleFilterSelect: $('#styleFilterSelect'),
   styleFilterBtn: $('#styleFilterBtn'),
@@ -151,6 +182,7 @@ const els = {
   zoomStage: $('#zoomStage'),
   zoomCanvasWrap: $('#zoomCanvasWrap'),
   zoomImg: $('#zoomImg'),
+  zoomDetectBadge: $('#zoomDetectBadge'),
   zoomFocusBox: $('#zoomFocusBox'),
   zoomFocusTag: $('#zoomFocusTag'),
   zoomFaceNav: $('#zoomFaceNav'),
@@ -432,6 +464,10 @@ function updateCountsAndTabs() {
   els.btnFaceZoom.disabled = !hasPhotos;
   els.btnCompare.disabled = state.filtered.length < 2;
   els.btnClientList.disabled = !hasPhotos;
+  const detectedCams = getDetectedCameraModels();
+  if (els.btnClockSync) {
+    els.btnClockSync.classList.toggle('hidden', detectedCams.length <= 1);
+  }
   els.btnExportMain.disabled = pickedCount === 0 || exportBlocked;
   els.btnExportXmp.disabled = pickedCount === 0 || exportBlocked;
   els.btnLogSheets.disabled = !hasPhotos;
@@ -560,51 +596,12 @@ function pumpThumbQueue() {
   }
 }
 
-async function buildOrientedBlobUrl(file, orientation, maxDim = null) {
+async function buildOrientedBlobUrl(file, orientation, maxDim = getDeviceMaxPreviewDim()) {
   const extracted = await extractPhotoPreviewAndMeta(file);
   const previewBlob = extracted.previewBlob;
   const ori = Number(orientation || extracted.orientation || 1);
-
-  if (!maxDim && ori === 1) {
-    return { url: URL.createObjectURL(previewBlob), byteSize: previewBlob.size, w: 0, h: 0 };
-  }
-
-  const swap = ori >= 5 && ori <= 8;
-  const bitmap = await createImageBitmap(previewBlob);
-  try {
-    const srcW = swap ? bitmap.height : bitmap.width;
-    const srcH = swap ? bitmap.width : bitmap.height;
-    const scale = maxDim ? Math.min(1, maxDim / Math.max(srcW, srcH)) : 1;
-    const tw = Math.max(1, Math.round(srcW * scale));
-    const th = Math.max(1, Math.round(srcH * scale));
-
-    if (typeof OffscreenCanvas !== 'undefined' && (scale < 1 || ori > 1)) {
-      const oc = new OffscreenCanvas(tw, th);
-      const ctx = oc.getContext('2d');
-      ctx.save();
-      if (ori === 3) {
-        ctx.translate(tw, th);
-        ctx.rotate(Math.PI);
-        ctx.drawImage(bitmap, 0, 0, tw, th);
-      } else if (ori === 6) {
-        ctx.translate(tw, 0);
-        ctx.rotate(Math.PI / 2);
-        ctx.drawImage(bitmap, 0, 0, th, tw);
-      } else if (ori === 8) {
-        ctx.translate(0, th);
-        ctx.rotate(-Math.PI / 2);
-        ctx.drawImage(bitmap, 0, 0, th, tw);
-      } else {
-        ctx.drawImage(bitmap, 0, 0, tw, th);
-      }
-      ctx.restore();
-      const outBlob = await oc.convertToBlob({ type: 'image/jpeg', quality: maxDim ? 0.82 : 0.92 });
-      return { url: URL.createObjectURL(outBlob), byteSize: outBlob.size, w: tw, h: th };
-    }
-    return { url: URL.createObjectURL(previewBlob), byteSize: previewBlob.size, w: tw, h: th };
-  } finally {
-    bitmap.close();
-  }
+  const quality = maxDim && maxDim <= 640 ? 0.82 : 0.88;
+  return buildCappedPreviewBlobUrl(previewBlob, ori, maxDim, quality);
 }
 
 async function buildThumbnailUrl(photoId) {
@@ -634,7 +631,9 @@ async function getFullPreviewUrl(photoId) {
   try {
     const file = await entry.getFile();
     const ori = state.resultMap.get(photoId)?.orientation || 1;
-    const res = await buildOrientedBlobUrl(file, ori, null);
+    const maxDim = getDeviceMaxPreviewDim();
+    const res = await buildOrientedBlobUrl(file, ori, maxDim);
+    if (!res?.url) return null;
     highResPreviewCache.set(photoId, {
       url: res.url,
       width: res.w,
@@ -809,8 +808,15 @@ async function setPhotoUserStatus(photoId, newStatus) {
   }
 }
 
+const NAV_THROTTLE_MS = 150;
+let lastNavAt = 0;
+let navRequestId = 0;
+
 function selectRelative(delta) {
   if (!state.filtered.length) return;
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (now - lastNavAt < NAV_THROTTLE_MS) return;
+  lastNavAt = now;
   const idx = state.filtered.findIndex((r) => r.photoId === state.selectedId);
   const nextIdx = idx === -1 ? 0 : Math.max(0, Math.min(state.filtered.length - 1, idx + delta));
   const nextItem = state.filtered[nextIdx];
@@ -879,8 +885,22 @@ function syncZoomCanvasSize() {
 
 function updateZoomFocusOverlay(item, faceIdx = zState.faceIndex) {
   const faces = getItemFaces(item);
+  const detectedFaceCount = Number(item?.facesDetected || 0);
+
+  if (els.zoomDetectBadge) {
+    if (detectedFaceCount > 0) {
+      els.zoomDetectBadge.textContent = `${detectedFaceCount} Wajah Terdeteksi`;
+      els.zoomDetectBadge.classList.remove('hidden', 'is-hotspot');
+      els.zoomDetectBadge.classList.add('is-faces');
+    } else {
+      els.zoomDetectBadge.textContent = 'Fokus Area Tajam';
+      els.zoomDetectBadge.classList.remove('hidden', 'is-faces');
+      els.zoomDetectBadge.classList.add('is-hotspot');
+    }
+  }
+
   if (els.zoomFaceNav) {
-    const hasMulti = faces.length > 1;
+    const hasMulti = detectedFaceCount > 1 && faces.length > 1;
     els.zoomFaceNav.classList.toggle('hidden', !hasMulti);
     if (hasMulti && els.zoomFaceCycleLabel) {
       const safeIdx = ((faceIdx % faces.length) + faces.length) % faces.length;
@@ -916,9 +936,14 @@ function updateZoomFocusOverlay(item, faceIdx = zState.faceIndex) {
   }
 
   if (els.zoomFocusTag) {
-    const facePrefix = faces.length > 1 ? `Wajah ${safeIdx + 1}/${faces.length} · ` : '';
-    const statusTxt = isClosed ? 'Merem' : (isBlurry ? `Kurang Tajam (${Math.round(faceSharp)})` : `Tajam (${Math.round(faceSharp)})`);
-    els.zoomFocusTag.textContent = `${facePrefix}${statusTxt}`;
+    const isHotspot = Boolean(box.isFallbackHotspot || item?.isFallbackHotspot || detectedFaceCount === 0);
+    if (isHotspot) {
+      els.zoomFocusTag.textContent = `Area Tajam (${Math.round(faceSharp)})`;
+    } else {
+      const facePrefix = faces.length > 1 ? `Wajah ${safeIdx + 1}/${faces.length} · ` : '';
+      const statusTxt = isClosed ? 'Merem' : (isBlurry ? `Kurang Tajam (${Math.round(faceSharp)})` : `Tajam (${Math.round(faceSharp)})`);
+      els.zoomFocusTag.textContent = `${facePrefix}${statusTxt}`;
+    }
   }
 }
 
@@ -949,12 +974,12 @@ function focusZoomOnFace(item, animate = true, faceIdx = zState.faceIndex) {
     const adaptiveScale = (0.40 * stageH) / facePxH;
     const targetScale = Math.max(1.3, Math.min(8.0, adaptiveScale));
 
-    const cx = (box.x + (box.w || 0) / 2) - 0.5;
-    const cy = (box.y + (box.h || 0) / 2) - 0.5;
+    const fx = box.x + (box.w || 0) / 2;
+    const fy = box.y + (box.h || 0) / 2;
 
     zState.scale = targetScale;
-    zState.tx = Math.round(-cx * dispW * targetScale);
-    zState.ty = Math.round(-cy * dispH * targetScale);
+    zState.tx = Math.round((0.5 - fx) * dispW * targetScale);
+    zState.ty = Math.round((0.5 - fy) * dispH * targetScale);
     updateZoomFocusOverlay(item, safeIdx);
   } else {
     zState.faceIndex = 0;
@@ -1023,25 +1048,53 @@ async function openFaceZoomModal(photoId = state.selectedId) {
   updateZoomFocusOverlay(item, 0);
   resetZoomToFit(false);
 
+  const reqGen = ++navRequestId;
   const reqId = item.photoId;
-  const url = await getFullPreviewUrl(reqId);
-  if (!url || state.selectedId !== reqId || els.zoomModal.classList.contains('hidden')) return;
+  const cachedHiRes = highResPreviewCache.get(reqId)?.url || '';
+  const cachedThumb = thumbCache.get(reqId)?.url || '';
+  const initialUrl = cachedHiRes || cachedThumb;
 
   els.zoomImg.onload = () => {
-    if (state.selectedId === reqId && !els.zoomModal.classList.contains('hidden')) {
-      focusZoomOnFace(item, true, zState.faceIndex);
+    if (reqGen === navRequestId && state.selectedId === reqId && !els.zoomModal.classList.contains('hidden')) {
+      focusZoomOnFace(item, !els.zoomImg.dataset.upgradedFromThumb, zState.faceIndex);
+      delete els.zoomImg.dataset.upgradedFromThumb;
     }
   };
-  els.zoomImg.src = url;
-  if (els.zoomImg.complete && els.zoomImg.naturalWidth > 0) {
-    focusZoomOnFace(item, true, zState.faceIndex);
+
+  if (initialUrl) {
+    delete els.zoomImg.dataset.upgradedFromThumb;
+    els.zoomImg.src = initialUrl;
+    if (els.zoomImg.complete && els.zoomImg.naturalWidth > 0) {
+      focusZoomOnFace(item, true, zState.faceIndex);
+    }
+  } else {
+    els.zoomImg.removeAttribute('src');
+  }
+
+  if (cachedHiRes) return;
+
+  const hiResUrl = await getFullPreviewUrl(reqId);
+  if (!hiResUrl || reqGen !== navRequestId || state.selectedId !== reqId || els.zoomModal.classList.contains('hidden')) {
+    return;
+  }
+
+  if (els.zoomImg.src !== hiResUrl) {
+    if (cachedThumb) els.zoomImg.dataset.upgradedFromThumb = '1';
+    els.zoomImg.src = hiResUrl;
+    if (els.zoomImg.complete && els.zoomImg.naturalWidth > 0) {
+      focusZoomOnFace(item, !cachedThumb, zState.faceIndex);
+      delete els.zoomImg.dataset.upgradedFromThumb;
+    }
   }
 }
 
 function closeFaceZoomModal() {
+  ++navRequestId;
   els.zoomModal.classList.add('hidden');
   els.zoomImg.onload = null;
   els.zoomImg.src = '';
+  delete els.zoomImg.dataset.upgradedFromThumb;
+  if (els.zoomDetectBadge) els.zoomDetectBadge.classList.add('hidden');
   if (els.zoomFocusBox) els.zoomFocusBox.classList.add('hidden');
   if (els.zoomFaceNav) els.zoomFaceNav.classList.add('hidden');
 }
@@ -1155,6 +1208,7 @@ function closeFaceZoomModal() {
 // ============================================================================
 let cmpIds = [];
 let cmpSyncZoom = true;
+let cmpRequestId = 0;
 const cmpTransforms = new Map(); // photoId -> { scale, tx, ty }
 
 function getCompareTransform(photoId) {
@@ -1182,12 +1236,13 @@ function applyCompareTransformToDom(sourcePhotoId, animate = false) {
 function resolveCompareCandidates() {
   const list = state.filtered.length ? state.filtered : state.results;
   if (list.length < 2) return [];
+  const maxSlots = Math.max(2, Math.min(4, Number(getAdaptiveDeviceProfile().maxCompareSlots) || 4));
 
   if (state.checkedIds.size >= 2) {
     const pickedFromChecks = [];
     for (const r of list) {
       if (state.checkedIds.has(r.photoId)) pickedFromChecks.push(r);
-      if (pickedFromChecks.length >= 4) break;
+      if (pickedFromChecks.length >= maxSlots) break;
     }
     if (pickedFromChecks.length >= 2) return pickedFromChecks;
   }
@@ -1198,7 +1253,7 @@ function resolveCompareCandidates() {
     if (clusterPeers.length >= 2) {
       // Pastikan foto aktif berada di urutan pertama
       const sorted = [active, ...clusterPeers.filter((r) => r.photoId !== active.photoId)];
-      return sorted.slice(0, 4);
+      return sorted.slice(0, maxSlots);
     }
   }
 
@@ -1240,12 +1295,15 @@ async function renderComparePanes(items) {
     els.compareHeaderTitle.textContent = `Bandingkan Foto (${items.length} Panel)`;
   }
 
+  const cmpGen = ++cmpRequestId;
+
   els.compareGrid.innerHTML = items.map((item) => {
     const blur = Math.round(item.blurScore || 0);
     const isBestSharp = blur === Math.round(maxBlur) && maxBlur > 0;
     const eyeMeta = getEyeStatusMeta(item);
     const isPicked = item.userStatus === 'picked';
     const isRejected = item.userStatus === 'rejected';
+    const initialUrl = highResPreviewCache.get(item.photoId)?.url || thumbCache.get(item.photoId)?.url || '';
     return `
       <div class="compare-pane ${isPicked ? 'is-picked' : ''} ${isRejected ? 'is-rejected' : ''}" data-id="${escapeHtml(item.photoId)}">
         <div class="compare-pane-head">
@@ -1256,7 +1314,7 @@ async function renderComparePanes(items) {
           </div>
         </div>
         <div class="compare-pane-img" data-cmp-stage="${escapeHtml(item.photoId)}">
-          <div class="thumb-skeleton"></div>
+          ${initialUrl ? `<img src="${initialUrl}" alt="${escapeHtml(item.name)}">` : '<div class="thumb-skeleton"></div>'}
         </div>
         <div class="compare-pane-foot">
           <button type="button" class="btn btn-emerald btn-sm ${isPicked ? 'active-toggle' : ''}" data-cmp-act="pick" data-id="${escapeHtml(item.photoId)}">✅ Pilih Foto Ini</button>
@@ -1269,14 +1327,21 @@ async function renderComparePanes(items) {
   els.compareModal.classList.remove('hidden');
 
   await Promise.all(items.map(async (item) => {
+    const cachedHiRes = highResPreviewCache.get(item.photoId)?.url;
+    if (cachedHiRes) return;
     const url = await getFullPreviewUrl(item.photoId);
-    if (els.compareModal.classList.contains('hidden')) return;
+    if (cmpGen !== cmpRequestId || els.compareModal.classList.contains('hidden')) return;
     const stage = els.compareGrid.querySelector(`.compare-pane-img[data-cmp-stage="${CSS.escape(item.photoId)}"]`);
     if (!stage) return;
     if (url) {
-      stage.innerHTML = `<img src="${url}" alt="${escapeHtml(item.name)}">`;
+      const existingImg = stage.querySelector('img');
+      if (existingImg) {
+        existingImg.src = url;
+      } else {
+        stage.innerHTML = `<img src="${url}" alt="${escapeHtml(item.name)}">`;
+      }
       applyCompareTransformToDom(item.photoId, false);
-    } else {
+    } else if (!stage.querySelector('img')) {
       stage.innerHTML = '<span style="font-size:12px;color:var(--muted)">Pratinjau tidak tersedia</span>';
     }
   }));
@@ -1296,6 +1361,7 @@ async function openCompareModal() {
 }
 
 function closeCompareModal() {
+  ++cmpRequestId;
   els.compareModal.classList.add('hidden');
   els.compareGrid.innerHTML = '';
   cmpIds = [];
@@ -1588,6 +1654,7 @@ async function startCullingSession(scanResult) {
   thumbCache.clear();
   highResPreviewCache.clear();
   state.checkedIds.clear();
+  state.cameraOffsets = {};
   state.needsRelink = false;
   state.isRelinking = false;
   if (state.pool) state.pool.abort();
@@ -1602,6 +1669,8 @@ async function startCullingSession(scanResult) {
   state.resultMap = new Map();
   state.activeFilter = 'all';
   state.isProcessing = true;
+  state.isScanning = true;
+  updateBeforeUnloadGuard();
 
   const scanStartAt = performance.now();
   openLoadingSplash({ cancellable: true });
@@ -1611,37 +1680,49 @@ async function startCullingSession(scanResult) {
   els.loadingText.textContent = `Memeriksa ketajaman dan ekspresi foto... (0 dari ${entries.length} foto)`;
   els.loadingSub.textContent = `Memproses ${entries.length} file lokal secara paralel`;
 
-  await saveSessionMeta({
-    sessionId: state.sessionId,
-    projectName: state.projectName,
-    rootName,
-    engineType: engine,
-    totalPhotos: entries.length,
-    processedCount: 0,
-    stats: {}
-  });
+  let results = [];
+  let wasCancelled = false;
+  try {
+    await saveSessionMeta({
+      sessionId: state.sessionId,
+      projectName: state.projectName,
+      rootName,
+      engineType: engine,
+      totalPhotos: entries.length,
+      processedCount: 0,
+      stats: {}
+    });
 
-  state.pool = new CullingWorkerPool();
-  const results = await state.pool.processAll(entries, {
-    onProgress: (done, total, currentName) => {
-      const pct = Math.round((done / total) * 100);
-      const elapsedSec = (performance.now() - scanStartAt) / 1000;
-      const etaSec = done >= 3 ? (elapsedSec / done) * (total - done) : -1;
+    state.pool = new CullingWorkerPool();
+    results = await state.pool.processAll(entries, {
+      onProgress: (done, total, currentName) => {
+        const pct = Math.round((done / total) * 100);
+        const elapsedSec = (performance.now() - scanStartAt) / 1000;
+        const etaSec = done >= 3 ? (elapsedSec / done) * (total - done) : -1;
 
-      els.loadingProgFill.style.width = `${pct}%`;
-      els.loadingPct.textContent = `${pct}%`;
-      els.loadingEta.textContent = formatEta(etaSec);
-      els.loadingText.textContent = `Memeriksa ketajaman dan ekspresi foto... (${done} dari ${total} foto)`;
-      els.loadingSub.textContent = currentName;
-    },
-    onBatchReady: async (batch) => {
-      await savePhotoResultsBatch(state.sessionId, batch);
-    }
-  });
-
-  const wasCancelled = state.pool?.aborted;
-  state.isProcessing = false;
-  closeLoadingSplashSmooth();
+        els.loadingProgFill.style.width = `${pct}%`;
+        els.loadingPct.textContent = `${pct}%`;
+        els.loadingEta.textContent = formatEta(etaSec);
+        els.loadingText.textContent = `Memeriksa ketajaman dan ekspresi foto... (${done} dari ${total} foto)`;
+        els.loadingSub.textContent = currentName;
+      },
+      onBatchReady: async (batch) => {
+        await savePhotoResultsBatch(state.sessionId, batch);
+      },
+      onPowerModeChange: (isLowPower) => {
+        if (els.batterySaverBadge) {
+          els.batterySaverBadge.classList.toggle('hidden', !isLowPower);
+        }
+      }
+    });
+    wasCancelled = state.pool?.aborted;
+  } finally {
+    state.isScanning = false;
+    state.isProcessing = false;
+    if (els.batterySaverBadge) els.batterySaverBadge.classList.add('hidden');
+    updateBeforeUnloadGuard();
+    closeLoadingSplashSmooth();
+  }
 
   if (!results.length) {
     showToast('Pemindaian dibatalkan.');
@@ -1692,6 +1773,8 @@ async function handleMainExport() {
   const targetFolder = els.exportStageSelect?.value || 'Foto_Terpilih';
 
   if (caps.hasDirectoryPicker && state.rootHandle) {
+    state.isExporting = true;
+    updateBeforeUnloadGuard();
     openLoadingSplash({ cancellable: false });
     els.loadingText.textContent = `Menyalin foto ke folder '${targetFolder}'... (0 dari ${entries.length})`;
     els.loadingPct.textContent = '0%';
@@ -1714,6 +1797,8 @@ async function handleMainExport() {
     } catch (err) {
       showToast(err?.message || 'Gagal menyalin file ke folder.');
     } finally {
+      state.isExporting = false;
+      updateBeforeUnloadGuard();
       closeLoadingSplashSmooth();
     }
   } else {
@@ -1734,6 +1819,8 @@ async function handleExportXmp() {
   );
 
   if (caps.hasDirectoryPicker && state.rootHandle) {
+    state.isExporting = true;
+    updateBeforeUnloadGuard();
     openLoadingSplash({ cancellable: false });
     els.loadingText.textContent = 'Membuat label Lightroom (.XMP)...';
     els.loadingPct.textContent = '0%';
@@ -1746,11 +1833,20 @@ async function handleExportXmp() {
       });
       showToast(`${res.written} file label .XMP berhasil diperbarui/dibuat.`);
     } finally {
+      state.isExporting = false;
+      updateBeforeUnloadGuard();
       closeLoadingSplashSmooth();
     }
   } else {
-    exportXmpBundleAsZip(entries, (e) => ratingMap.get(e.id), `${state.projectName}_Label_XMP.zip`);
-    showToast('Paket label .XMP berhasil diunduh.');
+    state.isExporting = true;
+    updateBeforeUnloadGuard();
+    try {
+      exportXmpBundleAsZip(entries, (e) => ratingMap.get(e.id), `${state.projectName}_Label_XMP.zip`);
+      showToast('Paket label .XMP berhasil diunduh.');
+    } finally {
+      state.isExporting = false;
+      updateBeforeUnloadGuard();
+    }
   }
 }
 
@@ -2081,6 +2177,8 @@ els.fbBtnZip.addEventListener('click', async () => {
   els.fallbackExportModal.classList.add('hidden');
   const entries = getPickedResults().map((r) => state.entryMap.get(r.photoId)).filter(Boolean);
   const tf = els.exportStageSelect?.value || 'Foto_Terpilih';
+  state.isExporting = true;
+  updateBeforeUnloadGuard();
   openLoadingSplash({ cancellable: false });
   els.loadingText.textContent = `Mengemas ${entries.length} foto ke arsip ZIP...`;
   els.loadingPct.textContent = '0%';
@@ -2099,6 +2197,8 @@ els.fbBtnZip.addEventListener('click', async () => {
     );
     showToast('Paket Foto (ZIP) berhasil diunduh.');
   } finally {
+    state.isExporting = false;
+    updateBeforeUnloadGuard();
     closeLoadingSplashSmooth();
   }
 });
@@ -2174,3 +2274,104 @@ syncSensitivityUiFromState();
 renderLucide(document);
 updateCountsAndTabs();
 resumeLatestSessionIfAny();
+
+
+function getDetectedCameraModels() {
+  const counts = new Map();
+  for (const r of state.results) {
+    const cam = normalizeCameraModelName(r?.exifMeta);
+    if (!cam) continue;
+    counts.set(cam, (counts.get(cam) || 0) + 1);
+  }
+  return Array.from(counts.entries())
+    .map(([model, count]) => ({ model, count }))
+    .sort((a, b) => b.count - a.count);
+}
+
+function openClockSyncModal() {
+  const cams = getDetectedCameraModels();
+  if (cams.length <= 1 || !els.clockSyncModal || !els.clockSyncList) return;
+  els.clockSyncList.innerHTML = '';
+  for (const { model, count } of cams) {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid var(--border)';
+    const left = document.createElement('div');
+    left.style.cssText = 'min-width:0;flex:1';
+    const title = document.createElement('div');
+    title.style.cssText = 'font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+    title.textContent = model;
+    const sub = document.createElement('div');
+    sub.style.cssText = 'font-size:11.5px;color:var(--muted);margin-top:2px';
+    sub.textContent = `${count} foto`;
+    left.appendChild(title);
+    left.appendChild(sub);
+
+    const right = document.createElement('div');
+    right.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0';
+    const inp = document.createElement('input');
+    inp.type = 'number';
+    inp.step = '1';
+    inp.className = 'clock-offset-inp';
+    inp.dataset.cam = model;
+    inp.value = String(Number(state.cameraOffsets[model]) || 0);
+    inp.style.cssText = 'width:84px;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-soft);color:var(--text);text-align:right;font-weight:700';
+    const unit = document.createElement('span');
+    unit.style.cssText = 'font-size:12px;color:var(--muted)';
+    unit.textContent = 'menit';
+    right.appendChild(inp);
+    right.appendChild(unit);
+
+    row.appendChild(left);
+    row.appendChild(right);
+    els.clockSyncList.appendChild(row);
+  }
+  els.clockSyncModal.classList.remove('hidden');
+}
+
+async function applyClockSyncOffsets(resetZero = false) {
+  const nextOffsets = {};
+  if (els.clockSyncList) {
+    const inputs = els.clockSyncList.querySelectorAll('.clock-offset-inp');
+    inputs.forEach((inp) => {
+      const cam = inp.dataset.cam;
+      if (!cam) return;
+      const val = resetZero ? 0 : (parseInt(inp.value, 10) || 0);
+      if (resetZero) inp.value = '0';
+      nextOffsets[cam] = val;
+    });
+  }
+  state.cameraOffsets = nextOffsets;
+  applyCameraClockOffsets(state.results, nextOffsets);
+  const reclustered = clusterBurstPhotos(state.results);
+  reclustered.sort((a, b) => {
+    const tDiff = (a.timestamp || 0) - (b.timestamp || 0);
+    if (tDiff !== 0) return tDiff;
+    return String(a.relativePath || a.photoId).localeCompare(String(b.relativePath || b.photoId), undefined, { numeric: true });
+  });
+  state.results = reclustered;
+  state.resultMap = new Map(reclustered.map((r) => [r.photoId, r]));
+  if (state.sessionId) {
+    try { await savePhotoResultsBatch(state.sessionId, state.results); } catch (_) {}
+  }
+  applyFilter();
+  if (!resetZero && els.clockSyncModal) {
+    els.clockSyncModal.classList.add('hidden');
+  }
+  showToast(resetZero ? 'Offset jam kamera direset ke 0 menit.' : 'Jam kamera disinkronkan & Pose Mirip dikelompokkan ulang.');
+}
+
+if (els.btnClockSync) {
+  els.btnClockSync.addEventListener('click', openClockSyncModal);
+}
+if (els.btnClockSyncClose && els.clockSyncModal) {
+  els.btnClockSyncClose.addEventListener('click', () => els.clockSyncModal.classList.add('hidden'));
+  els.clockSyncModal.addEventListener('click', (e) => {
+    if (e.target === els.clockSyncModal) els.clockSyncModal.classList.add('hidden');
+  });
+}
+if (els.btnClockSyncReset) {
+  els.btnClockSyncReset.addEventListener('click', () => applyClockSyncOffsets(true));
+}
+if (els.btnClockSyncApply) {
+  els.btnClockSyncApply.addEventListener('click', () => applyClockSyncOffsets(false));
+}

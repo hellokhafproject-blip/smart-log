@@ -36,6 +36,18 @@ export class ThumbnailLRUCache {
     entry.bitmap = null;
   }
 
+  setMaxEntries(nextMax) {
+    const cap = Math.max(1, Number(nextMax) || this.maxEntries);
+    this.maxEntries = cap;
+    while (this.cache.size > this.maxEntries) {
+      const oldestKey = this.cache.keys().next().value;
+      if (oldestKey === undefined) break;
+      const oldestEntry = this.cache.get(oldestKey);
+      this.cache.delete(oldestKey);
+      this._disposeEntry(oldestEntry);
+    }
+  }
+
   has(key) {
     return this.cache.has(key);
   }
@@ -157,7 +169,7 @@ export class HighResPreviewLRUCache extends ThumbnailLRUCache {
    */
   constructor(maxEntries = 6) {
     super(150);
-    this.maxEntries = Math.max(1, Math.min(6, Number(maxEntries) || 6));
+    this.maxEntries = Math.max(1, Math.min(16, Number(maxEntries) || 6));
   }
 
   /**

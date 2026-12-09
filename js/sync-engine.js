@@ -5,6 +5,7 @@
  * - Debounce 800ms khusus perubahan Bahasa (ID/EN) & Tema
  * - CHECK_VERSION + INCREMENTAL_PULL (Smart Polling 20s saat tab aktif + focus/visibility)
  * - Last-Write-Wins merge berdasarkan updated_at terbaru (tanpa loop konflik)
+ * - Penanganan conflictsSkipped dari DELTA_PUSH -> hapus item usang dari CloudQueue & tarik pembaruan terbaru via INCREMENTAL_PULL
  * - runDiagnosticAutoFix() untuk membersihkan SmartLog_DB & CloudQueue korup
  */
 
@@ -20,6 +21,53 @@ let syncState = 'online'; // 'online' | 'syncing' | 'offline'
 let flushPromise = null;
 let prefDebounceTimer = null;
 let pollTimer = null;
+
+function toTsMs(val) {
+  if (val instanceof Date) {
+    const t = val.getTime();
+    return Number.isFinite(t) ? t : 0;
+  }
+  if (typeof val === 'number') {
+    return Number.isFinite(val) && val > 0 ? val : 0;
+  }
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (!trimmed) return 0;
+    if (/^\d+$/.test(trimmed)) {
+      const n = Number(trimmed);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    }
+    const parsed = Date.parse(trimmed);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  }
+  return 0;
+}
+
+function buildConflictIdSet(conflictsSkipped) {
+  const set = new Set();
+  if (!Array.isArray(conflictsSkipped)) return set;
+  for (const raw of conflictsSkipped) {
+    const s = String(raw || '').trim();
+    if (!s) continue;
+    set.add(s);
+    set.add(s.replace(/^(PRJ|LOG|TSK|PKG|USR)-/i, ''));
+  }
+  return set;
+}
+
+function notifySyncToast(title, message, type = 'info') {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(new CustomEvent('smartlog:sync-toast', {
+      detail: { title, message, type }
+    }));
+  } catch (_) {}
+  try {
+    if (typeof window.pushStack === 'function') {
+      window.pushStack(title, message, type);
+    }
+  } catch (_) {}
+}
 
 function getQueue() {
   const q = safeStorageGet(STORAGE_KEYS.QUEUE, []);
@@ -122,47 +170,6 @@ export function enqueueDelta(collection, itemOrPatch) {
   flushCloudQueue();
 }
 
-export async function flushCloudQueue() {
-  if (flushPromise) return flushPromise;
-  const { gasUrl } = getCredentials();
-  if (!gasUrl || (typeof navigator !== 'undefined' && !navigator.onLine)) {
-    syncState = 'offline';
-    renderSyncStatusBadge();
-    return { ok: false, offline: true };
-  }
-
-  const queue = getQueue();
-  if (!queue.length) {
-    syncState = 'online';
-    renderSyncStatusBadge();
-    return { ok: true, flushed: 0 };
-  }
-
-  flushPromise = (async () => {
-    syncState = 'syncing';
-    renderSyncStatusBadge();
-    try {
-      const res = await postGas({ action: 'DELTA_PUSH', deltas: queue });
-      setQueue([]);
-      setSyncMeta({
-        globalVersion: res.globalVersion || getSyncMeta().globalVersion,
-        lastSyncTs: res.serverUpdatedAt || Date.now()
-      });
-      syncState = 'online';
-      renderSyncStatusBadge();
-      return { ok: true, flushed: queue.length, globalVersion: res.globalVersion };
-    } catch (err) {
-      syncState = (typeof navigator !== 'undefined' && !navigator.onLine) ? 'offline' : 'online';
-      renderSyncStatusBadge();
-      return { ok: false, error: err?.message || 'Gagal sinkronisasi' };
-    } finally {
-      flushPromise = null;
-    }
-  })();
-
-  return flushPromise;
-}
-
 function mergeByLastWriteWins(localArr = [], remoteArr = []) {
   const map = new Map();
   for (const item of localArr) {
@@ -171,8 +178,8 @@ function mergeByLastWriteWins(localArr = [], remoteArr = []) {
   for (const rItem of remoteArr) {
     if (!rItem || !rItem.id) continue;
     const lItem = map.get(rItem.id);
-    const rTs = Number(rItem.updated_at || rItem.ts || 0);
-    const lTs = Number(lItem?.updated_at || lItem?.ts || 0);
+    const rTs = toTsMs(rItem.updated_at || rItem.ts);
+    const lTs = toTsMs(lItem?.updated_at || lItem?.ts);
     if (!lItem || rTs >= lTs) {
       map.set(rItem.id, rItem);
     }
@@ -180,22 +187,8 @@ function mergeByLastWriteWins(localArr = [], remoteArr = []) {
   return Array.from(map.values()).filter((x) => !x.is_deleted);
 }
 
-export async function checkVersionAndIncrementalPull() {
-  const { gasUrl } = getCredentials();
-  if (!gasUrl || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
-  if (flushPromise) await flushPromise;
-
-  const meta = getSyncMeta();
-  const verRes = await postGas({ action: 'CHECK_VERSION' }, 15000);
-  const serverVer = Number(verRes.globalVersion || 1);
-
-  if (serverVer <= Number(meta.globalVersion || 0)) {
-    syncState = 'online';
-    renderSyncStatusBadge();
-    return { updated: false, globalVersion: serverVer };
-  }
-
-  const pullRes = await postGas({ action: 'INCREMENTAL_PULL', since: meta.lastSyncTs || 0 }, 22000);
+async function applyIncrementalPull(sinceTs = 0, fallbackVer = 1) {
+  const pullRes = await postGas({ action: 'INCREMENTAL_PULL', since: sinceTs }, 22000);
   const changed = pullRes.changed || {};
 
   updateAppState((prev) => {
@@ -211,14 +204,117 @@ export async function checkVersionAndIncrementalPull() {
       if (pullRes.prefs.cfg) next.cfg = { ...prev.cfg, ...pullRes.prefs.cfg };
       if (pullRes.prefs.vendor) next.vendor = { ...prev.vendor, ...pullRes.prefs.vendor };
     }
-    next._globalVersion = pullRes.globalVersion || serverVer;
+    next._globalVersion = pullRes.globalVersion || fallbackVer;
     return next;
   }, { source: 'cloud_incremental' });
 
   setSyncMeta({
-    globalVersion: pullRes.globalVersion || serverVer,
+    globalVersion: pullRes.globalVersion || fallbackVer,
     lastSyncTs: pullRes.serverUpdatedAt || Date.now()
   });
+  return pullRes;
+}
+
+export async function flushCloudQueue() {
+  if (flushPromise) return flushPromise;
+  const { gasUrl } = getCredentials();
+  if (!gasUrl || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+    syncState = 'offline';
+    renderSyncStatusBadge();
+    return { ok: false, offline: true };
+  }
+
+  const queue = getQueue();
+  if (!queue.length) {
+    syncState = 'online';
+    renderSyncStatusBadge();
+    return { ok: true, flushed: 0, conflictsSkipped: [] };
+  }
+
+  flushPromise = (async () => {
+    syncState = 'syncing';
+    renderSyncStatusBadge();
+    const sentBatch = queue.slice();
+    const sentKeys = new Set(sentBatch.map((q) => `${q.collection}:${q.id}:${q.queuedAt || 0}`));
+    try {
+      const res = await postGas({ action: 'DELTA_PUSH', deltas: sentBatch });
+      const skippedRaw = Array.isArray(res?.conflictsSkipped) ? res.conflictsSkipped : [];
+      const skippedSet = buildConflictIdSet(skippedRaw);
+
+      // Hapus item yang sudah terkirim & item lama yang masuk conflictsSkipped agar tidak macet berulang
+      const remainingQueue = getQueue().filter((q) => {
+        const batchKey = `${q.collection}:${q.id}:${q.queuedAt || 0}`;
+        if (sentKeys.has(batchKey)) return false;
+        const qId = String(q.id || '').trim();
+        const qItemId = String(q.item?.id || '').trim();
+        if (qId && skippedSet.has(qId)) return false;
+        if (qItemId && skippedSet.has(qItemId)) return false;
+        return true;
+      });
+      setQueue(remainingQueue);
+
+      if (skippedRaw.length > 0) {
+        const metaBefore = getSyncMeta();
+        await applyIncrementalPull(0, res.globalVersion || metaBefore.globalVersion || 1);
+        const isEn = (AppState.lang || 'id').toLowerCase() === 'en';
+        notifySyncToast(
+          isEn ? 'Data Aligned' : 'Sinkronisasi Diperbarui',
+          isEn
+            ? 'Data synced with newer updates from another device'
+            : 'Data diselaraskan dengan pembaruan terbaru dari perangkat lain',
+          'info'
+        );
+        syncState = 'online';
+        renderSyncStatusBadge();
+        return {
+          ok: true,
+          flushed: sentBatch.length,
+          conflictsSkipped: skippedRaw,
+          pulledAfterConflict: true,
+          globalVersion: res.globalVersion
+        };
+      }
+
+      setSyncMeta({
+        globalVersion: res.globalVersion || getSyncMeta().globalVersion,
+        lastSyncTs: res.serverUpdatedAt || Date.now()
+      });
+      syncState = 'online';
+      renderSyncStatusBadge();
+      return {
+        ok: true,
+        flushed: sentBatch.length,
+        conflictsSkipped: [],
+        globalVersion: res.globalVersion
+      };
+    } catch (err) {
+      syncState = (typeof navigator !== 'undefined' && !navigator.onLine) ? 'offline' : 'online';
+      renderSyncStatusBadge();
+      return { ok: false, error: err?.message || 'Gagal sinkronisasi' };
+    } finally {
+      flushPromise = null;
+    }
+  })();
+
+  return flushPromise;
+}
+
+export async function checkVersionAndIncrementalPull({ force = false } = {}) {
+  const { gasUrl } = getCredentials();
+  if (!gasUrl || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+  if (flushPromise) await flushPromise;
+
+  const meta = getSyncMeta();
+  const verRes = await postGas({ action: 'CHECK_VERSION' }, 15000);
+  const serverVer = Number(verRes.globalVersion || 1);
+
+  if (!force && serverVer <= Number(meta.globalVersion || 0)) {
+    syncState = 'online';
+    renderSyncStatusBadge();
+    return { updated: false, globalVersion: serverVer };
+  }
+
+  await applyIncrementalPull(force ? 0 : (meta.lastSyncTs || 0), serverVer);
   syncState = 'online';
   renderSyncStatusBadge();
   return { updated: true, globalVersion: serverVer };

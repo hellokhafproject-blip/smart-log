@@ -5,9 +5,9 @@
  * mengisolasi file korup / 0 KB & duplikat biner, serta meneruskan metadata EXIF & gaya.
  */
 
-import { extractPhotoPreviewAndMeta } from './raw-extractor.js';
+import { extractPhotoPreviewAndMeta, getAdaptiveDeviceProfile } from './raw-extractor.js';
 
-const DEFAULT_MAX_WORKERS = 6;
+const DEFAULT_MAX_WORKERS = 8;
 
 /**
  * Menghitung jarak Hamming antara dua 64-bit dHash (string hex 16 karakter).
@@ -175,18 +175,36 @@ export function clusterBurstPhotos(results, options = {}) {
   return [...sorted, ...isolated];
 }
 
+export async function detectBatteryThermalGuard() {
+  try {
+    if (typeof navigator === 'undefined' || typeof navigator.getBattery !== 'function') {
+      return { supported: false, lowPower: false, battery: null };
+    }
+    const bat = await navigator.getBattery();
+    const lowPower = Boolean(bat && bat.charging === false && typeof bat.level === 'number' && bat.level <= 0.20);
+    return { supported: true, lowPower, battery: bat };
+  } catch (_) {
+    return { supported: false, lowPower: false, battery: null };
+  }
+}
+
 export class CullingWorkerPool {
   constructor(workerCount = null) {
+    const prof = getAdaptiveDeviceProfile();
     const hw = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
-    this.workerCount = Math.max(1, Math.min(workerCount || hw, DEFAULT_MAX_WORKERS));
+    this.workerCount = Math.max(1, Math.min(workerCount || prof.maxWorkers || hw, DEFAULT_MAX_WORKERS));
+    this.activeWorkerLimit = this.workerCount;
+    this.lowPowerMode = false;
+    this.aiAnalysisDim = prof.aiAnalysisDim || 1024;
     this.workers = [];
     this.aborted = false;
   }
 
-  _initWorkers() {
+  _initWorkers(countOverride = null) {
     if (this.workers.length > 0) return;
+    const count = Math.max(1, Math.min(countOverride || this.activeWorkerLimit || this.workerCount, DEFAULT_MAX_WORKERS));
     const workerUrl = new URL('./culling-worker.js', import.meta.url);
-    for (let i = 0; i < this.workerCount; i++) {
+    for (let i = 0; i < count; i++) {
       const w = new Worker(workerUrl, { type: 'module' });
       this.workers.push(w);
     }
@@ -214,9 +232,39 @@ export class CullingWorkerPool {
    */
   async processAll(entries, callbacks = {}) {
     this.aborted = false;
-    this._initWorkers();
+    const { onProgress, onBatchReady, onPowerModeChange } = callbacks;
 
-    const { onProgress, onBatchReady } = callbacks;
+    const batInfo = await detectBatteryThermalGuard();
+    this.lowPowerMode = batInfo.lowPower;
+    this.activeWorkerLimit = this.lowPowerMode ? Math.max(1, Math.min(2, this.workerCount)) : this.workerCount;
+    if (typeof onPowerModeChange === 'function') {
+      try { onPowerModeChange(this.lowPowerMode); } catch (_) {}
+    }
+
+    let batListenerCleanup = null;
+    if (batInfo.supported && batInfo.battery && typeof batInfo.battery.addEventListener === 'function') {
+      const bat = batInfo.battery;
+      const syncBat = () => {
+        const nextLow = Boolean(bat.charging === false && typeof bat.level === 'number' && bat.level <= 0.20);
+        if (nextLow !== this.lowPowerMode) {
+          this.lowPowerMode = nextLow;
+          this.activeWorkerLimit = nextLow ? Math.max(1, Math.min(2, this.workerCount)) : this.workerCount;
+          if (typeof onPowerModeChange === 'function') {
+            try { onPowerModeChange(this.lowPowerMode); } catch (_) {}
+          }
+        }
+      };
+      bat.addEventListener('chargingchange', syncBat);
+      bat.addEventListener('levelchange', syncBat);
+      batListenerCleanup = () => {
+        try {
+          bat.removeEventListener('chargingchange', syncBat);
+          bat.removeEventListener('levelchange', syncBat);
+        } catch (_) {}
+      };
+    }
+
+    this._initWorkers(this.activeWorkerLimit);
     const total = entries.length;
     if (total === 0) return [];
 
@@ -242,10 +290,10 @@ export class CullingWorkerPool {
       clusterId: null
     });
 
-    const runOnWorker = (worker) => {
+    const runOnWorker = (worker, workerIdx) => {
       return new Promise((resolve) => {
         const step = async () => {
-          if (this.aborted || nextIndex >= total) {
+          if (this.aborted || nextIndex >= total || workerIdx >= this.activeWorkerLimit) {
             resolve();
             return;
           }
@@ -375,6 +423,7 @@ export class CullingWorkerPool {
                       buffer,
                       mimeType: extracted.previewBlob.type || 'image/jpeg',
                       orientation: extracted.orientation || 1,
+                      aiAnalysisDim: this.aiAnalysisDim,
                       exifMeta: extracted.exifMeta || {},
                       isDuplicate: Boolean(entry.isDuplicate)
                     },
@@ -444,6 +493,11 @@ export class CullingWorkerPool {
           }
           if (onProgress) onProgress(completed, total, entry.name);
 
+          // Jeda napas 40ms per file saat Mode Hemat Baterai / Thermal Guard aktif
+          if (this.lowPowerMode && !this.aborted && nextIndex < total) {
+            await new Promise((r) => setTimeout(r, 40));
+          }
+
           // Jadwalkan foto berikutnya untuk worker ini
           step();
         };
@@ -452,7 +506,11 @@ export class CullingWorkerPool {
       });
     };
 
-    await Promise.all(this.workers.map((w) => runOnWorker(w)));
+    try {
+      await Promise.all(this.workers.map((w, i) => runOnWorker(w, i)));
+    } finally {
+      if (batListenerCleanup) batListenerCleanup();
+    }
 
     const validResults = results.filter(Boolean);
     const clustered = clusterBurstPhotos(validResults);

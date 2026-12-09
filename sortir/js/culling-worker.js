@@ -13,7 +13,7 @@
 
 import { FilesetResolver, FaceLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs';
 
-const ANALYSIS_MAX_DIM = 512;
+const ANALYSIS_MAX_DIM = 1024;
 const EAR_CLOSED_THRESHOLD = 0.18;
 const BLUR_THRESHOLD = 65;
 const DECODE_TIMEOUT_MS = 15000;
@@ -325,8 +325,27 @@ function evaluateExposureAndStyle({ exposure, faceBrightness, faceClipRatio, fac
 /**
  * Decode dengan pembatas waktu 3000 ms agar file korup tidak membuat worker menggantung.
  */
-async function decodeOrientedBitmap(blob, orientation) {
-  const opts = { imageOrientation: orientation >= 5 ? 'from-image' : 'from-image' };
+function computeSharpnessHotspot4x4(rgba, w, h) {
+  const cols = 4;
+  const rows = 4;
+  const cellW = 1 / cols;
+  const cellH = 1 / rows;
+  let best = { x: 0.25, y: 0.25, w: cellW, h: cellH, sharpness: 0 };
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cell = { x: c * cellW, y: r * cellH, w: cellW, h: cellH };
+      const sharp = Math.round(computeRegionLaplacianVariance(rgba, w, h, cell) * 1.8);
+      if (sharp > best.sharpness) {
+        best = { ...cell, sharpness: sharp };
+      }
+    }
+  }
+  return best;
+}
+
+async function decodeOrientedBitmap(blob) {
+  const opts = { imageOrientation: 'from-image' };
   const decodeTask = (async () => {
     try {
       return await createImageBitmap(blob, opts);
@@ -355,36 +374,19 @@ async function decodeOrientedBitmap(blob, orientation) {
 async function analyzePhotoBuffer(msg) {
   const { photoId, buffer, mimeType, orientation, exifMeta, isDuplicate } = msg;
   const blob = new Blob([buffer], { type: mimeType || 'image/jpeg' });
-  const bitmap = await decodeOrientedBitmap(blob, orientation || 1);
+  const bitmap = await decodeOrientedBitmap(blob);
 
   try {
-    const ori = Number(orientation) || 1;
-    const swap = ori >= 5 && ori <= 8;
-    const srcW = swap ? bitmap.height : bitmap.width;
-    const srcH = swap ? bitmap.width : bitmap.height;
-    const scale = Math.min(1, ANALYSIS_MAX_DIM / Math.max(srcW, srcH));
+    const analysisMaxDim = Math.max(320, Number(msg.aiAnalysisDim) || ANALYSIS_MAX_DIM);
+    const srcW = bitmap.width;
+    const srcH = bitmap.height;
+    const scale = Math.min(1, analysisMaxDim / Math.max(srcW, srcH));
     const w = Math.max(16, Math.round(srcW * scale));
     const h = Math.max(16, Math.round(srcH * scale));
 
     const canvas = new OffscreenCanvas(w, h);
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.save();
-    if (ori === 3) {
-      ctx.translate(w, h);
-      ctx.rotate(Math.PI);
-      ctx.drawImage(bitmap, 0, 0, w, h);
-    } else if (ori === 6) {
-      ctx.translate(w, 0);
-      ctx.rotate(Math.PI / 2);
-      ctx.drawImage(bitmap, 0, 0, h, w);
-    } else if (ori === 8) {
-      ctx.translate(0, h);
-      ctx.rotate(-Math.PI / 2);
-      ctx.drawImage(bitmap, 0, 0, h, w);
-    } else {
-      ctx.drawImage(bitmap, 0, 0, w, h);
-    }
-    ctx.restore();
+    ctx.drawImage(bitmap, 0, 0, w, h);
     const imageData = ctx.getImageData(0, 0, w, h);
     const rgba = imageData.data;
 
@@ -482,13 +484,28 @@ async function analyzePhotoBuffer(msg) {
       }
     }
 
-    // Jika tidak ada wajah terdeteksi (foto venue/detail), cek ketajaman & cahaya area tengah 60%
+    // Fallback 4x4 Sharpness Grid Hotspot jika MediaPipe gagal dimuat atau tidak menemukan wajah
+    let isFallbackHotspot = false;
     if (facesDetected === 0) {
-      const centerRoi = { x: 0.2, y: 0.2, w: 0.6, h: 0.6 };
-      blurScore = Math.round(computeRegionLaplacianVariance(rgba, w, h, centerRoi) * 1.8);
-      const centerStats = computeRegionStats(rgba, w, h, centerRoi);
-      faceBrightness = centerStats.brightness;
-      faceClipRatio = centerStats.clipRatio;
+      isFallbackHotspot = true;
+      const hotspot = computeSharpnessHotspot4x4(rgba, w, h);
+      faceBox = { x: hotspot.x, y: hotspot.y, w: hotspot.w, h: hotspot.h, isFallbackHotspot: true };
+      faceBoxes = [{
+        x: hotspot.x,
+        y: hotspot.y,
+        w: hotspot.w,
+        h: hotspot.h,
+        sharpness: hotspot.sharpness,
+        eyesClosed: false,
+        earLeft: null,
+        earRight: null,
+        rankScore: hotspot.sharpness,
+        isFallbackHotspot: true
+      }];
+      blurScore = hotspot.sharpness;
+      const hotspotStats = computeRegionStats(rgba, w, h, hotspot);
+      faceBrightness = hotspotStats.brightness;
+      faceClipRatio = hotspotStats.clipRatio;
     }
 
     // 4. Artistic Exposure Guard + Klasifikasi Gaya & Pencahayaan
@@ -517,6 +534,7 @@ async function analyzePhotoBuffer(msg) {
       width: srcW,
       height: srcH,
       facesDetected,
+      isFallbackHotspot,
       faceBox,
       faceBoxes,
       earLeft,

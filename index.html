@@ -14,6 +14,10 @@
 <title>Smart Log &amp; Studio Suite V2</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="./css/app.css">
+<style>
+html[data-device-tier="4"] .main{max-width:1680px}
+html[data-input-mode="touch"] .desktop-kbd{display:none!important}
+</style>
 </head>
 <body>
 <script>
@@ -69,6 +73,7 @@ window.goSortirSmooth = function(e) {
 <div class="top-hairline" id="topHairline"></div><div class="splash-ov" id="globalSplash" hidden><div class="splash-inner"><div class="dot-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><small class="splash-sub" id="splashSub">Menyiapkan data...</small></div></div><div class="loader-ov" id="loader" hidden><div class="spinner"></div><span id="loaderTxt">Menghubungkan ke server...</span><div style="width:min(76vw,260px);height:6px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden"><i id="loaderBar" style="display:block;height:100%;width:15%;background:var(--pr);border-radius:99px;transition:width .22s ease"></i></div></div>
 <div class="notif-stack" id="nstack" aria-live="polite"></div>
 
+<script src="./js/device-profiler.js"></script>
 <script src="./js/defaults.js"></script>
 <script src="./js/calc-engine.js"></script>
 <script src="./js/canvas-export.js"></script>
@@ -145,7 +150,33 @@ function setBtnBusy(btn, busy, busyLabel='') {
     if (btn.dataset.origHtml) { btn.innerHTML = btn.dataset.origHtml; delete btn.dataset.origHtml; }
   }
 }
+let _isExportingPdfOrInv = false;
+function updateBeforeUnloadGuard() {
+  const isSyncingQueue = Boolean(
+    typeof CloudAdapter !== 'undefined' &&
+    CloudAdapter.busy &&
+    typeof S !== 'undefined' &&
+    Array.isArray(S.syncQueue) &&
+    S.syncQueue.length > 0
+  );
+  if (isSyncingQueue || _isExportingPdfOrInv) {
+    window.onbeforeunload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+      return '';
+    };
+  } else {
+    window.onbeforeunload = null;
+  }
+}
+window.addEventListener('smartlog:sync-toast', (ev) => {
+  const d = ev && ev.detail;
+  if (d && typeof pushStack === 'function') {
+    pushStack(d.title || L('Sinkronisasi Diperbarui','Sync Aligned'), d.message || L('Data diselaraskan dengan pembaruan terbaru dari perangkat lain','Data synced with newer updates from another device'), d.type || 'info');
+  }
+});
 function updateConnBadge() {
+  updateBeforeUnloadGuard();
   const qs = document.querySelector('[data-a="quickSync"]');
   if (qs) { const act = (typeof CloudAdapter!=='undefined'&&CloudAdapter.busy)||CONN_STATE==='syncing'; qs.classList.toggle('is-syncing', act); qs.disabled = act; }
   const b = $('#connBadge'); if (!b) return;
@@ -261,8 +292,17 @@ const CloudAdapter = {
           shoot: 2, fin: Number(pk.kuota_min) || 30, editMin: 0, dc: 0, diff: 'Standar', deliverables: ''
         }));
       }
+      if (data.sessionExpired === true) {
+        SESSION_EXPIRED = true;
+        SESSION_EXPIRED_REASON = data.expiredReason || 'expired_60d';
+        SESSION_EXPIRED_CLIENT = data.clientName || '';
+      } else {
+        SESSION_EXPIRED = false;
+        SESSION_EXPIRED_REASON = '';
+        SESSION_EXPIRED_CLIENT = '';
+      }
       const nextBookings = [];
-      if (data.sessionProject && typeof data.sessionProject === 'object') {
+      if (!SESSION_EXPIRED && data.sessionProject && typeof data.sessionProject === 'object') {
         const sp = data.sessionProject;
         nextBookings.push({
           id: sp.project_id || ACTIVE_PID,
@@ -395,8 +435,46 @@ const CloudAdapter = {
         });
         const p = await res.json();
         if (p && p.ok) {
-          S.syncQueue=[]; LAST_CLOUD_TS = p.serverUpdatedAt ? Number(p.serverUpdatedAt) : (p.updatedAt ? new Date(p.updatedAt).getTime() : Date.now()); S._lastCloudTs = LAST_CLOUD_TS;
-          logDiag('ok','CloudSync','Auto-sync ke Sheets OK');
+          const skippedIds = Array.isArray(p.conflictsSkipped) ? p.conflictsSkipped.map(x => String(x || '').trim()).filter(Boolean) : [];
+          if (skippedIds.length > 0) {
+            const skipSet = new Set();
+            skippedIds.forEach(id => { skipSet.add(id); skipSet.add(id.replace(/^(PRJ|LOG|TSK|PKG|USR)-/i, '')); });
+            S.syncQueue = (S.syncQueue || []).filter(q => q && q.id && !skipSet.has(String(q.id)) && !skipSet.has(String(q.id).replace(/^(PRJ|LOG|TSK|PKG|USR)-/i, '')));
+            S.syncQueue = [];
+            try {
+              const incRes = await this.requestWithRetry(gasTarget, {
+                method:'POST',
+                body: JSON.stringify({ action:'INCREMENTAL_PULL', since:0, role:S.roleMode, ownerPin:S.ownerPin, appToken:S.cfg.appToken||'' })
+              }, 1, 22000, true);
+              const incJson = await incRes.json();
+              if (incJson && incJson.ok && incJson.changed) {
+                S = this.mergeStatesById(S, incJson.changed);
+                if (incJson.prefs) {
+                  if (incJson.prefs.lang) S.lang = incJson.prefs.lang;
+                  if (incJson.prefs.theme) S.theme = incJson.prefs.theme;
+                  if (incJson.prefs.cfg) S.cfg = Object.assign({}, S.cfg || {}, incJson.prefs.cfg);
+                  if (incJson.prefs.vendor) S.vendor = Object.assign({}, S.vendor || {}, incJson.prefs.vendor);
+                }
+                LAST_CLOUD_TS = incJson.serverUpdatedAt ? Number(incJson.serverUpdatedAt) : Date.now();
+                S._lastCloudTs = LAST_CLOUD_TS;
+                try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch(_) {}
+                render();
+              } else {
+                await this.bootPull(false);
+              }
+            } catch (_) {
+              await this.bootPull(false);
+            }
+            pushStack(
+              L('Sinkronisasi Diperbarui','Sync Aligned'),
+              L('Data diselaraskan dengan pembaruan terbaru dari perangkat lain','Data synced with newer updates from another device'),
+              'info'
+            );
+            logDiag('warn','CloudSync',`LWW conflict skipped (${skippedIds.join(', ')}) — pulled latest state`);
+          } else {
+            S.syncQueue=[]; LAST_CLOUD_TS = p.serverUpdatedAt ? Number(p.serverUpdatedAt) : (p.updatedAt ? new Date(p.updatedAt).getTime() : Date.now()); S._lastCloudTs = LAST_CLOUD_TS;
+            logDiag('ok','CloudSync','Auto-sync ke Sheets OK');
+          }
         } else if (p && p.status === 'conflict') {
           logDiag('warn','CloudSync','Konflik versi terdeteksi — menjalankan Smart Auto-Merge...');
           try {
@@ -435,7 +513,7 @@ const CloudAdapter = {
       }
       CONN_STATE='online';
     } catch (e) { CONN_STATE=navigator.onLine?'online':'offline'; logDiag('er','CloudSync','Sync deferred offline'); }
-    finally { this.busy=false; this._flushPromise=null; try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(ex){} updateConnBadge(); }
+    finally { this.busy=false; this._flushPromise=null; try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(ex){} updateConnBadge(); updateBeforeUnloadGuard(); }
     })();
     return this._flushPromise;
   }
@@ -705,7 +783,7 @@ const hp = k => `<button type="button" class="hp" data-a="tip" data-v="${k}" ari
 
 const defaultState = () => window.SmartLogDefaults.defaultState();
 let S = defaultState();
-let V = 'home', LAST_V = '', CALC_TAB = 'mandiri', SET_TAB = 'profile', SET_MOB_OPEN = false, MASTER_TAB = 'layanan', ACTIVE_CLIENT_ID = '', ACTIVE_PID = '', ACTIVE_KEY = '', CC_BOOK_ID = 'global', SOP_FILTER = 'all', CL_REV_OPEN = false, CL_BK_IDX = 0, CL_CAR_CAT = 'ALL', CL_CAR_IDX = 0, CAT_FILTER = 'ALL', CAT_SORT = 'default', CAT_Q = '', EDIT_BOOKING_ID = null, EDIT_TASK_ID = null, TASK_FILTER = 'all', TASK_Q = '', CATAT_DIRTY = false, CATPKG_DIRTY = false, SUB_ANIM = false, MASTER_Q = '', MASTER_VIEW = 'compact', MASTER_OPEN = {};
+let V = 'home', LAST_V = '', CALC_TAB = 'mandiri', SET_TAB = 'profile', SET_MOB_OPEN = false, MASTER_TAB = 'layanan', ACTIVE_CLIENT_ID = '', ACTIVE_PID = '', ACTIVE_KEY = '', SESSION_EXPIRED = false, SESSION_EXPIRED_REASON = '', SESSION_EXPIRED_CLIENT = '', CC_BOOK_ID = 'global', SOP_FILTER = 'all', CL_REV_OPEN = false, CL_BK_IDX = 0, CL_CAR_CAT = 'ALL', CL_CAR_IDX = 0, CAT_FILTER = 'ALL', CAT_SORT = 'default', CAT_Q = '', EDIT_BOOKING_ID = null, EDIT_TASK_ID = null, TASK_FILTER = 'all', TASK_Q = '', CATAT_DIRTY = false, CATPKG_DIRTY = false, SUB_ANIM = false, MASTER_Q = '', MASTER_VIEW = 'compact', MASTER_OPEN = {};
 const STD_CATS = window.SmartLogDefaults.STD_CATS;
 function normCat(raw) {
   const s = String(raw || '').trim();
@@ -717,7 +795,12 @@ function normCat(raw) {
 function emptyState(iconName, title, desc, action='', val='', btnLabel='') {
   return `<div class="empty-state"><div class="empty-ic">${ic(iconName, 22)}</div><b>${esc(title)}</b><small>${esc(desc)}</small>${action?`<button type="button" class="btn sm" data-a="${action}" data-v="${esc(val)}">${ic('plus',14)} ${esc(btnLabel)}</button>`:''}</div>`;
 }
-let LOG_FILTER = { q:'', type:'', status:'', page:1 };
+function getDeviceProf() {
+  return (window.SmartLogDeviceProfiler && window.SmartLogDeviceProfiler.getDeviceProfile()) || {
+    tier: 3, domPageSize: 100, canvasExportScale: 2.5, inputMode: 'mouse'
+  };
+}
+let LOG_FILTER = { q:'', type:'', status:'', page:1, limit:0 };
 let SUM_PERIOD = 'month', SUM_METRIC = 'income', SUM_START = localDateStr(new Date(new Date().getFullYear(), new Date().getMonth(), 1)), SUM_END = localDateStr(), SPOT_IDX = 0, AI_EXPANDED = false, AI_DRAWER_OPEN = false;
 let SCHED_VIEW = 'weekly', SCHED_DATE = localDateStr(), SCHED_FILTER = { bookings:true, tasks:true, drafts:true };
 let SELECTED_LOG_ID = null;
@@ -1134,13 +1217,18 @@ window.addEventListener('beforeinstallprompt', (e) => {
   DEFERRED_INSTALL_PROMPT = e;
   if (V === 'settings' && SET_TAB === 'data') render();
 });
+window.addEventListener('resize', () => {
+  const ts = document.getElementById('topSearch');
+  if (ts) ts.placeholder = window.innerWidth < 400 ? L('Cari...', 'Search...') : L('Cari cepat...', 'Quick search...');
+}, { passive: true });
 function syncMobileNavScrim() {
   const sc = document.getElementById('mobile-nav-scrim');
   if (sc) sc.style.removeProperty('background');
 }
 (() => {
   try {
-    const fromSortir = new URLSearchParams(location.search).get('from') === 'sortir' || sessionStorage.getItem('sl_skip_launch') === '1';
+    const isStandalonePwa = (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches) || Boolean(window.navigator && window.navigator.standalone);
+    const fromSortir = isStandalonePwa || new URLSearchParams(location.search).get('from') === 'sortir' || sessionStorage.getItem('sl_skip_launch') === '1';
     if (fromSortir) {
       sessionStorage.removeItem('sl_skip_launch');
       const ls = document.getElementById('app-launch-screen');
@@ -1204,7 +1292,8 @@ function applyThemeTokens() {
   R.dataset.role = S.roleMode || 'owner';
   R.dataset.theme = S.theme === 'system' ? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') : S.theme;
   R.dataset.dense = S.cfg.dense || ''; R.dataset.tdense = S.cfg.tdense || ''; R.dataset.shadow = S.cfg.shadow || 'soft';
-  R.dataset.anim = S.cfg.anim || 'on'; R.dataset.collapsed = S.cfg.collapsed || ''; R.dataset.tabstyle = S.cfg.tabStyle || 'pill';
+  const autoTabMini = (window.innerWidth >= 768 && window.innerWidth <= 900 && !window._slUserToggledCollapse);
+  R.dataset.anim = S.cfg.anim || 'on'; R.dataset.collapsed = autoTabMini ? '1' : (S.cfg.collapsed || ''); R.dataset.tabstyle = S.cfg.tabStyle || 'pill';
   R.style.setProperty('--fz', (S.cfg.fz || 15) + 'px'); R.style.setProperty('--rad', (S.cfg.rad || '20') + 'px');
   const accHex = (S.cfg.acc || '#7C3AED').trim();
   const hx = accHex.replace('#', '');
@@ -1542,7 +1631,7 @@ function renderTop() {
     </div>
     <div class="top-actions">
       ${gMode?'':`<div class="top-status"><span class="save-pill" id="saveBadge">● ${L('Tersimpan','Saved')}</span><span class="conn-pill online" id="connBadge">● ${L('Terhubung','Connected')}</span></div>`}
-      <div class="top-ctrl-row"><div class="srch-wrap"><label class="srch" style="margin:0">${ic('search',16)}<input id="topSearch" autocomplete="off" placeholder="${L('Cari cepat...','Quick search...')}" value="${esc(LOG_FILTER.q)}"></label><div id="globalSearchPop" class="srch-pop" hidden></div></div>
+      <div class="top-ctrl-row"><div class="srch-wrap"><label class="srch" style="margin:0">${ic('search',16)}<input id="topSearch" autocomplete="off" placeholder="${(typeof window!=='undefined'&&window.innerWidth<400)?L('Cari...','Search...'):L('Cari cepat...','Quick search...')}" value="${esc(LOG_FILTER.q)}"></label><div id="globalSearchPop" class="srch-pop" hidden></div></div>
       ${!gMode?`<button type="button" class="ib ${(typeof CloudAdapter!=='undefined'&&CloudAdapter.busy)||CONN_STATE==='syncing'?'is-syncing':''}" data-a="quickSync" title="${L('Sinkronkan Data Cloud','Sync Cloud Data')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>`:""}${!gMode?`<button type="button" class="ib privacy-btn ${S.privacyMode?'is-active':''}" data-a="togglePrivacy" aria-label="${L('Mode Privasi Keuangan','Financial Privacy Mode')}" aria-pressed="${S.privacyMode?'true':'false'}" title="${S.privacyMode?L('Tampilkan Nominal (Privasi Aktif)','Show Figures (Privacy On)'):L('Sembunyikan Nominal (Mode Privasi)','Hide Figures (Privacy Mode)')}">${ic(S.privacyMode?'eyeOff':'eye',18)}</button>`:''}<button type="button" class="ib lang-btn" data-a="toggleLang">${S.lang.toUpperCase()}</button>
       <button type="button" class="ib" data-a="toggleTheme">${ic(document.documentElement.dataset.theme==='dark'?'sun':'moon',18)}</button>
       <button type="button" class="ib" data-a="go" data-v="notif">${ic('bell',18)}${alertsCount?`<span class="dot">${alertsCount}</span>`:''}</button></div>
@@ -1942,6 +2031,24 @@ function renderSopAdminPanel(compact = false) {
 
 function renderHome() {
   if (isClient()) {
+    if (SESSION_EXPIRED && ACTIVE_PID) {
+      const studioName = esc((S.vendor && S.vendor.name) || 'Khaf Project');
+      const clientGreeting = SESSION_EXPIRED_CLIENT ? `<div class="mu" style="font-size:12.5px;margin-bottom:6px">${L('Sesi / Proyek','Session / Project')}: <b>${esc(SESSION_EXPIRED_CLIENT)}</b></div>` : '';
+      return `
+        <div class="card" style="max-width:640px;margin:24px auto;padding:24px;text-align:center">
+          <div style="width:52px;height:52px;margin:0 auto 14px;border-radius:16px;background:color-mix(in srgb,var(--pr) 14%,transparent);color:var(--pr);display:grid;place-items:center">${ic('lock',24)}</div>
+          <h2 style="margin:0 0 8px;font-size:clamp(18px,2.2vw,22px)">${L('Masa Aktif Galeri & Sesi Telah Berakhir','Gallery & Session Access Expired')}</h2>
+          ${clientGreeting}
+          <p class="mu" style="font-size:13.5px;line-height:1.6;margin:0 0 18px">
+            ${L(`Demi keamanan privasi file Anda, akses tautan sesi ini ditutup setelah 60 hari. Silakan hubungi ${studioName} jika membutuhkan pembukaan kembali arsip galeri.`, `For the privacy and security of your files, this session link is closed after 60 days. Please contact ${studioName} if you need the gallery archive reopened.`)}
+          </p>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+            <button type="button" class="btn sm" data-a="contactExpiredWa">${ic('msg',15)} ${L('Hubungi Studio via WhatsApp','Contact Studio via WhatsApp')}</button>
+            <button type="button" class="btn sm ghost" data-a="go" data-v="catalog">${ic('tag',15)} ${L('Lihat Katalog Paket Publik','View Public Package Catalog')}</button>
+          </div>
+        </div>
+      `;
+    }
     const c = S.cfg, v = S.vendor, cc = getClientCtrl(), ovAlpha = Math.min(0.85, Math.max(0.1, +c.heroOverlay || 0.45));
     let heroStyle = `background:${(HERO_GRADS[c.heroIdx || 0] || HERO_GRADS[0]).css}`;
     const safeHImg = (c.heroImg && /^(https?:\/\/|data:image\/(png|jpeg|jpg|webp);base64,)/i.test(c.heroImg)) ? c.heroImg.replace(/["'()\\]/g,'') : '';
@@ -2481,9 +2588,10 @@ function renderLogView() {
   const q = LOG_FILTER.q.toLowerCase().trim();
   const activeLogs = (S.logs||[]).filter(l => !l.isDeleted).sort((a,b) => (Number(b.ts)||0) - (Number(a.ts)||0));
   const all = activeLogs.filter(l => (!LOG_FILTER.type || l.type===LOG_FILTER.type) && (!LOG_FILTER.status || l.status===LOG_FILTER.status) && (!q || ((l.title||'')+' '+(l.detail||'')+' '+(l.status||'')).toLowerCase().includes(q)));
-  const perPage = 50, totalPages = Math.max(1, Math.ceil(all.length / perPage));
-  LOG_FILTER.page = Math.min(LOG_FILTER.page, totalPages);
-  const slice = all.slice((LOG_FILTER.page - 1) * perPage, LOG_FILTER.page * perPage);
+  const pageSize = Math.max(10, Number(getDeviceProf().domPageSize) || 50);
+  if (!LOG_FILTER.limit || LOG_FILTER.limit < pageSize) LOG_FILTER.limit = pageSize;
+  const slice = all.slice(0, LOG_FILTER.limit);
+  const hasMoreLogs = all.length > slice.length;
   const sel = all.find(l=>l.id===SELECTED_LOG_ID) || slice[0] || null;
   const job = sel && sel.jobId ? S.jobs.find(j=>j.id===sel.jobId) : null;
   const typeOpts = [...new Set(['catat','status','setting','auto', ...activeLogs.map(l=>l.type).filter(Boolean)])];
@@ -2494,7 +2602,7 @@ function renderLogView() {
   return `
     <div class="card"><div class="g3"><input id="logQ" placeholder="${t('searchPlaceholder')}" value="${esc(LOG_FILTER.q)}" style="margin:0"><select id="logType" style="margin:0"><option value="">${L('Semua Tipe','All Types')}</option>${typeOpts.map(x=>`<option ${LOG_FILTER.type===x?'selected':''}>${esc(x)}</option>`).join('')}</select><select id="logStatus" style="margin:0"><option value="">${L('Semua Status','All Statuses')}</option>${statusOpts.map(x=>`<option ${LOG_FILTER.status===x?'selected':''}>${esc(x)}</option>`).join('')}</select></div></div>
     <div class="cols">
-      <div class="card"><h3>${L('Riwayat Log','Log History')} (${all.length})</h3>${slice.length?`<ul>${slice.map(l=>`<li class="row clickable ${sel&&sel.id===l.id?'active-row':''}" data-a="selLog" data-v="${l.id}"><div class="rb"><b>${esc(l.title)}</b><small>${isGuest()?esc(l.type):esc(l.detail)}</small></div><span class="bdg ${bCls(l.status)}">${esc(l.status)}</span></li>`).join('')}</ul>`:emptyState('file', L('Belum Ada Riwayat Job','No Job Logs Yet'), L('Mulai catat pekerjaan pertamamu agar laba bersih & jam kerja tercatat otomatis.','Log your first job to track net profit and work hours automatically.'), 'go', 'catat', L('Catat Job Pertama','Log First Job'))}${totalPages>1?`<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button type="button" class="btn sm ghost" data-a="logPage" data-v="-1" ${LOG_FILTER.page<=1?'disabled':''}>Prev</button><span class="mu" style="align-self:center;font-size:13px">${LOG_FILTER.page}/${totalPages}</span><button type="button" class="btn sm ghost" data-a="logPage" data-v="1" ${LOG_FILTER.page>=totalPages?'disabled':''}>Next</button></div>`:''}</div>
+      <div class="card"><h3>${L('Riwayat Log','Log History')} (${all.length})</h3>${slice.length?`<ul>${slice.map(l=>`<li class="row clickable ${sel&&sel.id===l.id?'active-row':''}" data-a="selLog" data-v="${l.id}"><div class="rb"><b>${esc(l.title)}</b><small>${isGuest()?esc(l.type):esc(l.detail)}</small></div><span class="bdg ${bCls(l.status)}">${esc(l.status)}</span></li>`).join('')}</ul>`:emptyState('file', L('Belum Ada Riwayat Job','No Job Logs Yet'), L('Mulai catat pekerjaan pertamamu agar laba bersih & jam kerja tercatat otomatis.','Log your first job to track net profit and work hours automatically.'), 'go', 'catat', L('Catat Job Pertama','Log First Job'))}${hasMoreLogs?`<div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button type="button" class="btn sm ghost" data-a="logLoadMore">${L('Muat Lebih Banyak','Load More')} (${slice.length}/${all.length})</button></div>`:''}</div>
       <div class="card"><h3>${L('Inspeksi & Edit Detail Job','Inspect & Edit Job Details')}</h3>${job && !isGuest() ? `<div class="pv" id="md_net_prev">${L('Omzet','Income')}: <b>${rp(job.income)}</b> · ${L('Estimasi Laba Bersih','Live Net Profit')}: <b class="${job.net>=0?'ok':'bad'}">${rp(job.net)}</b></div>
       <div class="g2"><label>${L('Nama Job','Job Title')}<input id="md_title" value="${esc(job.title)}"></label><label>${L('Klien','Client')}<input id="md_client" value="${esc(job.client)}"></label></div>
       <div class="g3"><label>${L('Tanggal Acara','Event Date')}<input id="md_date" type="date" value="${esc(job.eventDate||localDateStr())}"></label><label>${L('Jam Acara','Event Time')}<input id="md_time" type="time" value="${esc(job.time||'09:00')}"></label><label>Status<select id="md_status">${['Draft','Selesai','Dibayar'].map(st=>`<option ${job.status===st?'selected':''}>${st}</option>`).join('')}</select></label></div>
@@ -2503,6 +2611,31 @@ function renderLogView() {
       <div class="g3"><label>${L('Est. Jam','Est. Hrs')}<input id="md_esth" type="number" step="0.5" value="${job.estHours||0}"></label><label>${L('Jam Aktual','Actual Hrs')}<input id="md_hr" type="number" step="0.5" value="${job.hours}"></label><label>${L('Est. Biaya','Est. Cost')}<input id="md_estc" class="rp-inp" type="text" inputmode="numeric" value="${fmtNum(job.estCost||0)}"></label></div>
       <div class="g3"><label>${L('Nama Kru / Freelancer','Crew / Freelancer Name')}<input id="md_crew_name" value="${esc(job.crewName||'')}" placeholder="${L('Opsional','Optional')}"></label><label>${L('Fee Kru / Freelancer (Rp)','Crew / Freelancer Fee (Rp)')}<input id="md_crew_fee" class="rp-inp" type="text" inputmode="numeric" value="${fmtNum(job.crewFee||0)}"></label><label>${L('Alur SOP & Drive','SOP & Drive Flow')}<select id="md_sop_flow"><option value="out_client" ${(!job.sopFlow||job.sopFlow==='out_client')?'selected':''}>${L('Kirim ke Klien','To Client')}</option><option value="in_then_out" ${job.sopFlow==='in_then_out'?'selected':''}>${L('Terima RAW Tim → Klien','Team RAW → Client')}</option><option value="in_review_out" ${job.sopFlow==='in_review_out'?'selected':''}>${L('Terima Edit Freelancer → Klien','Freelancer Edit → Client')}</option><option value="skip_sop" ${job.sopFlow==='skip_sop'?'selected':''}>${L('Tanpa SOP Klien','Skip Client SOP')}</option></select></label></div>
       <div class="g2"><label>${L('Biaya Aktual','Actual Cost')}<input id="md_cost" class="rp-inp" type="text" inputmode="numeric" value="${fmtNum(job.cost)}"></label><label>${L('Omzet Disepakati (Rp)','Agreed Revenue (Rp)')}<input id="md_inc" class="rp-inp" type="text" inputmode="numeric" value="${fmtNum(job.income)}"></label></div>
+      ${(() => {
+        const matchInv = (inv) => inv && (inv.jobId === job.id || ((inv.clientName||'').trim().toLowerCase() === (job.client||'').trim().toLowerCase() && (inv.items||[]).some(it => String(it.desc||'').toLowerCase().includes(String(job.title||'').toLowerCase()))));
+        const hasInv = matchInv(INV) || (S.invoices||[]).some(matchInv);
+        return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:-2px 0 10px">
+          <button type="button" class="btn sm ghost" data-a="toggleQuickAdjust" data-v="${job.id}">+ ${L('Tambah Biaya / Overtime','Add Expense / Overtime')}</button>
+          ${hasInv ? `<button type="button" class="btn sm ghost" id="btnSyncJobInv" data-a="syncJobToInvoice" data-v="${job.id}">${ic('file',14)} ${L('Perbarui Nominal di Invoice','Update Invoice Amount')}</button>` : ''}
+        </div>
+        <div id="md_quick_adjust_panel" class="pv" hidden style="margin:0 0 10px;padding:12px;border:1px solid var(--bd)">
+          <div style="font-weight:700;font-size:12.5px;margin-bottom:8px">${L('Penyesuaian Cepat Biaya / Overtime','Quick Expense / Overtime Adjustment')}</div>
+          <div class="g3" style="margin-bottom:8px">
+            <label>${L('Jenis Penyesuaian','Adjustment Type')}
+              <select id="qa_type">
+                <option value="expense">${L('Biaya Tambahan / Kasbon Kru','Extra Expense / Crew Advance')}</option>
+                <option value="overtime">${L('Overtime / Tambahan Paket Klien','Overtime / Client Add-on')}</option>
+              </select>
+            </label>
+            <label>${L('Nominal (Rp)','Amount (Rp)')}<input id="qa_amount" class="rp-inp" type="text" inputmode="numeric" placeholder="50.000"></label>
+            <label>${L('Rincian / Jam Tambahan','Details / Extra Hours')}<input id="qa_desc" type="text" placeholder="${L('Misal: Bensin & parkir / Overtime 2 jam','e.g. Fuel & parking / 2h overtime')}"></label>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn sm" data-a="applyQuickAdjust" data-v="${job.id}">${L('Terapkan ke Job','Apply to Job')}</button>
+            <button type="button" class="btn sm ghost" data-a="toggleQuickAdjust" data-v="${job.id}">${L('Batal','Cancel')}</button>
+          </div>
+        </div>`;
+      })()}
       <label>${L('Catatan','Notes')}<textarea id="md_note" rows="2">${esc(job.note||'')}</textarea></label><div class="mob-btn-2" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-a="saveActual" data-v="${job.id}">${L('Simpan Perubahan','Save Changes')}</button><button type="button" class="btn sm ghost" data-a="cycleStatus" data-v="${job.id}">Status: ${esc(job.status)}</button><button type="button" class="btn sm ghost" data-a="jobToInv" data-v="${job.id}">${L('Buat Invoice','Create Invoice')}</button><button type="button" class="btn sm danger" data-a="delJob" data-v="${job.id}">${ic('trash',14)} ${L('Hapus','Delete')}</button></div>` : (sel ? `<div class="pv"><b>${esc(sel.title)}</b><div class="mu" style="margin-top:4px;font-size:12.5px">${esc(sel.detail||'-')} · <span class="bdg ${bCls(sel.status)}">${esc(sel.status)}</span></div><div class="mu" style="margin-top:6px;font-size:11.5px">${new Date(sel.ts||Date.now()).toLocaleString('id-ID')} · ${esc(sel.type)}</div></div>` : `<p class="mu">${L('Pilih log di sebelah kiri.','Select a log on the left.')}</p>`)}</div>
     </div>`;
 }
@@ -2668,38 +2801,92 @@ function renderInvoice() {
     </div>`;
 }
 
+function scaleInvoiceCanvasForDevice(srcCanvas) {
+  const exportScale = Number(getDeviceProf().canvasExportScale) || 2.0;
+  const ratio = exportScale / 2.0;
+  if (!srcCanvas || Math.abs(ratio - 1) < 0.02) return srcCanvas;
+  const out = document.createElement('canvas');
+  out.width = Math.max(1, Math.round(srcCanvas.width * ratio));
+  out.height = Math.max(1, Math.round(srcCanvas.height * ratio));
+  const ctx = out.getContext('2d');
+  if (ctx) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(srcCanvas, 0, 0, out.width, out.height);
+    return out;
+  }
+  return srcCanvas;
+}
+
 const renderInvoiceCanvas = (cb) => window.SmartLogCanvas.renderInvoiceCanvas({ S, INV, defaultInv, rp, fmtInvDate, localDateStr }, cb);
 function downloadInvoiceJpg() {
-  renderInvoiceCanvas(c => {
-    const a = document.createElement('a');
-    a.download = `${INV.no||'Invoice'}.jpg`;
-    a.href = c.toDataURL('image/jpeg', 0.94);
-    a.click();
-    pushStack('Invoice JPEG Diunduh', a.download, 'ok');
-  });
+  _isExportingPdfOrInv = true;
+  updateBeforeUnloadGuard();
+  try {
+    renderInvoiceCanvas(c => {
+      try {
+        const scaled = scaleInvoiceCanvasForDevice(c);
+        const a = document.createElement('a');
+        a.download = `${INV.no||'Invoice'}.jpg`;
+        a.href = scaled.toDataURL('image/jpeg', 0.94);
+        a.click();
+        pushStack('Invoice JPEG Diunduh', a.download, 'ok');
+      } finally {
+        _isExportingPdfOrInv = false;
+        updateBeforeUnloadGuard();
+      }
+    });
+  } catch (err) {
+    _isExportingPdfOrInv = false;
+    updateBeforeUnloadGuard();
+    throw err;
+  }
 }
 
 function downloadInvoicePdf() {
+  _isExportingPdfOrInv = true;
+  updateBeforeUnloadGuard();
   const allItems = INV.items.slice();
-  if (allItems.length <= 8) {
-    renderInvoiceCanvas(c => { const fn = `${INV.no||'Invoice'}.pdf`; canvasToPdfDownload(c, fn); pushStack(L('Invoice PDF Diunduh','Invoice PDF Downloaded'), fn, 'ok'); });
-    return;
-  }
-  const perPage = 8, pages = [];
-  for (let i = 0; i < allItems.length; i += perPage) pages.push(allItems.slice(i, i + perPage));
-  const canvases = [];
-  const next = idx => {
-    if (idx >= pages.length) {
-      INV.items = allItems;
-      const fn = `${INV.no||'Invoice'}.pdf`;
-      canvasesToPdfDownload(canvases, fn);
-      pushStack(L(`Invoice PDF (${pages.length} Hal) Diunduh`,`Invoice PDF (${pages.length} Pages) Downloaded`), fn, 'ok');
+  try {
+    if (allItems.length <= 8) {
+      renderInvoiceCanvas(c => {
+        try {
+          const fn = `${INV.no||'Invoice'}.pdf`;
+          canvasToPdfDownload(scaleInvoiceCanvasForDevice(c), fn);
+          pushStack(L('Invoice PDF Diunduh','Invoice PDF Downloaded'), fn, 'ok');
+        } finally {
+          _isExportingPdfOrInv = false;
+          updateBeforeUnloadGuard();
+        }
+      });
       return;
     }
-    INV.items = pages[idx];
-    renderInvoiceCanvas(c => { canvases.push(c); next(idx + 1); });
-  };
-  next(0);
+    const perPage = 8, pages = [];
+    for (let i = 0; i < allItems.length; i += perPage) pages.push(allItems.slice(i, i + perPage));
+    const canvases = [];
+    const next = idx => {
+      if (idx >= pages.length) {
+        try {
+          INV.items = allItems;
+          const fn = `${INV.no||'Invoice'}.pdf`;
+          canvasesToPdfDownload(canvases, fn);
+          pushStack(L(`Invoice PDF (${pages.length} Hal) Diunduh`,`Invoice PDF (${pages.length} Pages) Downloaded`), fn, 'ok');
+        } finally {
+          _isExportingPdfOrInv = false;
+          updateBeforeUnloadGuard();
+        }
+        return;
+      }
+      INV.items = pages[idx];
+      renderInvoiceCanvas(c => { canvases.push(scaleInvoiceCanvasForDevice(c)); next(idx + 1); });
+    };
+    next(0);
+  } catch (err) {
+    INV.items = allItems;
+    _isExportingPdfOrInv = false;
+    updateBeforeUnloadGuard();
+    throw err;
+  }
 }
 
 /* Smart Assistant (Real Local Analytics & Copywriter) */
@@ -4102,6 +4289,19 @@ document.addEventListener('click', e => {
   }
   else if (a === 'scrollClientSop') { const dr=$('#mobDrawer'); if(dr) dr.hidden=true; V='home'; render(); setTimeout(()=>{ const el=$('.cl-stepper')||$('.sop-card'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); }, 60); }
   else if (a === 'contactStudioWa') { const dr=$('#mobDrawer'); if(dr) dr.hidden=true; const wa=String(S.vendor?.wa||'').replace(/[^0-9]/g,''); if(wa) window.open('https://wa.me/'+wa, '_blank'); else { V='help'; render(); } }
+  else if (a === 'contactExpiredWa') {
+    const waNum = String(S.vendor?.wa || '').replace(/[^0-9]/g, '');
+    const msg = L(
+      `Halo ${(S.vendor && S.vendor.name) || 'Khaf Project'}, saya ingin meminta pembukaan kembali arsip galeri untuk sesi ${SESSION_EXPIRED_CLIENT || ACTIVE_PID}.`,
+      `Hello ${(S.vendor && S.vendor.name) || 'Khaf Project'}, I would like to request reopening the gallery archive for session ${SESSION_EXPIRED_CLIENT || ACTIVE_PID}.`
+    );
+    if (waNum || typeof waUrl === 'function') {
+      const target = typeof waUrl === 'function' ? waUrl(waNum, msg) : `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
+      window.open(target, '_blank', 'noopener,noreferrer');
+    } else {
+      V = 'help'; render();
+    }
+  }
   else if (a === 'openMobMenu') { const dr=$('#mobDrawer'); if(dr){ if(!dr.hidden){ dr.hidden=true; renderTabbar(); return; } renderMobDrawer(); dr.hidden=false; renderTabbar(); requestAnimationFrame(syncMobCaret); setTimeout(syncMobCaret, 190); } }
   else if (a === 'closeMobMenu') { const dr=$('#mobDrawer'); if(dr) dr.hidden=true; renderTabbar(); }
   else if (a === 'spotPrev') { SPOT_IDX--; patchFocusDeck(); }
@@ -4244,7 +4444,7 @@ document.addEventListener('click', e => {
   else if (a === 'addKf') { const nm=($('#newKfName').value||'').trim(); if(!nm)return; if(S.katalogFreelance.some(x=>x.name.toLowerCase()===nm.toLowerCase())) return pushStack(L('Nama Sudah Ada','Duplicate Name'),nm,'warn'); S.katalogFreelance.push({id:uid(),name:nm,attend:Math.max(0.5,+$('#newKfAttend')?.value||6),trip:1,wait:0.5,edit:0,gearOwn:'Tidak (alat vendor)',km:25,usual:parseRp($('#newKfUsual')?.value)||150000}); save('add_kf'); render(); }
   else if (a === 'addMod') { const nm=($('#newModName').value||'').trim(); if(!nm)return; if(S.modifiers.some(x=>x.name.toLowerCase()===nm.toLowerCase())) return pushStack(L('Nama Sudah Ada','Duplicate Name'),nm,'warn'); const tp=$('#newModType')?.value||'Rp', val=Math.max(0,+$('#newModVal')?.value||(tp==='%'?0.1:100000)); if(tp==='%'&&val>2) return pushStack(L('Nilai % Harus Desimal','% Must Be Decimal'),L('Contoh: 0.15 untuk 15%','Example: 0.15 for 15%'),'warn'); S.modifiers.push({id:uid(),name:nm,type:tp,val,internalCost:0}); save('add_mod'); render(); }
   else if (a === 'addTpl') { const nm=($('#newTplName').value||'').trim(); if(!nm)return; if(S.templates.some(x=>x.name.toLowerCase()===nm.toLowerCase())) return pushStack(L('Nama Sudah Ada','Duplicate Name'),nm,'warn'); const md=$('#newTplMode')?.value||'Mandiri'; S.templates.push({id:uid(),name:nm,mode:md,svc:getSvcsForMode(md)[0]||'',estHours:6,estCost:100000,income:parseRp($('#newTplInc')?.value)||750000}); save('add_tpl'); render(); }
-  else if (a === 'toggleCollapse') { S.cfg.collapsed = S.cfg.collapsed==='1'?'':'1'; document.documentElement.dataset.collapsed = S.cfg.collapsed; const chk = document.querySelector('[data-cfg-chk="collapsed"]'); if(chk) chk.checked = S.cfg.collapsed==='1'; clearTimeout(window._colSaveTmr); window._colSaveTmr = setTimeout(() => save(), 320); }
+  else if (a === 'toggleCollapse') { window._slUserToggledCollapse = true; const curCol = document.documentElement.dataset.collapsed === '1'; S.cfg.collapsed = curCol ? '' : '1'; document.documentElement.dataset.collapsed = S.cfg.collapsed; const chk = document.querySelector('[data-cfg-chk="collapsed"]'); if(chk) chk.checked = S.cfg.collapsed==='1'; clearTimeout(window._colSaveTmr); window._colSaveTmr = setTimeout(() => save(), 320); }
   else if (a === 'calcTab') { SUB_ANIM = true; CALC_TAB = v; render(); }
   else if (a === 'setTab') { SUB_ANIM = true; SET_TAB = v; SET_MOB_OPEN = true; render(); }
   else if (a === 'setBack') { SET_MOB_OPEN = false; render(); }
@@ -4342,6 +4542,7 @@ document.addEventListener('click', e => {
   else if (a === 'tip') { pushStack(L('Penjelasan Istilah','Glossary Info'), glText(v), 'info', 7500); }
   else if (a === 'selLog') { SELECTED_LOG_ID = v; render(); }
   else if (a === 'logPage') { LOG_FILTER.page = Math.max(1, LOG_FILTER.page + (+v)); render(); }
+  else if (a === 'logLoadMore') { const ps = Math.max(10, Number(getDeviceProf().domPageSize) || 50); LOG_FILTER.limit = (LOG_FILTER.limit || ps) + ps; render(); }
   else if (a === 'cycleStatus') { const j=S.jobs.find(x=>x.id===v); if(!j)return; const q=['Draft','Selesai','Dibayar']; j.status=q[(q.indexOf(j.status)+1)%3]; S.logs.forEach(l=>{if(l.jobId===j.id)l.status=j.status;}); S.bookings.forEach(b=>{if(b.jobId===j.id)b.status=j.status;}); save('status'); render(); }
   else if (a === 'saveActual') {
     const j=S.jobs.find(x=>x.id===v); if(!j)return;
@@ -4483,11 +4684,24 @@ document.addEventListener('click', e => {
     });
   }
   else if (a === 'exportCatalogPdf') {
-    renderPricelistCanvas(c => {
-      const fn = `${(S.vendor.name||'Studio').replace(/\s+/g,'_')}_Pricelist.pdf`;
-      canvasToPdfDownload(c, fn);
-      pushStack(L('Pricelist PDF Diunduh','Pricelist PDF Downloaded'), fn, 'ok');
-    });
+    _isExportingPdfOrInv = true;
+    updateBeforeUnloadGuard();
+    try {
+      renderPricelistCanvas(c => {
+        try {
+          const fn = `${(S.vendor.name||'Studio').replace(/\s+/g,'_')}_Pricelist.pdf`;
+          canvasToPdfDownload(c, fn);
+          pushStack(L('Pricelist PDF Diunduh','Pricelist PDF Downloaded'), fn, 'ok');
+        } finally {
+          _isExportingPdfOrInv = false;
+          updateBeforeUnloadGuard();
+        }
+      });
+    } catch (err) {
+      _isExportingPdfOrInv = false;
+      updateBeforeUnloadGuard();
+      throw err;
+    }
   }
   else if (a === 'editBooking') { EDIT_BOOKING_ID = v; render(); const el = $('#bf_title'); if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>el.focus(),220); } }
   else if (a === 'cancelEditBooking') { EDIT_BOOKING_ID = null; render(); }
@@ -4523,7 +4737,82 @@ document.addEventListener('click', e => {
   }
   else if (a === 'sendCalcToInv') { INV.items=[{desc:C_JOB.title+' ('+C_JOB.svc+')',qty:1,rate:+v||0}]; V='inv'; render(); }
   else if (a === 'openLogInspect') { LOG_FILTER.q=''; LOG_FILTER.type=''; LOG_FILTER.status=''; LOG_FILTER.page=1; SELECTED_LOG_ID = v; V = 'log'; window.scrollTo(0, 0); render(); }
-  else if (a === 'jobToInv') { const j=S.jobs.find(x=>x.id===v); if(!j)return; INV.clientName=j.client||'-'; INV.date=j.eventDate||localDateStr(); INV.due=addDaysStr(INV.date, 7); INV.notes=j.note||''; INV.items=[{desc:j.title+' ('+j.svc+')',qty:1,rate:parseRp(j.income)}]; V='inv'; window.scrollTo(0,0); render(); pushStack(L('Data Job Dimuat ke Invoice','Job Loaded to Invoice'), j.title, 'ok'); }
+  else if (a === 'jobToInv') { const j=S.jobs.find(x=>x.id===v); if(!j)return; INV.jobId=j.id; INV.clientName=j.client||'-'; INV.date=j.eventDate||localDateStr(); INV.due=addDaysStr(INV.date, 7); INV.notes=j.note||''; INV.items=[{desc:j.title+' ('+j.svc+')',qty:1,rate:parseRp(j.income)}]; V='inv'; window.scrollTo(0,0); render(); pushStack(L('Data Job Dimuat ke Invoice','Job Loaded to Invoice'), j.title, 'ok'); }
+  else if (a === 'toggleQuickAdjust') {
+    const pnl = $('#md_quick_adjust_panel');
+    if (pnl) {
+      pnl.hidden = !pnl.hidden;
+      if (!pnl.hidden) { const inp = $('#qa_amount'); if (inp) setTimeout(() => inp.focus(), 40); }
+    }
+  }
+  else if (a === 'applyQuickAdjust') {
+    const qaType = $('#qa_type')?.value || 'expense';
+    const qaAmt = parseRp($('#qa_amount')?.value);
+    const qaDesc = ($('#qa_desc')?.value || '').trim();
+    if (!qaAmt || qaAmt <= 0) {
+      pushStack(L('Nominal Belum Valid','Invalid Amount'), L('Masukkan nominal lebih dari Rp0.','Enter an amount greater than 0.'), 'warn');
+      return;
+    }
+    const noteEl = $('#md_note');
+    if (qaType === 'expense') {
+      const costEl = $('#md_cost');
+      if (costEl) costEl.value = fmtNum(parseRp(costEl.value) + qaAmt);
+      if (noteEl) {
+        const tag = `[${L('Biaya/Kasbon Kru','Crew Expense')}: +${rp(qaAmt)}${qaDesc ? ' — ' + qaDesc : ''}]`;
+        noteEl.value = noteEl.value.trim() ? `${noteEl.value.trim()}
+${tag}` : tag;
+      }
+    } else {
+      const incEl = $('#md_inc');
+      if (incEl) incEl.value = fmtNum(parseRp(incEl.value) + qaAmt);
+      if (noteEl) {
+        const tag = `[${L('Overtime/Tambahan','Overtime/Add-on')}: +${rp(qaAmt)}${qaDesc ? ' — ' + qaDesc : ''}]`;
+        noteEl.value = noteEl.value.trim() ? `${noteEl.value.trim()}
+${tag}` : tag;
+      }
+    }
+    updateInspectNetPreview();
+    if ($('#qa_amount')) $('#qa_amount').value = '';
+    if ($('#qa_desc')) $('#qa_desc').value = '';
+    if ($('#md_quick_adjust_panel')) $('#md_quick_adjust_panel').hidden = true;
+    pushStack(
+      qaType === 'expense' ? L('Biaya / Kasbon Ditambahkan','Expense Added') : L('Overtime / Tambahan Diterapkan','Overtime Applied'),
+      `${rp(qaAmt)}${qaDesc ? ' · ' + qaDesc : ''} (${L('Klik Simpan Perubahan untuk menyimpan permanen','Click Save Changes to persist')})`,
+      'ok'
+    );
+  }
+  else if (a === 'syncJobToInvoice') {
+    const j = S.jobs.find(x => x.id === v); if (!j) return;
+    const newInc = $('#md_inc') ? parseRp($('#md_inc').value) : parseRp(j.income);
+    const matchInv = (inv) => inv && (inv.jobId === j.id || ((inv.clientName||'').trim().toLowerCase() === (j.client||'').trim().toLowerCase() && (inv.items||[]).some(it => String(it.desc||'').toLowerCase().includes(String(j.title||'').toLowerCase()))));
+    let updatedCount = 0;
+    const applyInvUpdate = (inv) => {
+      inv.jobId = j.id;
+      inv.items = Array.isArray(inv.items) ? inv.items : [];
+      const idx = inv.items.findIndex(it => String(it.desc||'').toLowerCase().includes(String(j.title||'').toLowerCase()));
+      if (idx >= 0) {
+        inv.items[idx].qty = 1;
+        inv.items[idx].rate = newInc;
+      } else if (inv.items.length > 0) {
+        inv.items[0].rate = newInc;
+      } else {
+        inv.items.push({ desc: j.title + ' (' + j.svc + ')', qty: 1, rate: newInc });
+      }
+      const sub = inv.items.reduce((acc, it) => acc + (+it.qty||0)*(+it.rate||0), 0);
+      inv.total = Math.max(0, sub - (+inv.discount||0) - (+inv.dp||0));
+      inv.updated_at = Date.now();
+      updatedCount++;
+    };
+    if (matchInv(INV)) applyInvUpdate(INV);
+    (S.invoices || []).forEach(inv => { if (matchInv(inv)) applyInvUpdate(inv); });
+    if (updatedCount > 0) {
+      save('inv_sync_amount');
+      render();
+      pushStack(L('Nominal Invoice Diperbarui','Invoice Amount Updated'), `${j.title} → ${rp(newInc)}`, 'ok');
+    } else {
+      pushStack(L('Arsip Invoice Tidak Ditemukan','Invoice Not Found'), L('Gunakan tombol Buat Invoice terlebih dahulu.','Use Create Invoice first.'), 'warn');
+    }
+  }
   else if (a === 'sendCalcToCatat') {
     const m = getSetupMetrics();
     if (v==='mandiri') { const r=computeMandiri(C_JOB,m); S.draft={title:C_JOB.title,client:C_JOB.client,mode:'Mandiri',svc:C_JOB.svc,estHours:+r.totalHours.toFixed(1),hours:+r.totalHours.toFixed(1),estCost:Math.round(r.dcHpp),cost:Math.round(r.dcHpp),income:C_JOB.planPrice||r.tiers[1].finalPrice,status:'Draft'}; }
@@ -4801,8 +5090,8 @@ document.addEventListener('input', e => {
   }
   if (el.classList.contains('rp-inp')) { const digits = String(el.value||'').replace(/[^0-9]/g,''); const raw = parseRp(el.value); el.value = !digits ? (el.closest('#jobForm') ? '' : '0') : (raw ? fmtNum(raw) : '0'); }
   if (el.closest('#jobForm')) { patchCatatPreview(true); return; }
-  if (id === 'topSearch') { LOG_FILTER.q = el.value; LOG_FILTER.page = 1; renderGlobalSearchPop(el.value); if (V==='log') { const vEl=$('#view'); if(vEl) vEl.innerHTML=renderLogView(); } return; }
-  if (id === 'logQ') { LOG_FILTER.q = el.value; LOG_FILTER.page = 1; const pos = el.selectionStart; if (V==='log') { render(); const lq = $('#logQ'); if (lq) { lq.focus(); try{ lq.setSelectionRange(pos, pos); }catch(e){} } } return; }
+  if (id === 'topSearch') { LOG_FILTER.q = el.value; LOG_FILTER.page = 1; LOG_FILTER.limit = 0; renderGlobalSearchPop(el.value); if (V==='log') { const vEl=$('#view'); if(vEl) vEl.innerHTML=renderLogView(); } return; }
+  if (id === 'logQ') { LOG_FILTER.q = el.value; LOG_FILTER.page = 1; LOG_FILTER.limit = 0; const pos = el.selectionStart; if (V==='log') { render(); const lq = $('#logQ'); if (lq) { lq.focus(); try{ lq.setSelectionRange(pos, pos); }catch(e){} } } return; }
   if (id === 'taskSearch') { TASK_Q = el.value; const pos = el.selectionStart; render(); const ts = $('#taskSearch'); if (ts) { ts.focus(); try { ts.setSelectionRange(pos, pos); } catch(ex){} } return; }
   if (id === 'catSearch') { CAT_Q = el.value; if (V==='catalog') { render(); const cs=$('#catSearch'); if(cs){ cs.focus(); cs.setSelectionRange(cs.value.length, cs.value.length); } } return; }
   if (id === 'masterSearch') { MASTER_Q = el.value; if (V==='settings'&&SET_TAB==='master') { render(); const ms=$('#masterSearch'); if(ms){ ms.focus(); ms.setSelectionRange(ms.value.length, ms.value.length); } } return; }
@@ -5004,8 +5293,8 @@ document.addEventListener('change', e => {
   }
   if (el.closest && el.closest('#jobForm') && (el.name==='gearOwn'||el.name==='includeEdit'||el.name==='hasCrew'||el.name==='includePrint')) { patchCatatPreview(false); return; }
   if (el.id==='setThemeSel') { switchThemeSmooth(el.value); return; }
-  else if (el.id==='logType') { LOG_FILTER.type=el.value; LOG_FILTER.page=1; render(); }
-  else if (el.id==='logStatus') { LOG_FILTER.status=el.value; LOG_FILTER.page=1; render(); }
+  else if (el.id==='logType') { LOG_FILTER.type=el.value; LOG_FILTER.page=1; LOG_FILTER.limit=0; render(); }
+  else if (el.id==='logStatus') { LOG_FILTER.status=el.value; LOG_FILTER.page=1; LOG_FILTER.limit=0; render(); }
   else if (d.tkdone) { const tk=S.tasks.find(x=>x.id===d.tkdone); if(tk){tk.done=el.checked;save('task_toggle');render();} }
   else if (d.sflt) { SCHED_FILTER[d.sflt]=el.checked; render(); }
   else if (d.invi) { const [i,k]=d.invi.split(':'); INV.items[+i][k]=k==='desc'?el.value:(k==='rate'?parseRp(el.value):+el.value||1); save('inv_edit'); render(); }
@@ -5382,7 +5671,7 @@ try {
   const usp = new URLSearchParams(location.search);
   const gParam = Validate.url(usp.get('gas'));
   const rParam = (usp.get('role') || '').toLowerCase();
-  const pParam = (usp.get('pid') || '').trim();
+  const pParam = (usp.get('sessionId') || usp.get('pid') || '').trim();
   const kParam = (usp.get('key') || '').trim();
   const cParam = (usp.get('client') || '').trim();
   if (pParam) { ACTIVE_PID = pParam; ACTIVE_KEY = kParam; if (!rParam) S.roleMode = 'client'; }
