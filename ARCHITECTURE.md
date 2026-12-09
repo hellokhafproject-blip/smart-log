@@ -1,6 +1,6 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.8.14`
+* **App Version**: `2.8.18`
 
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 
@@ -10,25 +10,30 @@
 
 ## 1. File Inventory (Current Production Set)
 
-| File | Role | Size | 
-| ----- | ----- | ----- | 
-| `index.html` (`smart-log-v2.html`) | Core SPA: CSS, UI views, calibrated V2 pricing, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel('smartlog_realtime_bus')`, 800ms pref debounce, 100% Inspect/Edit parity, `showConfirm`, `.row-removing`, Custom Brand Logo & Launch Screen, `firePreWarmPing()` | 6,996 lines (\~958.5 KB) | 
-| `manifest.json` | Static PWA manifest (`#121216`, `display: "standalone"`, `assets/icon-192.png`, `assets/icon-512.png`, 3 app shortcuts) | 40 lines (\~991 B) | 
-| `assets/icon-192.png` & `assets/icon-512.png` | Physical PNG PWA icons (KHAF studio camera logo with 20% safe padding on `#121216`) | 1.3 KB & 3.6 KB | 
-| `404.html` | GitHub Pages fallback for unknown subpaths (borderless, auto-theme, SVG plug) | 76 lines (\~5.5 KB) | 
-| `offline.html` | Service Worker fallback for offline refresh / shortcut launch (auto-reload on `online`) | 74 lines (\~5.6 KB) | 
-| `sw.js` | Network-First navigation SW (`smartlog-offline-v4`; **must remain at root** on GitHub Pages due to SW scope rules) | 37 lines (\~1.9 KB) | 
-| `js/store.js` | Modular ES Reactive Store: `safeStorageGet/Set`, auto-recovery, `AppState` (5 themes + ID/EN + `privacyMode`), `BroadcastChannel` | 200 lines (\~6.6 KB) | 
-| `js/sync-engine.js` | Modular ES Delta Sync: Outbox `CloudQueue`, 800ms pref debounce, `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `runDiagnosticAutoFix` | 284 lines (\~9.0 KB) | 
-| `Code.gs.txt` | GAS RDBMS backend (12 tables incl. `Sync_Meta`, `Log_Sortir_Foto` & `Archive_History`), fast `PING` (zero SpreadsheetApp), 600s `CacheService` (`sl_global_ver`, `sl_srv_ms`), `safeParseJson_`, `LockService` (`15000ms`), `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `heal_db_json` | 1,202 lines (\~60.0 KB) | 
-| `sortir/index.html` | **Sortir Foto Cerdas** SPA with inlined 4"–4K CSS, Loader `%` + ETA + Cancel, Sensitivity Panel, 4 Quick Tabs + Batch Bar, Thumb-Zone Zoom Modal | 1,189 lines (\~49.1 KB) | 
-| `sortir/js/file-adapter.js` | Hybrid File Engine (`showDirectoryPicker` + `<input webkitdirectory>`), Copy to `Foto_Terpilih` / `Siap_Edit` / `Siap_Upload`, `.xmp`, streaming ZIP, `.bat`/`.command` | 718 lines (\~24.7 KB) | 
-| `sortir/js/raw-extractor.js` | Pure `DataView` binary EXIF (`DateTimeOriginal`, `Orientation`) & embedded JPEG preview extractor for JPG/PNG/WEBP & RAW | 365 lines (\~12.0 KB) | 
-| `sortir/js/lru-cache.js` | Strict 150-thumbnail LRU Cache (`ThumbnailLRUCache`) with `URL.revokeObjectURL()` and `bitmap.close()` | 174 lines (\~5.0 KB) | 
-| `sortir/js/db-session.js` | IndexedDB persistence (`SmartLogSortirDB`) for 1,000–5,000 photo culling sessions | 195 lines (\~6.3 KB) | 
-| `sortir/js/culling-worker.js` | Module Web Worker: Face-ROI brightness, MediaPipe Face Landmarker WASM (`EAR < 0.18`), calibrated Face-ROI Laplacian (`*1.8`), 64-bit `dHash`, EXIF rotation | 400 lines (\~11.9 KB) | 
-| `sortir/js/worker-pool.js` | Parallel Web Worker pool (`<= 6` workers) via Standard Transferable `ArrayBuffer` (zero `SharedArrayBuffer`) + `clusterBurstPhotos` | 320 lines (\~9.6 KB) | 
-| `sortir/js/studio-ui.js` | `IntersectionObserver` + 4-concurrent thumb queue, Pinch/Double-Tap/Pan/Swipe Zoom Modal, 0ms Live Sensitivity Re-Filter, WhatsApp Client Matcher, Tab Branding | 2,048 lines (\~78.5 KB) | 
+| File | Role | Size |
+| ----- | ----- | ----- |
+| `index.html` (`smart-log-v2.html`) | Core SPA shell: 13 rute UI, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel`, Privacy Mode, PIN 30s Cooldown, Isolasi `?role=client`, Self-Check 6 Lapisan | 5,474 lines (\~811.2 KB) |
+| `css/app.css` | Stylesheet utama SPA (5 tema, Mini-Rail Sidebar, Frosted Topbar, Mobile Scrim, Modal & Glassmorphism) | 1,158 lines (\~76.7 KB) |
+| `manifest.json` | Static PWA manifest (`#121216`, `display: "standalone"`, `assets/icon-192.png`, `assets/icon-512.png`, 3 app shortcuts) | 42 lines (\~991 B) |
+| `assets/icon-192.png` & `assets/icon-512.png` | Physical PNG PWA icons (KHAF studio camera logo with 20% safe padding on `#121216`) | 26.1 KB & 118.4 KB |
+| `404.html` | GitHub Pages fallback for unknown subpaths (resolusi path dinamis, auto-theme, SVG plug) | 145 lines (\~9.3 KB) |
+| `offline.html` | Service Worker fallback for offline refresh / shortcut launch (`tryReconnect()` + `?offline=1`) | 180 lines (\~10.7 KB) |
+| `sw.js` | Network-First navigation, CSS & JS subresource SW (`smartlog-offline-v2.8.18`; **must remain at root** on GitHub Pages due to SW scope rules) | 80 lines (\~3.6 KB) |
+| `js/store.js` | Modular ES Reactive Store: `safeStorageGet/Set`, auto-recovery, `AppState` (5 themes + ID/EN + `privacyMode`), `BroadcastChannel` | 205 lines (\~6.5 KB) |
+| `js/sync-engine.js` | Modular ES Delta Sync: Outbox `CloudQueue`, 800ms pref debounce, `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `runDiagnosticAutoFix` | 283 lines (\~9.0 KB) |
+| `js/calc-engine.js` | Modular Calculation Engine (`SmartLogCalc`): `calcGearDepr`, `getSetupMetrics`, `computeMandiri`, `computeFreelance`, `computeVolume` | 253 lines (\~8.4 KB) |
+| `js/defaults.js` | Kamus `I18N` (ID/EN), `UMK_REGIONS`, `GL_DATA`/`GL_LABELS`, `STD_CATS`, dan `defaultState()` (`SmartLogDefaults`) | 211 lines (\~13.8 KB) |
+| `js/canvas-export.js` | Generator Canvas & PDF untuk Pricelist & Invoice (`SmartLogCanvas`) | 206 lines (\~10.9 KB) |
+| `js/ai-assistant.js` | Modular AI Telemetry & Offline Composer (`SmartLogAI`): `buildAiLiveContext`, `answerAssistantRichLocal` | 164 lines (\~8.2 KB) |
+| `Code.gs.txt` | GAS RDBMS backend (12 tables incl. `Sync_Meta`, `Log_Sortir_Foto` & `Archive_History`), fast `PING`, `public_portal`, `CacheService` 600s, `LockService` (`15000ms`), `sanitizeCellText_`, `archiveOldRecords()` | 1,337 lines (\~63.5 KB) |
+| `sortir/index.html` | **Sortir Foto Cerdas** SPA with inlined 4"–4K CSS, Loader `%` + ETA + Cancel, Sensitivity Panel, Zoom & Face-Cycling bar (`Wajah 1/N (Tab)`), Compare Modal | 1,272 lines (\~52.3 KB) |
+| `sortir/js/file-adapter.js` | Hybrid File Engine (`showDirectoryPicker` + `<input webkitdirectory>`), anti-collision `_2`, non-destructive `.xmp` merge, streaming ZIP, `.bat`/`.command` | 718 lines (\~24.7 KB) |
+| `sortir/js/raw-extractor.js` | Pure `DataView` binary EXIF (`DateTimeOriginal`, `Orientation`) & embedded JPEG preview extractor for JPG/PNG/WEBP & RAW | 525 lines (\~18.6 KB) |
+| `sortir/js/lru-cache.js` | Strict 150-thumbnail LRU Cache (`ThumbnailLRUCache`) + 6-slot `HighResPreviewLRUCache` with `URL.revokeObjectURL()` | 174 lines (\~5.0 KB) |
+| `sortir/js/db-session.js` | IndexedDB persistence (`SmartLogSortirDB`) for 1,000–5,000 photo culling sessions (incl. `faceBoxes`, `facesDetected`, `pruneOldSessions(15)`) | 225 lines (\~7.8 KB) |
+| `sortir/js/culling-worker.js` | Module Web Worker: Face-ROI brightness, MediaPipe Face Landmarker WASM (`numFaces: 12`, `EAR < 0.18`), sharpness ranking (`faceBoxes`), 64-bit `dHash`, EXIF rotation | 563 lines (\~17.2 KB) |
+| `sortir/js/worker-pool.js` | Parallel Web Worker pool (`<= 6` workers) via Standard Transferable `ArrayBuffer` (zero `SharedArrayBuffer`) + `clusterBurstPhotos` | 462 lines (\~15.2 KB) |
+| `sortir/js/studio-ui.js` | `IntersectionObserver` + 4-concurrent thumb queue, Adaptive Precision Zoom + Face-to-Face Cycling (`Tab`), Sync Split-Compare, WhatsApp Client Matcher | 2,176 lines (\~83.4 KB) |
 
 ## 2. State, Storage & Multi-Device Sync Contract
 
@@ -182,6 +187,22 @@
   * **PIN Brute-Force Cooldown Guard (`index.html`)**: Mengunci input `#pinCheckInp` dan tombol buka selama **30 detik** dengan hitung mundur (*countdown timer*) real-time (`sessionStorage` persisten) setelah **5 kali** salah memasukkan `ownerPin`.
   * **Isolasi Total Mode Publik Bio Instagram (`?role=client`)**: Menyembunyikan tombol masuk ke Mode Owner dari header publik jika belum ada sesi Owner terautentikasi (`IS_PUBLIC_BIO_MODE`), membatasi sinkronisasi jaringan hanya ke `GET ?action=public_portal` (`pullPublicPortal()`), serta mengarahkan aksi *Booking / Tanya Paket* langsung ke WhatsApp Studio (`getStudioWaUrl()`) dengan pesan terformat otomatis.
 
+* **v2.8.15 Surgical Patch — Global `goSortirSmooth` & Sanitasi HTML Logger `L4 · Gemini AI`**:
+  * **Global `window.goSortirSmooth(e)` (`index.html`)**: Didefinisikan eksplisit pada `window` sebelum DOM dirender, menyimpan `sessionStorage.setItem('sl_skip_launch', '1')`, menjaga deteksi sandbox melalui `window.__slSortirSandboxCheck`, dan mengarahkan mulus ke `./sortir/index.html` tanpa `ReferenceError` pada tautan inline `onclick`.
+  * **Sanitasi HTML Error `L4 · Gemini AI` (`index.html`)**: Menambahkan `sanitizeDiagText()` pada `logDiag()`, `GAS_AI`, dan `runDeepSelfCheckClient()` sehingga payload error mentah (`<!DOCTYPE` / `<html`) dari HTTP 429/rate-limit otomatis diganti menjadi `"Rate limit / kuota sementara tercapai (HTTP 429) — beralih otomatis ke Local Smart Engine"`.
+
+* **v2.8.16 Sortir Foto Cerdas — Multi-Face Sharpness Ranking, Exact-Coordinate Adaptive Zoom & Face-to-Face Cycling**:
+  * **Multi-Face Detection (`numFaces: 12`) & Sharpness Ranking (`sortir/js/culling-worker.js` + `sortir/js/db-session.js`)**: Mendeteksi hingga 12 wajah per frame, menghitung `sharpness` (Laplacian ROI wajah) dan `eyesClosed` (EAR) individual, lalu mengurutkan array `faceBoxes` berdasarkan `sharpness * Math.sqrt(area)` agar **Main Character yang tajam** otomatis menjadi indeks `0` (`primaryFaceBox`) meskipun ada wajah bokeh di depan/belakang; `faceBoxes` dan `facesDetected` tersimpan permanen di `SmartLogSortirDB`.
+  * **Exact Rendered Coordinates & Adaptive Zoom (`sortir/js/studio-ui.js` + `sortir/index.html`)**: Menghitung dimensi aktual gambar ter-render (`dispW`, `dispH` dari `naturalWidth`/`naturalHeight` vs `zoomStage` `object-fit: contain`), memusatkan titik tengah wajah tepat di tengah layar, dan menghitung skala zoom adaptif agar kotak wajah mengisi ~**40% tinggi layar** (`35%–45%`, rentang `1.3x–6.5x`).
+  * **Face-to-Face Cycling (`Wajah 1/N (Tab)`) & Bingkai Fokus Indikator**: Menampilkan tombol pil `Wajah 1/N (Tab)` + panah prev/next saat `faceBoxes.length > 1` dengan *smooth pan* antar-wajah via tombol atau `Tab`/`Shift+Tab`, serta bingkai indikator fokus tipis (`#zoomFocusBox`) berwarna hijau (tajam & terbuka), kuning (kurang tajam), atau merah (merem).
+
+* **v2.8.17 Pemecahan Modul JS Terarah (`js/calc-engine.js`, `js/ai-assistant.js`) & Offline Cache `sw.js`**:
+  * **Ekstraksi Domain Murni (`js/calc-engine.js` & `js/ai-assistant.js`)**: Memisahkan mesin rumus kalkulator 5-tier (`SmartLogCalc`) dan telemetri/Local Smart Engine Asisten (`SmartLogAI`) dari IIFE `index.html` dengan *thin wrapper* berparitas 100% agar zero-regression.
+  * **Subresource Offline Caching (`sw.js` → `smartlog-offline-v2.8.17`)**: Mem-pre-cache seluruh modul `js/*.js` saat `install` serta menyajikan *network-first + cache fallback* untuk skrip `./js/*.js` saat mode `?offline=1`.
+
+* **v2.8.18 Ekstraksi CSS & Modul Referensi/Canvas (`css/app.css`, `js/defaults.js`, `js/canvas-export.js`)**:
+  * Memisahkan seluruh 1.158 baris CSS ke `css/app.css`, kamus & state awal ke `js/defaults.js` (`SmartLogDefaults`), serta generator Canvas/PDF ke `js/canvas-export.js` (`SmartLogCanvas`), memangkas `smart-log-v2.html` dari `7.190` baris menjadi `5.474` baris dengan `sw.js` (`smartlog-offline-v2.8.18`) meng-cache seluruh aset CSS & JS.
+
 ## 7. Filosofi Arsitektur & Kerangka Logika (Akar → Batang)
 
 * **5 Prinsip Akar**:
@@ -245,9 +266,9 @@
 
 ## 11. Timeline Milestone Versi
 
-* **Periode Pengembangan Aktif (V2 → v2.8.14)**: 3–9 Desember 2026 (~6 hari iterasi intensif).
+* **Periode Pengembangan Aktif (V2 → v2.8.18)**: 3–9 Desember 2026 (~6 hari iterasi intensif).
 
 * **`v2.5.0` (Fondasi V2)**: Arsitektur SPA 13 rute, Kalkulator 5-tier, 5-Fase SOP, dan integrasi awal Google Sheets + PWA.
 * **`v2.8.2` – `v2.8.6` (Desain, Kognitif AI, & Mobile Polish)**: Mini-Rail Sidebar, 5 Tema + YIQ, Identitas Brand `S.brand`, Crew vs. Freelancer Rate Card, 4-Flow SOP Drive, Upgrade `ASK_ASSISTANT`, `/sortir/` RAW+JPG Pair & FNV-1a Duplicate, serta perbaikan scrim & accordion mobile `360px`.
 * **`v2.8.7` – `v2.8.11` (Stabilitas Produksi & Offline Hardening)**: Refactor Launch Screen `1800ms`, perbaikan timeout `/sortir/` (`15000ms`) & portal `#styleFilterBtn`, migrasi model `gemini-3.8-flash`, auto-prune `SmartLogSortirDB` (15 sesi), serta hardening `404.html`, `offline.html`, dan `sw.js` (`?offline=1`).
-* **`v2.8.12` – `v2.8.14` (Ketahanan Skala Panjang, Kurasi Pro & Privasi/Isolasi Publik — Saat Ini, Des 2026)**: Sequential Warm-Up `18000ms` + Auto-Flush `CloudQueue`, sanitasi HTML error Gemini & Formula Injection Guard, `archiveOldRecords()` (`Archive_History`), High-Res 6-slot LRU, non-destructive `.XMP` merge, anti-collision `_2`, **Fokus Wajah** `faceBox` 100%, **Bandingkan** 2–4 panel sync zoom, dan **Session Resume** re-link banner; serta **v2.8.14** Financial Privacy Mode (`Eye`/`EyeOff`), PIN 30s Cooldown Guard, dan Isolasi Total `?role=client` via `GET ?action=public_portal`.
+* **`v2.8.12` – `v2.8.18` (Ketahanan Skala Panjang, Kurasi Pro, Privasi Publik & Multi-Face Precision Zoom — Saat Ini, Des 2026)**: Sequential Warm-Up `18000ms` + Auto-Flush `CloudQueue`, sanitasi HTML error Gemini & Formula Injection Guard, `archiveOldRecords()` (`Archive_History`), High-Res 6-slot LRU, non-destructive `.XMP` merge, anti-collision `_2`, **Fokus Wajah** `faceBox` 100%, **Bandingkan** 2–4 panel sync zoom, dan **Session Resume** re-link banner; **v2.8.14** Financial Privacy Mode (`Eye`/`EyeOff`), PIN 30s Cooldown Guard, Isolasi Total `?role=client` via `GET ?action=public_portal`, **v2.8.15** global `window.goSortirSmooth` & sanitasi HTML logger `L4 · Gemini AI`, serta **v2.8.16** Multi-Face `numFaces: 12` sharpness ranking, Adaptive Zoom 40% tinggi layar, Face-to-Face Cycling (`Tab`), serta **v2.8.17** ekstraksi modular `js/calc-engine.js` & `js/ai-assistant.js` dengan cache offline `sw.js`.

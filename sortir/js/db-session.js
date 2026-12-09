@@ -154,10 +154,12 @@ export async function savePhotoResultsBatch(sessionId, items) {
         duplicateOf: item.duplicateOf || '',
         isCorrupt: Boolean(item.isCorrupt),
         extractError: item.extractError || '',
+        facesDetected: Number(item.facesDetected) || (Array.isArray(item.faceBoxes) ? item.faceBoxes.length : 0),
         earLeft: item.earLeft ?? null,
         earRight: item.earRight ?? null,
         smileScore: item.smileScore ?? null,
         faceBox: item.faceBox || null,
+        faceBoxes: Array.isArray(item.faceBoxes) ? item.faceBoxes : [],
         dHash: item.dHash || '',
         updatedAt: now
       });

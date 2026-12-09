@@ -149,7 +149,15 @@ const els = {
   zoomTitle: $('#zoomTitle'),
   zoomExifInfo: $('#zoomExifInfo'),
   zoomStage: $('#zoomStage'),
+  zoomCanvasWrap: $('#zoomCanvasWrap'),
   zoomImg: $('#zoomImg'),
+  zoomFocusBox: $('#zoomFocusBox'),
+  zoomFocusTag: $('#zoomFocusTag'),
+  zoomFaceNav: $('#zoomFaceNav'),
+  zoomFacePrevBtn: $('#zoomFacePrevBtn'),
+  zoomFaceCycleBtn: $('#zoomFaceCycleBtn'),
+  zoomFaceCycleLabel: $('#zoomFaceCycleLabel'),
+  zoomFaceNextBtn: $('#zoomFaceNextBtn'),
   zoomPrevBtn: $('#zoomPrevBtn'),
   zoomNextBtn: $('#zoomNextBtn'),
   zoomToggleScale: $('#zoomToggleScale'),
@@ -827,11 +835,98 @@ function selectRelative(delta) {
 // ============================================================================
 // Modal Fokus Wajah: 100% Eye-Zoom + High-Res LRU Cache + Touch Gestures
 // ============================================================================
-const zState = { scale: 1, tx: 0, ty: 0 };
+const zState = { scale: 1, tx: 0, ty: 0, faceIndex: 0, dispW: 0, dispH: 0 };
+
+function getItemFaces(item) {
+  if (!item) return [];
+  if (Array.isArray(item.faceBoxes) && item.faceBoxes.length > 0) return item.faceBoxes;
+  if (item.faceBox && Number.isFinite(item.faceBox.x) && Number.isFinite(item.faceBox.y)) {
+    return [{
+      ...item.faceBox,
+      sharpness: item.blurScore,
+      eyesClosed: Boolean(item.eyesClosed)
+    }];
+  }
+  return [];
+}
+
+function syncZoomCanvasSize() {
+  const stageW = els.zoomStage.clientWidth || 360;
+  const stageH = els.zoomStage.clientHeight || 360;
+  const natW = els.zoomImg.naturalWidth || stageW;
+  const natH = els.zoomImg.naturalHeight || stageH;
+  const imgRatio = natW / Math.max(1, natH);
+  const stageRatio = stageW / Math.max(1, stageH);
+
+  let dispW = stageW;
+  let dispH = stageH;
+  if (imgRatio > stageRatio) {
+    dispW = stageW;
+    dispH = stageW / Math.max(0.01, imgRatio);
+  } else {
+    dispH = stageH;
+    dispW = stageH * imgRatio;
+  }
+
+  zState.dispW = Math.max(1, Math.round(dispW));
+  zState.dispH = Math.max(1, Math.round(dispH));
+  if (els.zoomCanvasWrap) {
+    els.zoomCanvasWrap.style.width = `${zState.dispW}px`;
+    els.zoomCanvasWrap.style.height = `${zState.dispH}px`;
+  }
+  return { stageW, stageH, dispW: zState.dispW, dispH: zState.dispH };
+}
+
+function updateZoomFocusOverlay(item, faceIdx = zState.faceIndex) {
+  const faces = getItemFaces(item);
+  if (els.zoomFaceNav) {
+    const hasMulti = faces.length > 1;
+    els.zoomFaceNav.classList.toggle('hidden', !hasMulti);
+    if (hasMulti && els.zoomFaceCycleLabel) {
+      const safeIdx = ((faceIdx % faces.length) + faces.length) % faces.length;
+      els.zoomFaceCycleLabel.textContent = `Wajah ${safeIdx + 1}/${faces.length}`;
+    }
+  }
+
+  if (!els.zoomFocusBox) return;
+  if (!faces.length) {
+    els.zoomFocusBox.classList.add('hidden');
+    return;
+  }
+
+  const safeIdx = ((faceIdx % faces.length) + faces.length) % faces.length;
+  const box = faces[safeIdx];
+  els.zoomFocusBox.style.left = `${(box.x * 100).toFixed(3)}%`;
+  els.zoomFocusBox.style.top = `${(box.y * 100).toFixed(3)}%`;
+  els.zoomFocusBox.style.width = `${(box.w * 100).toFixed(3)}%`;
+  els.zoomFocusBox.style.height = `${(box.h * 100).toFixed(3)}%`;
+  els.zoomFocusBox.classList.remove('hidden', 'is-sharp', 'is-warn', 'is-alert');
+
+  const faceSharp = box.sharpness != null ? Number(box.sharpness) : Number(item?.blurScore || 0);
+  const minSharp = Number(state?.sensitivity?.minSharp || 1500);
+  const isClosed = Boolean(box.eyesClosed);
+  const isBlurry = faceSharp < minSharp;
+
+  if (isClosed) {
+    els.zoomFocusBox.classList.add('is-alert');
+  } else if (isBlurry) {
+    els.zoomFocusBox.classList.add('is-warn');
+  } else {
+    els.zoomFocusBox.classList.add('is-sharp');
+  }
+
+  if (els.zoomFocusTag) {
+    const facePrefix = faces.length > 1 ? `Wajah ${safeIdx + 1}/${faces.length} · ` : '';
+    const statusTxt = isClosed ? 'Merem' : (isBlurry ? `Kurang Tajam (${Math.round(faceSharp)})` : `Tajam (${Math.round(faceSharp)})`);
+    els.zoomFocusTag.textContent = `${facePrefix}${statusTxt}`;
+  }
+}
 
 function applyZoomCss(animate = false) {
-  els.zoomImg.style.transition = animate ? 'transform .24s cubic-bezier(.22, 1, .36, 1)' : 'none';
-  els.zoomImg.style.transform = `translate3d(${zState.tx}px, ${zState.ty}px, 0) scale(${zState.scale})`;
+  const targetEl = els.zoomCanvasWrap || els.zoomImg;
+  targetEl.style.transition = animate ? 'transform .28s cubic-bezier(.22, 1, .36, 1)' : 'none';
+  targetEl.style.transform = `translate3d(${zState.tx}px, ${zState.ty}px, 0) scale(${zState.scale})`;
+  targetEl.style.setProperty('--z-scale', String(Math.max(1, zState.scale)));
   els.zoomToggleScale.textContent = zState.scale > 1.05 ? 'Lihat Penuh (Fit)' : 'Fokus Wajah (100%)';
 }
 
@@ -842,26 +937,43 @@ function resetZoomToFit(animate = true) {
   applyZoomCss(animate);
 }
 
-function focusZoomOnFace(item, animate = true) {
-  const box = item?.faceBox;
-  const imgW = els.zoomImg.clientWidth || els.zoomStage.clientWidth || 360;
-  const imgH = els.zoomImg.clientHeight || els.zoomStage.clientHeight || 360;
-  const natW = els.zoomImg.naturalWidth || imgW;
-  const fitRatio = natW > 0 && imgW > 0 ? natW / imgW : 2.5;
-  const targetScale = box ? Math.max(2.4, Math.min(3.6, fitRatio)) : Math.max(2.0, Math.min(2.6, fitRatio));
+function focusZoomOnFace(item, animate = true, faceIdx = zState.faceIndex) {
+  const { stageW, stageH, dispW, dispH } = syncZoomCanvasSize();
+  const faces = getItemFaces(item);
 
-  zState.scale = targetScale;
-  if (box && Number.isFinite(box.x) && Number.isFinite(box.y)) {
+  if (faces.length > 0) {
+    const safeIdx = ((faceIdx % faces.length) + faces.length) % faces.length;
+    zState.faceIndex = safeIdx;
+    const box = faces[safeIdx];
+    const facePxH = Math.max(8, (box.h || 0.15) * dispH);
+    const adaptiveScale = (0.40 * stageH) / facePxH;
+    const targetScale = Math.max(1.3, Math.min(8.0, adaptiveScale));
+
     const cx = (box.x + (box.w || 0) / 2) - 0.5;
     const cy = (box.y + (box.h || 0) / 2) - 0.5;
-    zState.tx = Math.round(-cx * imgW * targetScale);
-    zState.ty = Math.round(-cy * imgH * targetScale);
+
+    zState.scale = targetScale;
+    zState.tx = Math.round(-cx * dispW * targetScale);
+    zState.ty = Math.round(-cy * dispH * targetScale);
+    updateZoomFocusOverlay(item, safeIdx);
   } else {
-    // Jika tidak ada wajah terdeteksi, pusatkan tepat di tengah (50% 50%)
+    zState.faceIndex = 0;
+    const natW = els.zoomImg.naturalWidth || dispW;
+    const fitRatio = natW > 0 && dispW > 0 ? natW / dispW : 2.2;
+    zState.scale = Math.max(1.8, Math.min(2.8, fitRatio));
     zState.tx = 0;
     zState.ty = 0;
+    updateZoomFocusOverlay(item, 0);
   }
   applyZoomCss(animate);
+}
+
+function cycleZoomFace(delta = 1) {
+  const item = state.resultMap.get(state.selectedId);
+  const faces = getItemFaces(item);
+  if (faces.length <= 1) return;
+  zState.faceIndex = (zState.faceIndex + delta + faces.length) % faces.length;
+  focusZoomOnFace(item, true, zState.faceIndex);
 }
 
 function syncZoomModalButtons() {
@@ -905,8 +1017,10 @@ async function openFaceZoomModal(photoId = state.selectedId) {
     els.zoomExifInfo.textContent = parts.join(' · ');
   }
 
+  zState.faceIndex = 0;
   els.zoomModal.classList.remove('hidden');
   syncZoomModalButtons();
+  updateZoomFocusOverlay(item, 0);
   resetZoomToFit(false);
 
   const reqId = item.photoId;
@@ -915,12 +1029,12 @@ async function openFaceZoomModal(photoId = state.selectedId) {
 
   els.zoomImg.onload = () => {
     if (state.selectedId === reqId && !els.zoomModal.classList.contains('hidden')) {
-      focusZoomOnFace(item, true);
+      focusZoomOnFace(item, true, zState.faceIndex);
     }
   };
   els.zoomImg.src = url;
   if (els.zoomImg.complete && els.zoomImg.naturalWidth > 0) {
-    focusZoomOnFace(item, true);
+    focusZoomOnFace(item, true, zState.faceIndex);
   }
 }
 
@@ -928,6 +1042,8 @@ function closeFaceZoomModal() {
   els.zoomModal.classList.add('hidden');
   els.zoomImg.onload = null;
   els.zoomImg.src = '';
+  if (els.zoomFocusBox) els.zoomFocusBox.classList.add('hidden');
+  if (els.zoomFaceNav) els.zoomFaceNav.classList.add('hidden');
 }
 
 // Gesture Handling pada #zoomStage (Pinch, Double-Tap, Pan, Swipe, Wheel)
@@ -973,7 +1089,7 @@ function closeFaceZoomModal() {
   els.zoomStage.addEventListener('touchmove', (ev) => {
     if (pointerMode === 'pinch' && ev.touches.length === 2) {
       const d = touchDist(ev.touches[0], ev.touches[1]);
-      zState.scale = Math.max(1, Math.min(5, pinchStartScale * (d / Math.max(10, pinchStartDist))));
+      zState.scale = Math.max(1, Math.min(8, pinchStartScale * (d / Math.max(10, pinchStartDist))));
       if (zState.scale <= 1.02) {
         zState.tx = 0;
         zState.ty = 0;
@@ -1019,7 +1135,7 @@ function closeFaceZoomModal() {
   els.zoomStage.addEventListener('wheel', (ev) => {
     ev.preventDefault();
     const delta = ev.deltaY < 0 ? 1.15 : 0.87;
-    zState.scale = Math.max(1, Math.min(5, zState.scale * delta));
+    zState.scale = Math.max(1, Math.min(8, zState.scale * delta));
     if (zState.scale <= 1.03) {
       zState.scale = 1;
       zState.tx = 0;
@@ -1927,6 +2043,15 @@ els.zoomRejectBtn.addEventListener('click', () => {
   if (state.selectedId) setPhotoUserStatus(state.selectedId, 'rejected');
 });
 els.zoomCloseBtn.addEventListener('click', closeFaceZoomModal);
+if (els.zoomFaceCycleBtn) els.zoomFaceCycleBtn.addEventListener('click', () => cycleZoomFace(1));
+if (els.zoomFaceNextBtn) els.zoomFaceNextBtn.addEventListener('click', () => cycleZoomFace(1));
+if (els.zoomFacePrevBtn) els.zoomFacePrevBtn.addEventListener('click', () => cycleZoomFace(-1));
+window.addEventListener('resize', () => {
+  if (!els.zoomModal.classList.contains('hidden') && els.zoomImg.naturalWidth > 0) {
+    if (zState.scale > 1.05) focusZoomOnFace(state.resultMap.get(state.selectedId), false, zState.faceIndex);
+    else syncZoomCanvasSize();
+  }
+});
 
 // Compare & Export Actions
 els.btnCompare.addEventListener('click', openCompareModal);
@@ -2029,6 +2154,9 @@ document.addEventListener('keydown', (ev) => {
   } else if (ev.key === 'x' || ev.key === 'X' || ev.key === '0') {
     ev.preventDefault();
     if (state.selectedId) setPhotoUserStatus(state.selectedId, 'rejected');
+  } else if (ev.key === 'Tab' && !els.zoomModal.classList.contains('hidden')) {
+    ev.preventDefault();
+    cycleZoomFace(ev.shiftKey ? -1 : 1);
   } else if (ev.code === 'Space') {
     ev.preventDefault();
     if (els.zoomModal.classList.contains('hidden')) openFaceZoomModal();

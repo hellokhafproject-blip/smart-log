@@ -43,7 +43,7 @@ async function ensureFaceLandmarker() {
         },
         outputFaceBlendshapes: true,
         runningMode: 'IMAGE',
-        numFaces: 6,
+        numFaces: 12,
         minFaceDetectionConfidence: 0.45,
         minFacePresenceConfidence: 0.45
       });
@@ -401,6 +401,7 @@ async function analyzePhotoBuffer(msg) {
     let earRight = null;
     let smileScore = null;
     let faceBox = null;
+    let faceBoxes = [];
     let eyesClosed = false;
     let isCandid = false;
     let blurScore = 0;
@@ -414,8 +415,7 @@ async function analyzePhotoBuffer(msg) {
       facesDetected = landmarksList.length;
 
       if (facesDetected > 0) {
-        let bestBlur = 0;
-        let primaryArea = -1;
+        const detectedFaces = [];
 
         for (let f = 0; f < facesDetected; f++) {
           const lm = landmarksList[f];
@@ -423,28 +423,62 @@ async function analyzePhotoBuffer(msg) {
           const area = box.w * box.h;
           const eL = computeEAR(lm, LEFT_EYE_IDX);
           const eR = computeEAR(lm, RIGHT_EYE_IDX);
+          const sharpness = Math.round(computeRegionLaplacianVariance(rgba, w, h, box) * 1.8);
+          const faceEyesClosed = Math.min(eL, eR) < EAR_CLOSED_THRESHOLD;
+          const roiStats = computeRegionStats(rgba, w, h, box);
+          const candid = isFaceCandidYaw(lm);
 
-          const faceLap = Math.round(computeRegionLaplacianVariance(rgba, w, h, box) * 1.8);
-          if (faceLap > bestBlur) bestBlur = faceLap;
+          const bs = blendshapesList[f]?.categories || [];
+          const smileL = bs.find((c) => c.categoryName === 'mouthSmileLeft')?.score || 0;
+          const smileR = bs.find((c) => c.categoryName === 'mouthSmileRight')?.score || 0;
+          const smile = Math.round(((smileL + smileR) / 2) * 1000) / 1000;
+          const rankScore = sharpness * Math.sqrt(Math.max(1e-5, area));
 
-          if (area >= primaryArea) {
-            primaryArea = area;
-            faceBox = box;
-            const roiStats = computeRegionStats(rgba, w, h, box);
-            faceBrightness = roiStats.brightness;
-            faceClipRatio = roiStats.clipRatio;
-            earLeft = Math.round(eL * 1000) / 1000;
-            earRight = Math.round(eR * 1000) / 1000;
-            eyesClosed = Math.min(eL, eR) < EAR_CLOSED_THRESHOLD;
-            isCandid = isFaceCandidYaw(lm);
-
-            const bs = blendshapesList[f]?.categories || [];
-            const smileL = bs.find((c) => c.categoryName === 'mouthSmileLeft')?.score || 0;
-            const smileR = bs.find((c) => c.categoryName === 'mouthSmileRight')?.score || 0;
-            smileScore = Math.round(((smileL + smileR) / 2) * 1000) / 1000;
-          }
+          detectedFaces.push({
+            x: box.x,
+            y: box.y,
+            w: box.w,
+            h: box.h,
+            sharpness,
+            eyesClosed: faceEyesClosed,
+            earLeft: Math.round(eL * 1000) / 1000,
+            earRight: Math.round(eR * 1000) / 1000,
+            brightness: roiStats.brightness,
+            clipRatio: roiStats.clipRatio,
+            isCandid: candid,
+            smileScore: smile,
+            rankScore: Math.round(rankScore * 100) / 100
+          });
         }
-        blurScore = bestBlur;
+
+        detectedFaces.sort((a, b) => b.rankScore - a.rankScore);
+        faceBoxes = detectedFaces.map((fc) => ({
+          x: fc.x,
+          y: fc.y,
+          w: fc.w,
+          h: fc.h,
+          sharpness: fc.sharpness,
+          eyesClosed: fc.eyesClosed,
+          earLeft: fc.earLeft,
+          earRight: fc.earRight,
+          rankScore: fc.rankScore
+        }));
+
+        const primaryFaceBox = detectedFaces[0];
+        faceBox = {
+          x: primaryFaceBox.x,
+          y: primaryFaceBox.y,
+          w: primaryFaceBox.w,
+          h: primaryFaceBox.h
+        };
+        blurScore = primaryFaceBox.sharpness;
+        faceBrightness = primaryFaceBox.brightness;
+        faceClipRatio = primaryFaceBox.clipRatio;
+        earLeft = primaryFaceBox.earLeft;
+        earRight = primaryFaceBox.earRight;
+        eyesClosed = primaryFaceBox.eyesClosed;
+        isCandid = primaryFaceBox.isCandid;
+        smileScore = primaryFaceBox.smileScore;
       }
     }
 
@@ -484,6 +518,7 @@ async function analyzePhotoBuffer(msg) {
       height: srcH,
       facesDetected,
       faceBox,
+      faceBoxes,
       earLeft,
       earRight,
       smileScore,
