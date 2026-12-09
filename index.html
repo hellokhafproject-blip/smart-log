@@ -6729,39 +6729,48 @@ async function runDeepSelfCheckClient(silent = false) {
     addRes('ok', 'KeyAudit', L('Tidak ada API Key sensitif terekspos di browser','No sensitive API Key exposed in browser'), 'Variabel global & localStorage bersih dari pola AIza.', 1, 'L3 · Security');
   }
 
-  // L1 + L2 + L3 + L4: Backend Apps Script Ping & Deep Check
+  // L1 + L2 + L3 + L4: Backend Apps Script Sequential Warm-Up (PING -> deep_self_check)
+  let gasDiagOk = false;
   if (!silent && hasGas && isOnline) {
-    advStep('Mengukur latensi & Cold Start Apps Script...','Measuring Apps Script latency & Cold Start...');
+    advStep('Membangunkan container Apps Script (PING)...','Warming up Apps Script container (PING)...');
     const tPing = performance.now();
     try {
-      const ctrl = new AbortController(), tmr = setTimeout(() => ctrl.abort(), 10500);
+      const pingCtrl = new AbortController(), pingTmr = setTimeout(() => pingCtrl.abort(), 18000);
+      const pingUrl = S.cfg.gasUrl + (S.cfg.gasUrl.includes('?') ? '&' : '?') + 'action=PING&t=' + Date.now();
+      const pingRes = await fetch(pingUrl, { method: 'GET', signal: pingCtrl.signal, cache: 'no-store' });
+      clearTimeout(pingTmr);
+      const latMs = Math.round(performance.now() - tPing);
+      if (latMs > 6500) {
+        addRes('warn', 'GAS_Latency', L(`Latensi Tinggi Apps Script (${latMs}ms)`, `High Apps Script Latency (${latMs}ms)`), 'Respons PING > 6500ms; periksa stabilitas jaringan atau ulangi Self-Check.', latMs, 'L1 · Network');
+      } else if (latMs > 3500) {
+        addRes('ok', 'GAS_Latency', L(`Cold Start Normal Apps Script (${latMs}ms)`, `Normal Apps Script Cold Start (${latMs}ms)`), 'Container Apps Script baru aktif dari idle (3501–6500ms normal).', latMs, 'L1 · Network');
+      } else {
+        addRes('ok', 'GAS_Latency', L(`Apps Script Optimal Warm (${latMs}ms)`, `Apps Script Optimal Warm (${latMs}ms)`), `PING HTTP ${pingRes.status} dalam ${latMs}ms.`, latMs, 'L1 · Network');
+      }
+
+      advStep('Memeriksa integritas Google Sheets, RBAC & Gemini AI...','Checking Google Sheets, RBAC & Gemini AI...');
+      const tCheck = performance.now();
+      const ctrl = new AbortController(), tmr = setTimeout(() => ctrl.abort(), 18000);
       const res = await fetch(S.cfg.gasUrl, {
         method: 'POST',
         signal: ctrl.signal,
         body: JSON.stringify({ action: 'deep_self_check', role: S.roleMode, ownerPin: S.ownerPin, appToken: S.cfg.appToken || '' })
       });
       clearTimeout(tmr);
-      const latMs = Math.round(performance.now() - tPing);
-      if (latMs > 6500) {
-        addRes('warn', 'GAS_Latency', L(`Latensi Tinggi Apps Script (${latMs}ms)`, `High Apps Script Latency (${latMs}ms)`), 'Respons > 6500ms; periksa stabilitas jaringan atau ulangi Self-Check.', latMs, 'L1 · Network');
-      } else if (latMs > 3500) {
-        addRes('ok', 'GAS_Latency', L(`Cold Start Normal Apps Script (${latMs}ms)`, `Normal Apps Script Cold Start (${latMs}ms)`), 'Container Apps Script baru aktif dari idle (3501–6500ms normal).', latMs, 'L1 · Network');
-      } else {
-        addRes('ok', 'GAS_Latency', L(`Apps Script Optimal Warm (${latMs}ms)`, `Apps Script Optimal Warm (${latMs}ms)`), `HTTP ${res.status} dalam ${latMs}ms.`, latMs, 'L1 · Network');
-      }
-
-      advStep('Memeriksa integritas Google Sheets, RBAC & Gemini AI...','Checking Google Sheets, RBAC & Gemini AI...');
+      const checkMs = Math.round(performance.now() - tCheck);
       const data = await res.json();
       if (data && Array.isArray(data.checks)) {
+        gasDiagOk = true;
         data.checks.forEach(c => addRes(c.lvl, c.src, c.msg, c.detail || '', c.ms, c.layer || 'L2 · Backend', c.fixId || ''));
         if (data.fallbackMode) AI_FALLBACK_MODE = true;
       } else if (data && data.message) {
-        addRes('er', 'GAS_Auth', data.message, 'Pastikan PIN Owner di Pengaturan sama dengan OWNER_PIN di Apps Script.', latMs, 'L3 · Security');
+        gasDiagOk = res.ok;
+        addRes('er', 'GAS_Auth', data.message, 'Pastikan PIN Owner di Pengaturan sama dengan OWNER_PIN di Apps Script.', checkMs, 'L3 · Security');
       }
     } catch (err) {
       const latMs = Math.round(performance.now() - tPing);
       const isTo = err && err.name === 'AbortError';
-      addRes('er', 'GAS_Net', isTo ? L('Timeout Apps Script (> 10.000ms)','Apps Script Timeout (> 10,000ms)') : L('Gagal terhubung ke endpoint Apps Script / CORS','Failed to reach Apps Script / CORS'), String(err && err.message || err), latMs, 'L1 · Network');
+      addRes('er', 'GAS_Net', isTo ? L('Timeout Apps Script (> 18.000ms)','Apps Script Timeout (> 18,000ms)') : L('Gagal terhubung ke endpoint Apps Script / CORS','Failed to reach Apps Script / CORS'), String(err && err.message || err), latMs, 'L1 · Network');
     }
   } else if (!silent && !hasGas) {
     advStep('Mode Lokal (Apps Script URL belum diisi)...','Local Mode (Apps Script URL not set)...');
@@ -6784,8 +6793,17 @@ async function runDeepSelfCheckClient(silent = false) {
   }
 
   if (!silent) {
-    const pendingSync = (S.syncQueue || []).length;
-    addRes(pendingSync ? 'warn' : 'ok', 'CloudQueue', pendingSync ? L(`${pendingSync} perubahan menunggu sinkronisasi Cloud`,`${pendingSync} pending Cloud sync items`) : L('Antrean sinkronisasi multi-device bersih (0 tertunda)','Multi-device sync queue clean (0 pending)'), pendingSync ? 'Akan otomatis terkirim saat koneksi stabil.' : 'Auto-Pull & Smart Auto-Merge aktif.', 1, 'L1 · Network');
+    let pendingSync = (S.syncQueue || []).length;
+    let autoFlushed = false;
+    if (pendingSync > 0 && hasGas && isOnline && gasDiagOk && typeof CloudAdapter !== 'undefined') {
+      try {
+        await CloudAdapter.flush();
+        const afterSync = (S.syncQueue || []).length;
+        if (afterSync < pendingSync) autoFlushed = true;
+        pendingSync = afterSync;
+      } catch (fe) {}
+    }
+    addRes(pendingSync ? 'warn' : 'ok', 'CloudQueue', pendingSync ? L(`${pendingSync} perubahan menunggu sinkronisasi Cloud`,`${pendingSync} pending Cloud sync items`) : (autoFlushed ? L('Antrean sinkronisasi otomatis terkirim (0 tertunda)','Pending sync queue auto-flushed (0 pending)') : L('Antrean sinkronisasi multi-device bersih (0 tertunda)','Multi-device sync queue clean (0 pending)')), pendingSync ? 'Akan otomatis terkirim saat koneksi stabil.' : (autoFlushed ? 'CloudQueue otomatis dikirim setelah Self-Check berhasil.' : 'Auto-Pull & Smart Auto-Merge aktif.'), 1, 'L1 · Network');
     let swMsg = L('Service Worker belum aktif di tab ini','Service Worker not yet active on this tab'), swLvl = 'warn', swDet = 'Pastikan sw.js & offline.html ada di root GitHub Pages, lalu refresh 1x saat online.';
     if ('serviceWorker' in navigator) {
       try {
