@@ -370,6 +370,8 @@ table.dt tr:hover td{background:var(--p2)}
 @keyframes spin{to{transform:rotate(360deg)}}
 .ib.is-syncing{pointer-events:none;border-color:var(--pr);color:var(--pr)}
 .ib.is-syncing svg,.ib.is-syncing .sync-glyph{display:block;transform-origin:center;animation:spin .7s linear infinite}
+.ib.privacy-btn.is-active{color:var(--pr);border-color:color-mix(in srgb,var(--pr) 48%,transparent);background:color-mix(in srgb,var(--pr) 14%,transparent)}
+.pin-lock-banner{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.45;background:color-mix(in srgb,var(--er,#ef4444) 12%,transparent);border:1px solid color-mix(in srgb,var(--er,#ef4444) 38%,transparent);color:var(--er,#ef4444)}
 @keyframes viewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes cardRise{from{opacity:0;transform:translateY(8px) scale(.992)}to{opacity:1;transform:none}}
 @keyframes popIn{from{opacity:0;transform:scale(.94) translateY(6px)}to{opacity:1;transform:none}}
@@ -1359,9 +1361,86 @@ const CloudAdapter = {
     out._localUpdatedAt = Date.now();
     return out;
   },
+  async pullPublicPortal() {
+    if (!navigator.onLine || !S.cfg.gasUrl) return false;
+    const gasTarget = Validate.url(S.cfg.gasUrl);
+    if (!gasTarget) return false;
+    CONN_STATE = 'syncing'; updateConnBadge();
+    try {
+      const sep = gasTarget.includes('?') ? '&' : '?';
+      const qs = ACTIVE_PID ? `&sessionId=${encodeURIComponent(ACTIVE_PID)}` : '';
+      const res = await this.requestWithRetry(`${gasTarget}${sep}action=public_portal${qs}`, { method: 'GET' }, 1, 18000, true);
+      const data = await res.json();
+      if (!data || data.ok === false) { CONN_STATE = 'online'; return false; }
+      if (Array.isArray(data.packages)) {
+        S.katalogLayanan = data.packages.map(pk => ({
+          id: pk.package_id || uid(),
+          category: pk.category || 'Lainnya',
+          name: pk.name || '',
+          mode: pk.mode || 'Mandiri',
+          publicPrice: Number(pk.public_price) || 0,
+          kuotaMin: Number(pk.kuota_min) || 0,
+          kuotaMax: Number(pk.kuota_max) || 0,
+          tipeAlur: pk.tipe_alur || 'CLIENT_SELECT',
+          showPublic: true,
+          shoot: 2, fin: Number(pk.kuota_min) || 30, editMin: 0, dc: 0, diff: 'Standar', deliverables: ''
+        }));
+      }
+      const nextBookings = [];
+      if (data.sessionProject && typeof data.sessionProject === 'object') {
+        const sp = data.sessionProject;
+        nextBookings.push({
+          id: sp.project_id || ACTIVE_PID,
+          title: sp.title || L('Sesi Foto Anda','Your Photo Session'),
+          date: sp.event_date || '',
+          time: sp.event_time || '09:00',
+          status: sp.status || 'Booked',
+          stage: Number(sp.stage) || 1,
+          dlUrl: sp.link_gdrive_utama || '',
+          sop: {
+            status_sop: sp.sop_status || '',
+            label_antrean: sp.label_antrean || '',
+            kuota_min: Number(sp.kuota_min) || 0,
+            kuota_max: Number(sp.kuota_max) || 0,
+            kuota_addon_edit: Number(sp.kuota_addon_edit) || 0,
+            rincian_cetak_addon: sp.rincian_cetak_addon || '',
+            jumlah_revisi: Number(sp.jumlah_revisi) || 0,
+            link_gdrive_utama: sp.link_gdrive_utama || '',
+            waktu_link_diserahkan: sp.waktu_link_diserahkan || '',
+            waktu_list_diterima: sp.waktu_list_diterima || '',
+            waktu_edit_diunggah: sp.waktu_edit_diunggah || '',
+            waktu_final_selesai: sp.waktu_final_selesai || ''
+          }
+        });
+      }
+      if (Array.isArray(data.bookedDates)) {
+        data.bookedDates.forEach((bd, idx) => {
+          if (!bd || !bd.event_date) return;
+          if (data.sessionProject && data.sessionProject.event_date === bd.event_date) return;
+          nextBookings.push({
+            id: `PUB-SLOT-${idx}`,
+            title: L('Jadwal Terisi','Booked Slot'),
+            date: bd.event_date,
+            time: '',
+            status: bd.status || 'Booked',
+            client: '',
+            loc: ''
+          });
+        });
+      }
+      S.bookings = nextBookings;
+      CONN_STATE = 'online';
+      render();
+      return true;
+    } catch (e) {
+      logDiag('warn', 'PublicPortal', e && e.message ? e.message : 'Gagal memuat portal publik');
+      CONN_STATE = navigator.onLine ? 'online' : 'offline';
+      return false;
+    } finally { updateConnBadge(); }
+  },
   async bootPull(manual=false) {
     if (!navigator.onLine || !S.cfg.gasUrl) return;
-    if (isClient()) return;
+    if (isClient()) return this.pullPublicPortal();
     if (!manual && isCanvasSandbox()) { CONN_STATE = 'online'; updateConnBadge(); return; }
     if (this.busy && this._flushPromise) { try { await this._flushPromise; } catch(e){} }
     CONN_STATE = 'syncing'; updateConnBadge();
@@ -1541,7 +1620,10 @@ function hashPin(pin) {
 }
 const uid = () => Math.random().toString(36).slice(2, 9);
 const localDateStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const rp = n => 'Rp ' + Math.round(+n || 0).toLocaleString('id-ID');
+const isPrivacyActive = () => !!(typeof S !== 'undefined' && S && S.privacyMode && typeof isClient === 'function' && !isClient());
+const rp = (n, isSensitive = true) => (isSensitive && isPrivacyActive()) ? 'Rp •••••••' : 'Rp ' + Math.round(+n || 0).toLocaleString('id-ID');
+const fmtRp = rp;
+const formatCurrency = rp;
 const fmtNum = n => Math.round(+n || 0).toLocaleString('id-ID');
 const fmtInp = n => (n === '' || n === null || n === undefined) ? '' : Math.round(+n || 0).toLocaleString('id-ID');
 const parseRp = s => {
@@ -1570,6 +1652,7 @@ const IC = {
   check:'<path d="M20 6 9 17l-5-5"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff:'<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>',
   lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   trash:'<path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
@@ -1843,9 +1926,9 @@ const hp = k => `<button type="button" class="hp" data-a="tip" data-v="${k}" ari
 
 function defaultState() {
   return {
-    lang:'id', theme:'dark', roleMode:'owner', ownerPin:'', ownerPinHash:'',
+    lang:'id', theme:'dark', roleMode:'owner', privacyMode:false, ownerPin:'', ownerPinHash:'',
     brand:{ mode:'preset', presetId:'cam', dotColor:'#EF4444', customDataUrl:'', title:'SMART LOG', subtitle:'by KHAF PROJECT' },
-    vendor:{ name:'Kudus Studio Foto', email:'halo@kudusstudio.id', ig:'@kudusstudio.id', addr:'Kabupaten Kudus, Jawa Tengah', bank:'Bank Jago Syariah (1234 5678 90)\nShopeePay / QRIS a.n. Kudus Studio', logoText:'KUDUS\nSTUDIO', logoImg:'' },
+    vendor:{ name:'Kudus Studio Foto', email:'halo@kudusstudio.id', ig:'@kudusstudio.id', wa:'', addr:'Kabupaten Kudus, Jawa Tengah', bank:'Bank Jago Syariah (1234 5678 90)\nShopeePay / QRIS a.n. Kudus Studio', logoText:'KUDUS\nSTUDIO', logoImg:'' },
     cfg:{
       wilayah:'Kabupaten Kudus', umk:2818585, level:'Pemula', faktorFreelance:1.15,
       hariKerja:22, jamHari:8, utilisasiOverride:'', feePayment:0.007, pajak:0, kontingensi:0.05,
@@ -1977,6 +2060,7 @@ if (SL_BUS) {
     if (fresh && typeof fresh === 'object' && Number(fresh._localUpdatedAt || 0) > Number(S._localUpdatedAt || 0)) {
       const base = defaultState();
       S = Object.assign(base, fresh);
+      S.privacyMode = Boolean(S.privacyMode);
       S.cfg = Object.assign(base.cfg, fresh.cfg || {});
       S.vendor = Object.assign(base.vendor, fresh.vendor || {});
       if (fresh.inv) INV = Object.assign(defaultInv(), fresh.inv);
@@ -2026,6 +2110,7 @@ function load() {
     if (p) {
       const base = defaultState();
       S = Object.assign(base, p);
+      S.privacyMode = Boolean(S.privacyMode);
       S.cfg = Object.assign(base.cfg, p.cfg || {});
       S.vendor = Object.assign(base.vendor, p.vendor || {});
       if (p.brand && typeof p.brand === 'object') S.brand = Object.assign(defaultBrand(), p.brand);
@@ -2070,7 +2155,14 @@ function save(syncReason='') {
     if(syncReason) CloudAdapter.enqueue(syncReason);
   } catch (e) { logDiag('er','Storage',e.message); }
 }
+let IS_PUBLIC_BIO_MODE = false;
 const isGuest = () => S.roleMode === 'client' || S.roleMode === 'guest';
+function getStudioWaUrl(msgText) {
+  let digits = String((S.vendor && S.vendor.wa) || '').replace(/[^0-9]/g, '');
+  if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+  const q = encodeURIComponent(String(msgText || ''));
+  return digits ? `https://wa.me/${digits}?text=${q}` : `https://wa.me/?text=${q}`;
+}
 const isClient = () => isGuest();
 const t = k => (I18N[S.lang] || I18N.id)[k] || k;
 const tStatus = st => ({ Draft:L('Draft','Draft'), Selesai:L('Selesai','Completed'), Dibayar:L('Dibayar','Paid'), Booked:L('Terjadwal','Booked'), Batal:L('Dibatalkan','Cancelled') }[st] || st);
@@ -2859,7 +2951,7 @@ function renderTop() {
         ${(cc.showConcierge && isFeatOn('showHelp')) ? navBtn('help', L('Bantuan','Help')) : ''}
       </nav>
       <div style="display:flex;align-items:center;gap:6px">
-        <button type="button" class="role-pill client" data-a="openRoleModal" title="${L('Ganti Mode Akses','Switch Access Mode')}">${ic('lock',12)} ${L('Mode Client','Client')}</button>
+        ${IS_PUBLIC_BIO_MODE ? '' : `<button type="button" class="role-pill client" data-a="openRoleModal" title="${L('Ganti Mode Akses','Switch Access Mode')}">${ic('lock',12)} ${L('Mode Client','Client')}</button>`}
         <button type="button" class="ib" data-a="toggleLang" style="font-size:11px;font-weight:800">${S.lang.toUpperCase()}</button>
         <button type="button" class="ib" data-a="toggleTheme" aria-label="Theme">${ic(document.documentElement.dataset.theme==='dark'?'sun':'moon',16)}</button>
       </div>
@@ -2877,7 +2969,7 @@ function renderTop() {
     <div class="top-actions">
       ${gMode?'':`<div class="top-status"><span class="save-pill" id="saveBadge">● ${L('Tersimpan','Saved')}</span><span class="conn-pill online" id="connBadge">● ${L('Terhubung','Connected')}</span></div>`}
       <div class="top-ctrl-row"><div class="srch-wrap"><label class="srch" style="margin:0">${ic('search',16)}<input id="topSearch" autocomplete="off" placeholder="${L('Cari cepat...','Quick search...')}" value="${esc(LOG_FILTER.q)}"></label><div id="globalSearchPop" class="srch-pop" hidden></div></div>
-      ${!gMode?`<button type="button" class="ib ${(typeof CloudAdapter!=='undefined'&&CloudAdapter.busy)||CONN_STATE==='syncing'?'is-syncing':''}" data-a="quickSync" title="${L('Sinkronkan Data Cloud','Sync Cloud Data')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>`:""}<button type="button" class="ib lang-btn" data-a="toggleLang">${S.lang.toUpperCase()}</button>
+      ${!gMode?`<button type="button" class="ib ${(typeof CloudAdapter!=='undefined'&&CloudAdapter.busy)||CONN_STATE==='syncing'?'is-syncing':''}" data-a="quickSync" title="${L('Sinkronkan Data Cloud','Sync Cloud Data')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>`:""}${!gMode?`<button type="button" class="ib privacy-btn ${S.privacyMode?'is-active':''}" data-a="togglePrivacy" aria-label="${L('Mode Privasi Keuangan','Financial Privacy Mode')}" aria-pressed="${S.privacyMode?'true':'false'}" title="${S.privacyMode?L('Tampilkan Nominal (Privasi Aktif)','Show Figures (Privacy On)'):L('Sembunyikan Nominal (Mode Privasi)','Hide Figures (Privacy Mode)')}">${ic(S.privacyMode?'eyeOff':'eye',18)}</button>`:''}<button type="button" class="ib lang-btn" data-a="toggleLang">${S.lang.toUpperCase()}</button>
       <button type="button" class="ib" data-a="toggleTheme">${ic(document.documentElement.dataset.theme==='dark'?'sun':'moon',18)}</button>
       <button type="button" class="ib" data-a="go" data-v="notif">${ic('bell',18)}${alertsCount?`<span class="dot">${alertsCount}</span>`:''}</button></div>
     </div>`;
@@ -3554,7 +3646,7 @@ function renderCatalog() {
                 <div class="pkg-price">${rp(pub)} <small>/ ${L('paket','pkg')}</small></div>
               </div>
               <h3 style="margin:0 0 4px;font-size:16px">${esc(svc.name)}</h3>
-              <button type="button" class="btn sm ${isFeat?'':'dark'}" style="width:100%;border-radius:99px;margin:10px 0 4px" data-a="useCatalogInInv" data-v="${esc(svc.name)}:${pub}">${L('Pilih Paket → Buat Invoice','Select → Create Invoice')}</button>
+              <button type="button" class="btn sm ${isFeat?'':'dark'}" style="width:100%;border-radius:99px;margin:10px 0 4px" data-a="${owner?'useCatalogInInv':'bookPackageWa'}" data-v="${esc(svc.name)}:${pub}">${owner ? L('Pilih Paket → Buat Invoice','Select → Create Invoice') : L('Booking / Tanya Paket (WhatsApp)','Book / Ask Package (WhatsApp)')}</button>
               <ul class="pkg-list">${feats.map(ft=>`<li>${ic('check',15)}<span>${esc(ft)}</span></li>`).join('')}</ul>
             </div>
             ${owner ? `
@@ -3973,7 +4065,7 @@ function renderSchedule() {
   const sortedBookings = S.bookings.slice().sort((a,b) => (String(a.date||'')+'T'+String(a.time||'09:00')).localeCompare(String(b.date||'')+'T'+String(b.time||'09:00')));
   return `<div class="guide-box">${L('<b>Jadwal & Booking Terintegrasi:</b> Pilih tanggal di kalender mini untuk memantau jadwal Harian/Mingguan/Bulanan, filter Booking & Tenggat Tugas, lalu sinkronkan ke Google Calendar.','<b>Integrated Schedule & Booking:</b> Pick a date on the mini calendar to inspect Daily/Weekly/Monthly slots and sync to Google Calendar.')}</div>
     <div class="sched-shell"><div class="sched-side"><div class="card mini-cal" style="margin:0"><div class="mc-head"><span>${selD.toLocaleString(S.lang==='en'?'en-US':'id-ID',{month:'long',year:'numeric'})}</span><div style="display:flex;gap:4px"><button type="button" class="ib" style="width:28px;height:28px" data-a="shiftSched" data-v="prevMo" aria-label="${L('Bulan sebelumnya','Previous month')}">&lsaquo;</button><button type="button" class="ib" style="width:28px;height:28px" data-a="shiftSched" data-v="nextMo" aria-label="${L('Bulan berikutnya','Next month')}">&rsaquo;</button></div></div><div class="mc-grid">${dayNames.map(d=>`<div class="mc-hd">${d.slice(0,1)}</div>`).join('')}${mcCells.join('')}</div></div><div class="sched-rem"><small>${L('Pengingat Jadwal Terdekat','Next Schedule Reminder')}</small><b>${remEv?esc(remEv.title):L('Belum ada agenda','No upcoming events')}</b><div style="font-size:12px;opacity:.9">${remEv?`${esc(remEv.date)} · ${esc(remEv.time)} · ${esc(remEv.sub)}`:L('Tambahkan booking di form bawah.','Add a booking below.')}</div></div><div class="card" style="margin:0"><h3 style="font-size:14px">${L('Filter Kalender','Calendar Filters')}</h3><label class="srow" style="margin:0;padding:6px 0"><span>${L('Booking & Liputan','Bookings')}</span><input type="checkbox" data-sflt="bookings" ${SCHED_FILTER.bookings?'checked':''} style="width:18px;min-height:18px;margin:0"></label><label class="srow" style="margin:0;padding:6px 0"><span>${L('Tenggat Tugas','Task Deadlines')}</span><input type="checkbox" data-sflt="tasks" ${SCHED_FILTER.tasks?'checked':''} style="width:18px;min-height:18px;margin:0"></label>${isGuest()?'':`<label class="srow" style="margin:0;padding:6px 0"><span>${L('Job Status Draft','Draft Jobs')}</span><input type="checkbox" data-sflt="drafts" ${SCHED_FILTER.drafts?'checked':''} style="width:18px;min-height:18px;margin:0"></label>`}</div></div><div class="card" style="margin:0"><div class="sched-main-head"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="ib" style="width:32px;height:32px" data-a="shiftSched" data-v="${mainPrevVal}">&lsaquo;</button><b>${SCHED_VIEW==='monthly'?selD.toLocaleDateString(S.lang==='en'?'en-US':'id-ID',{month:'long',year:'numeric'}):selD.toLocaleDateString(S.lang==='en'?'en-US':'id-ID',{day:'numeric',month:'long',year:'numeric'})}</b><button type="button" class="ib" style="width:32px;height:32px" data-a="shiftSched" data-v="${mainNextVal}">&rsaquo;</button><button type="button" class="btn sm ghost" data-a="pickSchedDate" data-v="${todayStr}">${L('Hari Ini','Today')}</button></div><div class="sched-ctrl-row"><div class="pills" style="margin:0"><button type="button" class="pill ${SCHED_VIEW==='daily'?'on':''}" data-a="schedView" data-v="daily">${L('Harian','Daily')}</button><button type="button" class="pill ${SCHED_VIEW==='weekly'?'on':''}" data-a="schedView" data-v="weekly">${L('Mingguan','Weekly')}</button><button type="button" class="pill ${SCHED_VIEW==='monthly'?'on':''}" data-a="schedView" data-v="monthly">${L('Bulanan','Monthly')}</button></div><button type="button" class="btn sm sched-add-btn" data-a="focusBookForm">${ic('plus',14)} ${L('Buat Jadwal','Create Event')}</button></div></div>${mainCalHtml}</div></div>
-    ${(()=>{const eb = EDIT_BOOKING_ID ? S.bookings.find(x=>x.id===EDIT_BOOKING_ID) : null; return `<div class="cols"><form class="card" id="bookForm"><h3>${eb?L('Edit Jadwal / Booking','Edit Schedule / Booking'):L('Tambah Jadwal / Booking','Add Schedule / Booking')}</h3><label>${L('Nama Acara','Event Title')}<input id="bf_title" name="title" required value="${esc(eb?eb.title:'')}" placeholder="${L('Contoh: Akad Nikah Rina & Adi','e.g. Wedding Rina & Adi')}"></label><div class="g2"><label>${L('Klien','Client')}<input name="client" value="${esc(eb?eb.client:'')}" placeholder="${L('Contoh: Kak Rina','e.g. Client Name')}"></label><label>${L('Lokasi','Location')}<input name="loc" value="${esc(eb?eb.loc:'')}" placeholder="${L('Contoh: Gedung Graha Kudus','e.g. Studio / Venue')}"></label></div><div class="g3"><label>${L('Tanggal','Date')}<input name="date" type="date" required value="${esc(eb?eb.date:SCHED_DATE)}"></label><label>${L('Jam','Time')}<input name="time" type="time" value="${esc(eb?eb.time:'09:00')}"></label><label>Status<select name="status">${['Booked','DP Masuk','Selesai','Batal'].map(st=>`<option ${(eb?eb.status:'Booked')===st?'selected':''}>${st}</option>`).join('')}</select></label></div><div class="${eb?'mob-btn-2':''}" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button type="submit" class="btn sm" style="flex:1;justify-content:center">${ic(eb?'check':'plus',14)} ${eb?L('Simpan Perubahan','Save Changes'):L('Simpan Jadwal','Save Schedule')}</button>${eb?`<button type="button" class="btn sm ghost" data-a="cancelEditBooking">${L('Batal Edit','Cancel')}</button>`:''}</div></form><div class="card"><h3>${L('Agenda & Google Calendar','Agenda & Google Calendar')} (${sortedBookings.length})</h3><p class="mu" style="font-size:12px;margin:-4px 0 10px">${L('Jadwal tidak masuk otomatis ke Google Calendar — klik tombol + Google Cal atau Sync GCal untuk konfirmasi manual.','Events are not auto-added to Google Calendar — click + Google Cal or Sync GCal to confirm manually.')}</p>${sortedBookings.length ? `<ul style="padding:0;margin:0">${sortedBookings.map(b=>{const dt=b.date.replace(/-/g,'')+'T'+(b.time||'09:00').replace(':','')+'00';const gcal=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(b.title)}&dates=${dt}/${dt}&details=${encodeURIComponent('Klien: '+b.client)}&location=${encodeURIComponent(b.loc||'')}`;return `<li class="sched-item"><div class="sched-item-top"><div class="rb" style="min-width:0"><b>${esc(b.title)}</b>${b.delegated?` <span class="bdg s-wn" style="font-size:10px">${L('Delegasi','Delegated')}</span>`:''}<small style="display:block;margin-top:2px">${esc(b.date)} · ${esc(b.time||'09:00')} · ${esc(b.client)}${b.loc&&b.loc!=='-'?' · '+esc(b.loc):''}</small></div><div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"><span class="bdg s-${b.status==='Selesai'?'ok':b.status==='Batal'?'er':b.status==='DP Masuk'?'wn':'mu'}" style="font-size:10.5px">${esc(b.status||'Booked')}</span>${b.gcalSynced?`<span class="bdg s-ok" style="font-size:10.5px">✓ GCal</span>`:''}</div></div><div class="sched-acts"><div class="sched-acts-gcal"><a class="btn sm ghost" href="${gcal}" target="_blank" rel="noopener noreferrer">+ Google Cal</a>${(!isGuest()&&S.cfg.gasUrl)?`<button type="button" class="btn sm ghost" data-a="confirmGcalPush" data-v="${b.id}">${b.gcalSynced?L('Kirim Ulang GCal','Resend GCal'):L('Sync GCal','Sync GCal')}</button>`:''}</div><div class="sched-acts-sub"><button type="button" class="btn sm ghost" data-a="editBooking" data-v="${b.id}">${L('Edit','Edit')}</button><button type="button" class="btn sm ghost" data-a="dlIcs" data-v="${b.id}">.ics</button><button type="button" class="ib" style="width:34px;height:34px;flex:none" data-a="delBooking" data-v="${b.id}" aria-label="${L('Hapus','Delete')}">${ic('trash',14)}</button></div></div></li>`;}).join('')}</ul>` : emptyState('cal', L('Belum Ada Agenda Booking','No Scheduled Bookings'), L('Tambahkan jadwal liputan di formulir sebelah kiri untuk memantau bentrok & Google Calendar.','Add a booking on the left form to track conflicts & Google Calendar.'), 'focusBookForm', '', L('Buat Jadwal Pertama','Create First Schedule'))}</div></div>`;})()}`;
+    ${(()=>{if (isClient()) { return `<div class="cols"><div class="card"><h3>${L('Booking Jadwal Studio','Book Studio Schedule')}</h3><p class="mu" style="font-size:13px;margin:0 0 12px">${L('Tanggal pada kalender di atas yang bertanda terisi sudah dipesan. Silakan ajukan tanggal pilihan Anda melalui WhatsApp resmi studio.','Dates marked booked above are reserved. Send your preferred date via official Studio WhatsApp.')}</p><button type="button" class="btn sm" style="width:100%;justify-content:center" data-a="bookSchedWa" data-v="${esc(SCHED_DATE)}">${L('Ajukan Booking Tanggal','Request Date via WhatsApp')} (${esc(SCHED_DATE)})</button></div><div class="card"><h3>${L('Ketersediaan Jadwal','Schedule Availability')} (${sortedBookings.length})</h3>${sortedBookings.length ? `<ul style="padding:0;margin:0">${sortedBookings.map(b=>`<li class="sched-item"><div class="sched-item-top"><div class="rb" style="min-width:0"><b>${esc(b.date)}</b><small style="display:block;margin-top:2px">${esc(b.time||L('Sesi Terjadwal','Scheduled Session'))}</small></div><span class="bdg s-${b.status==='DP Masuk'?'wn':'mu'}" style="font-size:10.5px">${esc(tStatus(b.status||'Booked'))}</span></div></li>`).join('')}</ul>` : `<p class="mu">${L('Semua tanggal terdekat masih tersedia untuk booking.','Upcoming dates are currently open for booking.')}</p>`}</div></div>`; } const eb = EDIT_BOOKING_ID ? S.bookings.find(x=>x.id===EDIT_BOOKING_ID) : null; return `<div class="cols"><form class="card" id="bookForm"><h3>${eb?L('Edit Jadwal / Booking','Edit Schedule / Booking'):L('Tambah Jadwal / Booking','Add Schedule / Booking')}</h3><label>${L('Nama Acara','Event Title')}<input id="bf_title" name="title" required value="${esc(eb?eb.title:'')}" placeholder="${L('Contoh: Akad Nikah Rina & Adi','e.g. Wedding Rina & Adi')}"></label><div class="g2"><label>${L('Klien','Client')}<input name="client" value="${esc(eb?eb.client:'')}" placeholder="${L('Contoh: Kak Rina','e.g. Client Name')}"></label><label>${L('Lokasi','Location')}<input name="loc" value="${esc(eb?eb.loc:'')}" placeholder="${L('Contoh: Gedung Graha Kudus','e.g. Studio / Venue')}"></label></div><div class="g3"><label>${L('Tanggal','Date')}<input name="date" type="date" required value="${esc(eb?eb.date:SCHED_DATE)}"></label><label>${L('Jam','Time')}<input name="time" type="time" value="${esc(eb?eb.time:'09:00')}"></label><label>Status<select name="status">${['Booked','DP Masuk','Selesai','Batal'].map(st=>`<option ${(eb?eb.status:'Booked')===st?'selected':''}>${st}</option>`).join('')}</select></label></div><div class="${eb?'mob-btn-2':''}" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button type="submit" class="btn sm" style="flex:1;justify-content:center">${ic(eb?'check':'plus',14)} ${eb?L('Simpan Perubahan','Save Changes'):L('Simpan Jadwal','Save Schedule')}</button>${eb?`<button type="button" class="btn sm ghost" data-a="cancelEditBooking">${L('Batal Edit','Cancel')}</button>`:''}</div></form><div class="card"><h3>${L('Agenda & Google Calendar','Agenda & Google Calendar')} (${sortedBookings.length})</h3><p class="mu" style="font-size:12px;margin:-4px 0 10px">${L('Jadwal tidak masuk otomatis ke Google Calendar — klik tombol + Google Cal atau Sync GCal untuk konfirmasi manual.','Events are not auto-added to Google Calendar — click + Google Cal or Sync GCal to confirm manually.')}</p>${sortedBookings.length ? `<ul style="padding:0;margin:0">${sortedBookings.map(b=>{const dt=b.date.replace(/-/g,'')+'T'+(b.time||'09:00').replace(':','')+'00';const gcal=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(b.title)}&dates=${dt}/${dt}&details=${encodeURIComponent('Klien: '+b.client)}&location=${encodeURIComponent(b.loc||'')}`;return `<li class="sched-item"><div class="sched-item-top"><div class="rb" style="min-width:0"><b>${esc(b.title)}</b>${b.delegated?` <span class="bdg s-wn" style="font-size:10px">${L('Delegasi','Delegated')}</span>`:''}<small style="display:block;margin-top:2px">${esc(b.date)} · ${esc(b.time||'09:00')} · ${esc(b.client)}${b.loc&&b.loc!=='-'?' · '+esc(b.loc):''}</small></div><div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"><span class="bdg s-${b.status==='Selesai'?'ok':b.status==='Batal'?'er':b.status==='DP Masuk'?'wn':'mu'}" style="font-size:10.5px">${esc(b.status||'Booked')}</span>${b.gcalSynced?`<span class="bdg s-ok" style="font-size:10.5px">✓ GCal</span>`:''}</div></div><div class="sched-acts"><div class="sched-acts-gcal"><a class="btn sm ghost" href="${gcal}" target="_blank" rel="noopener noreferrer">+ Google Cal</a>${(!isGuest()&&S.cfg.gasUrl)?`<button type="button" class="btn sm ghost" data-a="confirmGcalPush" data-v="${b.id}">${b.gcalSynced?L('Kirim Ulang GCal','Resend GCal'):L('Sync GCal','Sync GCal')}</button>`:''}</div><div class="sched-acts-sub"><button type="button" class="btn sm ghost" data-a="editBooking" data-v="${b.id}">${L('Edit','Edit')}</button><button type="button" class="btn sm ghost" data-a="dlIcs" data-v="${b.id}">.ics</button><button type="button" class="ib" style="width:34px;height:34px;flex:none" data-a="delBooking" data-v="${b.id}" aria-label="${L('Hapus','Delete')}">${ic('trash',14)}</button></div></div></li>`;}).join('')}</ul>` : emptyState('cal', L('Belum Ada Agenda Booking','No Scheduled Bookings'), L('Tambahkan jadwal liputan di formulir sebelah kiri untuk memantau bentrok & Google Calendar.','Add a booking on the left form to track conflicts & Google Calendar.'), 'focusBookForm', '', L('Buat Jadwal Pertama','Create First Schedule'))}</div></div>`;})()}`;
 }
 function taskDiffDays(due) {
   if (!due) return 999;
@@ -4834,8 +4926,9 @@ function initCharts() {
   const J = getPeriodJobs().slice().reverse(), sum = (a,f)=>a.reduce((x,y)=>x+f(y),0);
   const txtCol = getComputedStyle(document.documentElement).getPropertyValue('--mu').trim() || '#999', accCol = getComputedStyle(document.documentElement).getPropertyValue('--pr').trim() || '#6a47e0';
   const c1 = $('#chMode'), c2 = $('#chComp');
-  if (c1) { const labels=J.length?J.map(j=>j.title.slice(0,14)):['-'], vals=J.length?J.map(j=>SUM_METRIC==='net'?Math.round(j.net):SUM_METRIC==='cost'?j.cost:j.income):[0], barCol=SUM_METRIC==='net'?'#12a97a':SUM_METRIC==='cost'?'#f2b45a':accCol; CHARTS.m=new Chart(c1,{type:'bar',data:{labels,datasets:[{label:'Val',data:vals,backgroundColor:barCol,borderRadius:10,maxBarThickness:44}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:txtCol}},y:{ticks:{color:txtCol}}}}}); }
-  if (c2) { const dc=sum(J,x=>x.cost), net=Math.max(0,sum(J,x=>x.net)), oh=Math.max(0,sum(J,x=>x.income)-dc-net); CHARTS.c=new Chart(c2,{type:'doughnut',data:{labels:[L('Biaya Langsung','Direct Cost'),L('Overhead & Fee','Overhead & Fees'),L('Laba Bersih','Net Profit')],datasets:[{data:[dc,oh,net],backgroundColor:['#EE7755','#8b5cf6','#10b981'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'66%',plugins:{legend:{position:'bottom',labels:{color:txtCol}}}}}); }
+  const privOn = isPrivacyActive();
+  if (c1) { const labels=J.length?J.map(j=>j.title.slice(0,14)):['-'], vals=J.length?J.map(j=>SUM_METRIC==='net'?Math.round(j.net):SUM_METRIC==='cost'?j.cost:j.income):[0], barCol=SUM_METRIC==='net'?'#12a97a':SUM_METRIC==='cost'?'#f2b45a':accCol; CHARTS.m=new Chart(c1,{type:'bar',data:{labels,datasets:[{label:'Val',data:vals,backgroundColor:barCol,borderRadius:10,maxBarThickness:44}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:privOn?{callbacks:{label:()=>'Rp •••••••'}}:{}},scales:{x:{grid:{display:false},ticks:{color:txtCol}},y:{ticks:{color:txtCol,callback:v=>privOn?'•••':v}}}}}); }
+  if (c2) { const dc=sum(J,x=>x.cost), net=Math.max(0,sum(J,x=>x.net)), oh=Math.max(0,sum(J,x=>x.income)-dc-net); CHARTS.c=new Chart(c2,{type:'doughnut',data:{labels:[L('Biaya Langsung','Direct Cost'),L('Overhead & Fee','Overhead & Fees'),L('Laba Bersih','Net Profit')],datasets:[{data:[dc,oh,net],backgroundColor:['#EE7755','#8b5cf6','#10b981'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'66%',plugins:{legend:{position:'bottom',labels:{color:txtCol}},tooltip:privOn?{callbacks:{label:(cx)=>`${cx.label}: Rp •••••••`}}:{}}}}); }
 }
 
 function renderNotif() {
@@ -4906,6 +4999,7 @@ function renderSettings() {
           <label>${L('Nama Bisnis','Business Name')}<input data-vnd="name" value="${esc(v.name)}" placeholder="${L('Contoh: Kudus Studio Foto','e.g. Kudus Photo Studio')}"></label>
           <label>Email<input type="email" data-vnd="email" value="${esc(v.email)}" placeholder="${L('Contoh: halo@studio.id','e.g. hello@studio.id')}"></label>
           <label>Instagram<input data-vnd="ig" value="${esc(v.ig)}" placeholder="${L('Contoh: @kudusstudio.id','e.g. @kudusstudio.id')}"></label>
+          <label>WhatsApp Studio<input data-vnd="wa" inputmode="tel" value="${esc(v.wa||'')}" placeholder="${L('Contoh: 6281234567890','e.g. 6281234567890')}"></label>
           <label>${L('Alamat Studio','Studio Address')}<input data-vnd="addr" value="${esc(v.addr)}" placeholder="${L('Contoh: Kab. Kudus, Jawa Tengah','e.g. Kudus, Central Java')}"></label>
         </div>
         <label>${L('Rekening Bank / E-Wallet','Bank / E-Wallet')}<textarea data-vnd="bank" rows="3" style="min-height:80px;line-height:1.45" placeholder="${L('Contoh: BCA 1234567890 a.n. Studio','e.g. Bank Account / Payment Details')}">${esc(v.bank)}</textarea></label>
@@ -5415,11 +5509,49 @@ function showRoleModal() {
     <button type="button" class="btn sm ${isClient()?'':'ghost'}" style="border-color:var(--bl);color:var(--bl)" data-a="switchRole" data-v="client">${ic('tag',15)} ${L('Lihat sebagai Client (Katalog & Invoice)','Preview as Client (Catalog & Invoice)')}</button>
   </div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="btn sm ghost" data-a="closePin">${L('Tutup','Close')}</button></div></div>`;
 }
-let PIN_FAILS = 0, PIN_LOCK_UNTIL = 0;
+let PIN_FAILS = 0, PIN_LOCK_UNTIL = 0, PIN_LOCK_TMR = null;
+try { PIN_LOCK_UNTIL = Number(sessionStorage.getItem('sl_pin_lock_until') || '0') || 0; } catch (_) {}
+function stopPinLockTimer() { if (PIN_LOCK_TMR) { clearInterval(PIN_LOCK_TMR); PIN_LOCK_TMR = null; } }
+function syncPinLockUi() {
+  const box = $('#pinLockMsg'), inp = $('#pinCheckInp'), btn = document.querySelector('[data-a="verifyPin"]');
+  if (!box || !inp || !btn) { stopPinLockTimer(); return; }
+  const remMs = PIN_LOCK_UNTIL - Date.now();
+  if (remMs > 0) {
+    const sec = Math.ceil(remMs / 1000);
+    inp.disabled = true; btn.disabled = true;
+    box.hidden = false;
+    box.className = 'pin-lock-banner';
+    box.innerHTML = `🔒 ${L(`Terlalu banyak percobaan salah (5×). Input dikunci selama <b>${sec} detik</b>.`,`Too many failed attempts (5×). Input locked for <b>${sec}s</b>.`)}`;
+    if (!PIN_LOCK_TMR) {
+      PIN_LOCK_TMR = setInterval(() => {
+        if (Date.now() >= PIN_LOCK_UNTIL) {
+          PIN_LOCK_UNTIL = 0;
+          try { sessionStorage.removeItem('sl_pin_lock_until'); } catch (_) {}
+          stopPinLockTimer();
+        }
+        syncPinLockUi();
+      }, 250);
+    }
+  } else {
+    stopPinLockTimer();
+    inp.disabled = false; btn.disabled = false;
+    if (PIN_FAILS > 0) {
+      box.hidden = false;
+      box.className = 'pv wn';
+      box.style.marginTop = '10px';
+      box.style.fontSize = '12px';
+      box.textContent = L(`PIN salah (${PIN_FAILS}/5 percobaan).`,`Wrong PIN (${PIN_FAILS}/5 attempts).`);
+    } else {
+      box.hidden = true;
+      box.textContent = '';
+    }
+  }
+}
 function showPinModal() {
   const m = $('#pinModal'); m.hidden = false;
-  m.innerHTML = `<div class="modal-card"><h3 style="margin:0 0 8px">${L('Masukkan PIN Owner','Enter Owner PIN')}</h3><input id="pinCheckInp" type="password" inputmode="numeric" maxlength="6" placeholder="PIN (4–6 digit)" autofocus onkeydown="if(event.key==='Enter'){event.preventDefault();document.querySelector('[data-a=verifyPin]')?.click();}"><div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end"><button type="button" class="btn sm ghost" data-a="closePin">${L('Batal','Cancel')}</button><button type="button" class="btn sm" data-a="verifyPin">${L('Buka','Unlock')}</button></div></div>`;
-  setTimeout(() => $('#pinCheckInp')?.focus(), 30);
+  m.innerHTML = `<div class="modal-card"><h3 style="margin:0 0 8px">${L('Masukkan PIN Owner','Enter Owner PIN')}</h3><input id="pinCheckInp" type="password" inputmode="numeric" maxlength="6" placeholder="PIN (4–6 digit)" autofocus onkeydown="if(event.key==='Enter'){event.preventDefault();document.querySelector('[data-a=verifyPin]')?.click();}"><div id="pinLockMsg" hidden></div><div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end"><button type="button" class="btn sm ghost" data-a="closePin">${L('Batal','Cancel')}</button><button type="button" class="btn sm" data-a="verifyPin">${L('Buka','Unlock')}</button></div></div>`;
+  syncPinLockUi();
+  if (Date.now() >= PIN_LOCK_UNTIL) setTimeout(() => $('#pinCheckInp')?.focus(), 30);
 }
 function showGearModal(idx) {
   const g = S.gearOwned[idx]; if (!g) return;
@@ -5814,8 +5946,21 @@ document.addEventListener('click', e => {
   else if (a === 'toggleTheme') { switchThemeSmooth(document.documentElement.dataset.theme==='dark'?'light':'dark'); }
   else if (a === 'toggleLang') { S.lang = S.lang==='id'?'en':'id'; save('lang_change'); render(); if (S.cfg.anim !== 'none') { document.querySelectorAll('[data-a="toggleLang"]').forEach(b => { b.classList.remove('lang-pop'); void b.offsetWidth; b.classList.add('lang-pop'); setTimeout(() => b.classList.remove('lang-pop'), 380); }); } }
   else if (a === 'setLang') { S.lang = v; save('lang_change'); render(); }
-  else if (a === 'openRoleModal') { showRoleModal(); }
+  else if (a === 'togglePrivacy') { S.privacyMode = !S.privacyMode; S._localUpdatedAt = Date.now(); save(); render(); }
+  else if (a === 'bookPackageWa') {
+    const parts = String(v || '').split(':'); const price = Number(parts.pop() || 0); const pkgName = parts.join(':');
+    const studio = (S.vendor && S.vendor.name) || 'Studio';
+    const msg = L(`Halo ${studio}, saya tertarik dengan paket *${pkgName}* (${rp(price, false)}). Apakah jadwal masih tersedia?`, `Hello ${studio}, I'm interested in the *${pkgName}* package (${rp(price, false)}). Is the schedule available?`);
+    window.open(getStudioWaUrl(msg), '_blank', 'noopener');
+  }
+  else if (a === 'bookSchedWa') {
+    const studio = (S.vendor && S.vendor.name) || 'Studio';
+    const msg = L(`Halo ${studio}, saya ingin menanyakan ketersediaan jadwal & booking untuk tanggal *${v || localDateStr()}*.`, `Hello ${studio}, I'd like to check schedule availability & book for *${v || localDateStr()}*.`);
+    window.open(getStudioWaUrl(msg), '_blank', 'noopener');
+  }
+  else if (a === 'openRoleModal') { if (IS_PUBLIC_BIO_MODE) return; showRoleModal(); }
   else if (a === 'switchRole') {
+    if (v === 'owner' && IS_PUBLIC_BIO_MODE) return;
     if (v === 'owner' && isGuest() && (S.ownerPin || S.ownerPinHash)) return showPinModal();
     S.roleMode = v; SELECTED_LOG_ID = null; LOG_FILTER.q = '';
     save(); $('#pinModal').hidden = true; V = 'home';
@@ -5825,14 +5970,16 @@ document.addEventListener('click', e => {
   }
   else if (a === 'closePin') {
     if (CATPKG_DIRTY) {
-      showConfirm(L('Perubahan Paket Belum Disimpan','Unsaved Package Changes'), L('Tutup jendela ini dan buang perubahan?','Close and discard unsaved changes?'), () => { CATPKG_DIRTY=false; $('#pinModal').hidden=true; });
+      showConfirm(L('Perubahan Paket Belum Disimpan','Unsaved Package Changes'), L('Tutup jendela ini dan buang perubahan?','Close and discard unsaved changes?'), () => { CATPKG_DIRTY=false; stopPinLockTimer(); $('#pinModal').hidden=true; });
       return;
     }
+    stopPinLockTimer();
     $('#pinModal').hidden = true;
   }
   else if (a === 'verifyPin') {
     const nowMs = Date.now();
     if (nowMs < PIN_LOCK_UNTIL) {
+      syncPinLockUi();
       const sec = Math.ceil((PIN_LOCK_UNTIL - nowMs) / 1000);
       pushStack(L('Terlalu Banyak Percobaan','Too Many Attempts'), L(`Coba lagi dalam ${sec} detik.`,`Try again in ${sec}s.`), 'er');
       return;
@@ -5841,11 +5988,18 @@ document.addEventListener('click', e => {
     const pinOk = (S.ownerPin && enteredPin === S.ownerPin) || (S.ownerPinHash && hashPin(enteredPin) === S.ownerPinHash);
     if (pinOk) {
       PIN_FAILS = 0; PIN_LOCK_UNTIL = 0;
+      try { sessionStorage.removeItem('sl_pin_lock_until'); sessionStorage.setItem('sl_owner_authed', '1'); } catch (_) {}
+      stopPinLockTimer();
       if (!S.ownerPin && enteredPin) S.ownerPin = enteredPin;
       $('#pinModal').hidden=true; S.roleMode='owner'; save(); render();
     } else {
       PIN_FAILS++;
-      if (PIN_FAILS >= 5) { PIN_LOCK_UNTIL = nowMs + 30000; PIN_FAILS = 0; }
+      if (PIN_FAILS >= 5) {
+        PIN_LOCK_UNTIL = nowMs + 30000;
+        PIN_FAILS = 0;
+        try { sessionStorage.setItem('sl_pin_lock_until', String(PIN_LOCK_UNTIL)); } catch (_) {}
+      }
+      syncPinLockUi();
       pushStack(L('PIN Salah','Wrong PIN'), PIN_LOCK_UNTIL > nowMs ? L('Dikunci 30 detik.','Locked for 30s.') : '', 'er');
     }
   }
@@ -6920,7 +7074,17 @@ try {
   if (pParam) { ACTIVE_PID = pParam; ACTIVE_KEY = kParam; if (!rParam) S.roleMode = 'client'; }
   const vParam = (usp.get('view') || usp.get('v') || '').trim();
   if (cParam) { ACTIVE_CLIENT_ID = cParam; if (!rParam) S.roleMode = 'client'; }
-  if (rParam === 'client') S.roleMode = 'client';
+  const hasOwnerAuth = sessionStorage.getItem('sl_owner_authed') === '1';
+  if (rParam === 'client') {
+    S.roleMode = 'client';
+    if (!hasOwnerAuth) {
+      IS_PUBLIC_BIO_MODE = true;
+      S.jobs = []; S.logs = []; S.tasks = []; S.invoices = []; S.gearOwned = []; S.overhead = []; S.trash = []; S.ownerPin = ''; S.ownerPinHash = '';
+      if (S.cfg) { S.cfg.appToken = ''; S.cfg.geminiKey = ''; }
+    }
+  } else if (!isClient()) {
+    sessionStorage.setItem('sl_owner_authed', '1');
+  }
   if (vParam) V = vParam;
   else { try { const lv = JSON.parse(sessionStorage.getItem('sl_last_view') || 'null'); if (lv && lv.V) { V = lv.V; if (lv.CALC_TAB) CALC_TAB = lv.CALC_TAB; if (lv.SET_TAB) SET_TAB = lv.SET_TAB; if (typeof lv.SET_MOB_OPEN === 'boolean') SET_MOB_OPEN = lv.SET_MOB_OPEN; } } catch (e) {} }
   const tParam = (usp.get('tok') || '').trim();
@@ -6987,7 +7151,7 @@ window.addEventListener('touchend', e => {
   PTR_Y0 = 0;
 }, { passive:true });
 showGlobalSplash(1350, 3000, L('Memuat data studio & status koneksi...','Loading studio data & connection...'));
-if (S.cfg.gasUrl && navigator.onLine) CloudAdapter.bootPull();
+if (S.cfg.gasUrl && navigator.onLine) { if (IS_PUBLIC_BIO_MODE || isClient()) CloudAdapter.pullPublicPortal(); else CloudAdapter.bootPull(); }
 setTimeout(() => { if (!isGuest()) runDeepSelfCheckClient(true); }, 1400);
 try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !isCanvasSandbox()) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(()=>{}); } catch (e) {}
 })();

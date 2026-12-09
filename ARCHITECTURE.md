@@ -1,6 +1,6 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.8.13`
+* **App Version**: `2.8.14`
 
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 
@@ -18,7 +18,7 @@
 | `404.html` | GitHub Pages fallback for unknown subpaths (borderless, auto-theme, SVG plug) | 76 lines (\~5.5 KB) | 
 | `offline.html` | Service Worker fallback for offline refresh / shortcut launch (auto-reload on `online`) | 74 lines (\~5.6 KB) | 
 | `sw.js` | Network-First navigation SW (`smartlog-offline-v4`; **must remain at root** on GitHub Pages due to SW scope rules) | 37 lines (\~1.9 KB) | 
-| `js/store.js` | Modular ES Reactive Store: `safeStorageGet/Set`, auto-recovery, `AppState` (5 themes + ID/EN), `BroadcastChannel` | 195 lines (\~6.2 KB) | 
+| `js/store.js` | Modular ES Reactive Store: `safeStorageGet/Set`, auto-recovery, `AppState` (5 themes + ID/EN + `privacyMode`), `BroadcastChannel` | 200 lines (\~6.6 KB) | 
 | `js/sync-engine.js` | Modular ES Delta Sync: Outbox `CloudQueue`, 800ms pref debounce, `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `runDiagnosticAutoFix` | 284 lines (\~9.0 KB) | 
 | `Code.gs.txt` | GAS RDBMS backend (12 tables incl. `Sync_Meta`, `Log_Sortir_Foto` & `Archive_History`), fast `PING` (zero SpreadsheetApp), 600s `CacheService` (`sl_global_ver`, `sl_srv_ms`), `safeParseJson_`, `LockService` (`15000ms`), `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `heal_db_json` | 1,202 lines (\~60.0 KB) | 
 | `sortir/index.html` | **Sortir Foto Cerdas** SPA with inlined 4"–4K CSS, Loader `%` + ETA + Cancel, Sensitivity Panel, 4 Quick Tabs + Batch Bar, Thumb-Zone Zoom Modal | 1,189 lines (\~49.1 KB) | 
@@ -176,6 +176,12 @@
   * **Overhauled `Fokus Wajah` & `Bandingkan` (`sortir/index.html` + `sortir/js/studio-ui.js`)**: Auto-targets first grid photo if none selected, auto-centers zoom on `faceBox` (or `50% 50%`) with `Fokus Wajah (100%)` <-> `Lihat Penuh (Fit)` toggle and thumb-zone review controls; Split-Screen Compare supports 2–4 checked or `clusterId` photos, real-time `Sync Zoom: ON/OFF`, Desktop side-by-side vs. Mobile `1fr 1fr` stacked rows, highest `blurScore` green highlight, eye status, per-pane Pick/Reject, and touch-device `.desktop-kbd` hiding.
   * **Session Resume Re-Link Banner (`sortir/index.html` + `sortir/js/studio-ui.js`)**: Automatically restores the latest `SmartLogSortirDB` session on boot with a `Pilih Ulang Folder Asli untuk Ekspor` banner and disables export actions until live folder handles are re-linked.
 
+* **v2.8.14 Financial Privacy Mode, PIN Brute-Force Cooldown & Isolasi Total Portal Bio (`?role=client`)**:
+  * **Endpoint Server-Side Terisolasi `GET ?action=public_portal` (`Code.gs.txt`)**: Berjalan tanpa `appToken`, mengembalikan hanya `packages` (`show_public === true`, tanpa HPP/modal), `bookedDates` (`event_date` & `status` proyek aktif tanpa PII/nominal), dan filter `sessionId` 100% di sisi server (`sessionProject` maksimal 1 baris).
+  * **Global Financial Privacy Mode (`js/store.js` + `index.html`)**: Properti `privacyMode: false` tersimpan di `SmartLog_DB` dan tersinkron instan via `BroadcastChannel('smartlog_realtime_bus')`; tombol ikon mata (`Eye` / `EyeOff`, target sentuh `>= 44×44px` mobile) di Top Bar Owner menyensor seluruh nominal melalui `rp(n, isSensitive = true)` (`Rp •••••••`, `0ms`) di seluruh 13 rute, modal, dan grafik `Chart.js` sambil mengecualikan input aktif pada *Price Calculator*, *Catat Pekerjaan*, dan *Editor Invoice*.
+  * **PIN Brute-Force Cooldown Guard (`index.html`)**: Mengunci input `#pinCheckInp` dan tombol buka selama **30 detik** dengan hitung mundur (*countdown timer*) real-time (`sessionStorage` persisten) setelah **5 kali** salah memasukkan `ownerPin`.
+  * **Isolasi Total Mode Publik Bio Instagram (`?role=client`)**: Menyembunyikan tombol masuk ke Mode Owner dari header publik jika belum ada sesi Owner terautentikasi (`IS_PUBLIC_BIO_MODE`), membatasi sinkronisasi jaringan hanya ke `GET ?action=public_portal` (`pullPublicPortal()`), serta mengarahkan aksi *Booking / Tanya Paket* langsung ke WhatsApp Studio (`getStudioWaUrl()`) dengan pesan terformat otomatis.
+
 ## 7. Filosofi Arsitektur & Kerangka Logika (Akar → Batang)
 
 * **5 Prinsip Akar**:
@@ -235,13 +241,13 @@
   11. `Sync_Meta`: `key`, `value`, `updated_at` (`global_version` untuk `CHECK_VERSION`).
   12. `Archive_History`: `record_type`, `record_id`, `project_id`, `status`, `record_date`, `title_or_client`, `amount_or_info`, `archived_at`, `raw_payload_json` (arsip tahunan > 365 hari via `archiveOldRecords()`).
 * **Endpoint `doGet` / `doPost` (`Code.gs.txt`)**:
-  * `PING` (`GET`/`POST` cepat tanpa `SpreadsheetApp`), `CHECK_VERSION` (`CacheService` 600s), `sync_pull` / `sync_pull_owner`, `sync_push`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `ASK_ASSISTANT`, `SAVE_AI_CONFIG`, `deep_self_check`, `auto_heal` (`heal_db_json`), `create_gcal_event`, dan `simpan_log_sortir_foto`.
+  * `PING` (`GET`/`POST` cepat tanpa `SpreadsheetApp`), `GET ?action=public_portal` (portal bio publik terisolasi tanpa `appToken`), `CHECK_VERSION` (`CacheService` 600s), `sync_pull` / `sync_pull_owner`, `sync_push`, `DELTA_PUSH`, `INCREMENTAL_PULL`, `ASK_ASSISTANT`, `SAVE_AI_CONFIG`, `deep_self_check`, `auto_heal` (`heal_db_json`), `create_gcal_event`, dan `simpan_log_sortir_foto`.
 
 ## 11. Timeline Milestone Versi
 
-* **Periode Pengembangan Aktif (V2 → v2.8.13)**: 3–9 Desember 2026 (~6 hari iterasi intensif).
+* **Periode Pengembangan Aktif (V2 → v2.8.14)**: 3–9 Desember 2026 (~6 hari iterasi intensif).
 
 * **`v2.5.0` (Fondasi V2)**: Arsitektur SPA 13 rute, Kalkulator 5-tier, 5-Fase SOP, dan integrasi awal Google Sheets + PWA.
 * **`v2.8.2` – `v2.8.6` (Desain, Kognitif AI, & Mobile Polish)**: Mini-Rail Sidebar, 5 Tema + YIQ, Identitas Brand `S.brand`, Crew vs. Freelancer Rate Card, 4-Flow SOP Drive, Upgrade `ASK_ASSISTANT`, `/sortir/` RAW+JPG Pair & FNV-1a Duplicate, serta perbaikan scrim & accordion mobile `360px`.
 * **`v2.8.7` – `v2.8.11` (Stabilitas Produksi & Offline Hardening)**: Refactor Launch Screen `1800ms`, perbaikan timeout `/sortir/` (`15000ms`) & portal `#styleFilterBtn`, migrasi model `gemini-3.8-flash`, auto-prune `SmartLogSortirDB` (15 sesi), serta hardening `404.html`, `offline.html`, dan `sw.js` (`?offline=1`).
-* **`v2.8.12` – `v2.8.13` (Ketahanan Skala Panjang & Kurasi Pro — Saat Ini, Des 2026)**: Sequential Warm-Up `18000ms` + Auto-Flush `CloudQueue`, sanitasi HTML error Gemini & Formula Injection Guard, `archiveOldRecords()` (`Archive_History`), High-Res 6-slot LRU, non-destructive `.XMP` merge, anti-collision `_2`, **Fokus Wajah** `faceBox` 100%, **Bandingkan** 2–4 panel sync zoom, dan **Session Resume** re-link banner.
+* **`v2.8.12` – `v2.8.14` (Ketahanan Skala Panjang, Kurasi Pro & Privasi/Isolasi Publik — Saat Ini, Des 2026)**: Sequential Warm-Up `18000ms` + Auto-Flush `CloudQueue`, sanitasi HTML error Gemini & Formula Injection Guard, `archiveOldRecords()` (`Archive_History`), High-Res 6-slot LRU, non-destructive `.XMP` merge, anti-collision `_2`, **Fokus Wajah** `faceBox` 100%, **Bandingkan** 2–4 panel sync zoom, dan **Session Resume** re-link banner; serta **v2.8.14** Financial Privacy Mode (`Eye`/`EyeOff`), PIN 30s Cooldown Guard, dan Isolasi Total `?role=client` via `GET ?action=public_portal`.
