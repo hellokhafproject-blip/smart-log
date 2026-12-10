@@ -1272,7 +1272,7 @@ input[type="time"]{
   [data-role="client"] .app { padding-left: 0 !important; }
 }
 
-/* ==================== v2.9.13 Mobile Header Compaction, Blur Search Modal & Dynamic Island ==================== */
+/* ==================== v2.9.13–v2.9.14 Mobile Header Compaction, Blur Search Modal & Dynamic Island ==================== */
 .mob-srch-btn { display: none; }
 .modal.srch-modal {
   align-items: flex-start !important;
@@ -1289,7 +1289,7 @@ input[type="time"]{
   border-radius: 20px !important;
   border: 1px solid var(--ln) !important;
   padding: 12px 14px !important;
-  max-height: 78vh !important;
+  max-height: calc(100dvh - 32px) !important;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1297,23 +1297,44 @@ input[type="time"]{
 .srch-modal-bar { display: flex; align-items: center; gap: 8px; }
 .srch-modal-inp-wrap { flex: 1 1 auto; width: auto !important; max-width: none !important; height: 42px; border-radius: 12px; }
 .srch-modal-clr { width: 36px; height: 36px; border-radius: 10px; font-size: 13px; font-weight: 700; }
-.srch-modal-pop { max-height: 58vh; overflow-y: auto; padding-top: 2px; }
+.srch-modal-pop { max-height: calc(100dvh - 120px); overflow-y: auto; padding-top: 2px; }
 .srch-empty-hint { padding: 16px 10px; font-size: 12.5px; text-align: center; }
 
+@keyframes islandDotPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(16,185,129,.22); transform: scale(1); }
+  50% { box-shadow: 0 0 0 5px rgba(16,185,129,.06); transform: scale(1.08); }
+}
+@keyframes islandQueuePulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(245,158,11,.24); transform: scale(1); }
+  50% { box-shadow: 0 0 0 5px rgba(245,158,11,.06); transform: scale(1.08); }
+}
+@keyframes islandContentIn {
+  0% { opacity: 0; filter: blur(4px); transform: scale(0.9) translateX(4px); }
+  100% { opacity: 1; filter: blur(0); transform: scale(1) translateX(0); }
+}
+@keyframes islandShimmer {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
 @media (max-width: 767px) {
-  .top { align-items: flex-start; padding: 10px 0 8px; gap: 8px; }
-  .top .ttl { flex: 1 1 0; min-width: 0; order: 1; }
+  .top { align-items: flex-start; padding: 10px 16px 8px; gap: 8px; }
+  .top .ttl { flex: 1 1 100%; min-width: 0; order: 1; padding-right: 40px; }
+  .top:has(#topStatus.has-queue) .ttl { padding-right: 72px; }
   .top-actions { display: contents !important; }
   .top-ctrl-row { order: 3; flex: 1 1 100%; width: 100%; flex-wrap: nowrap !important; justify-content: flex-start; gap: 8px; }
   .top-ctrl-row .srch-wrap { display: none !important; }
   .top-ctrl-row .mob-srch-btn { display: grid !important; }
   .top-ctrl-row .ib, .top-ctrl-row .lang-btn { min-width: 38px !important; min-height: 38px !important; width: 38px; height: 38px; padding: 0; }
 
+  /* Unified Liquid-Spring Dynamic Island (Zero-CLS Floating Overlay) */
   #topStatus.top-status {
-    order: 2;
-    flex: 0 0 auto;
-    align-self: flex-start;
-    margin-top: 2px;
+    position: absolute;
+    top: 10px;
+    right: 16px;
+    z-index: 105;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1329,17 +1350,44 @@ input[type="time"]{
     cursor: pointer;
     background: var(--pn);
     border: 1px solid var(--ln);
-    box-shadow: 0 2px 8px rgba(0,0,0,.14);
-    transition: max-width .34s cubic-bezier(.22,1,.36,1), padding .28s ease, background-color .25s ease, border-color .25s ease;
+    box-shadow: 0 2px 10px rgba(0,0,0,.16);
+    transform-origin: right center;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      max-width .46s cubic-bezier(0.34, 1.32, 0.64, 1),
+      padding .38s cubic-bezier(0.34, 1.32, 0.64, 1),
+      background-color .28s ease,
+      border-color .28s ease,
+      box-shadow .28s ease,
+      transform .24s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  #topStatus.top-status:active { transform: scale(0.92); }
+  #topStatus.top-status.has-queue {
+    max-width: 64px;
+    padding: 0 9px;
+    border-color: rgba(245,158,11,.42);
+    background: color-mix(in srgb, var(--pn) 90%, #f59e0b 10%);
+  }
+  #topStatus.top-status.has-queue::after {
+    content: attr(data-q);
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #f59e0b;
+    line-height: 1;
   }
   #topStatus.top-status.is-idle #saveBadge { display: none !important; }
-  #topStatus.top-status.is-idle #connBadge {
-    font-size: 0 !important;
-    padding: 0 !important;
+  #topStatus.top-status #saveBadge,
+  #topStatus.top-status #connBadge {
     border: 0 !important;
     background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+  #topStatus.top-status.is-idle #connBadge {
+    font-size: 0 !important;
     gap: 0 !important;
-    width: 100%;
+    width: auto;
     height: 100%;
     justify-content: center;
   }
@@ -1349,28 +1397,76 @@ input[type="time"]{
     height: 8px;
     border-radius: 50%;
     background: #10b981;
-    box-shadow: 0 0 0 3px rgba(16,185,129,.22);
     display: block;
     flex: none;
+    animation: islandDotPulse 2.4s ease-in-out infinite;
+  }
+  #topStatus.top-status.is-idle.has-queue #connBadge::before {
+    background: #f59e0b;
+    animation: islandQueuePulse 2s ease-in-out infinite;
   }
   #topStatus.top-status.is-active,
   #topStatus.top-status.is-offline,
   #topStatus.top-status.is-expanded {
-    max-width: 255px;
-    padding: 3px 8px;
+    max-width: min(calc(100vw - 32px), 285px);
+    padding: 0 11px;
     height: 28px;
     justify-content: flex-start;
+    box-shadow: 0 8px 24px rgba(0,0,0,.32);
   }
+  #topStatus.top-status.is-active::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,.16) 50%, transparent 80%);
+    animation: islandShimmer 1.35s ease-in-out infinite;
+    pointer-events: none;
+  }
+  #topStatus.top-status.is-active::after,
+  #topStatus.top-status.is-offline::after,
+  #topStatus.top-status.is-expanded::after { display: none; }
   #topStatus.top-status.is-active #connBadge::before,
   #topStatus.top-status.is-offline #connBadge::before,
   #topStatus.top-status.is-expanded #connBadge::before { display: none; }
   #topStatus.top-status.is-active #saveBadge:not(.saving),
   #topStatus.top-status.is-offline #saveBadge:not(.saving) { display: none; }
   #topStatus.top-status.is-expanded #saveBadge,
-  #topStatus.top-status #saveBadge.saving { display: inline-flex; font-size: 10px; padding: 2px 6px; }
+  #topStatus.top-status #saveBadge.saving {
+    display: inline-flex;
+    font-size: 10.5px;
+    animation: islandContentIn .32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
   #topStatus.top-status.is-active #connBadge,
   #topStatus.top-status.is-offline #connBadge,
-  #topStatus.top-status.is-expanded #connBadge { font-size: 10px; padding: 2px 6px; }
-  #topStatus.top-status.is-active { border-color: rgba(245,158,11,.45); background: color-mix(in srgb, var(--pn) 88%, #f59e0b 12%); }
-  #topStatus.top-status.is-offline { border-color: rgba(239,68,68,.45); background: color-mix(in srgb, var(--pn) 88%, #ef4444 12%); }
+  #topStatus.top-status.is-expanded #connBadge {
+    font-size: 10.5px;
+    animation: islandContentIn .32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  #topStatus.top-status.is-expanded { border-color: rgba(16,185,129,.42); background: color-mix(in srgb, var(--pn) 90%, #10b981 10%); }
+  #topStatus.top-status.is-active { border-color: rgba(245,158,11,.48); background: color-mix(in srgb, var(--pn) 88%, #f59e0b 12%); }
+  #topStatus.top-status.is-offline { border-color: rgba(239,68,68,.48); background: color-mix(in srgb, var(--pn) 88%, #ef4444 12%); }
+}
+
+[data-anim="none"] #topStatus.top-status,
+[data-anim="none"] #topStatus.top-status *,
+[data-anim="none"] #topStatus.top-status::before,
+[data-anim="none"] #topStatus.top-status #connBadge::before {
+  transition: none !important;
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #topStatus.top-status,
+  #topStatus.top-status *,
+  #topStatus.top-status::before,
+  #topStatus.top-status #connBadge::before {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media (max-width: 920px) and (max-height: 480px) and (pointer: coarse) {
+  .top .ttl { flex: 1 1 0; padding-right: 0 !important; }
+  .top-actions { display: flex !important; width: auto; flex: 0 0 auto; }
+  .top-ctrl-row { order: unset; flex: 0 0 auto; width: auto; }
+  #topStatus.top-status { position: relative; top: auto; right: auto; order: unset; align-self: center; margin-top: 0; }
 }
