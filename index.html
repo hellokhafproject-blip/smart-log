@@ -3954,7 +3954,7 @@ function renderSettings() {
             <button type="button" class="btn sm ghost" data-a="exportCsvLog">${ic('dl',14)} .CSV</button>
             <button type="button" class="btn sm ghost" data-a="exportExcel">${ic('dl',14)} .XLS</button>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px">
             <button type="button" class="btn sm ghost" style="justify-content:center" data-a="exportData">${L('Tampilkan JSON','Show JSON')}</button>
             <label class="btn sm ghost" style="margin:0;cursor:pointer;justify-content:center">${L('Unggah File .JSON','Upload .JSON File')}<input id="importJsonFile" type="file" accept=".json,application/json" style="display:none"></label>
           </div>
@@ -4023,7 +4023,7 @@ function renderSettings() {
           <div class="diag-acts">
             <button type="button" class="btn sm ghost" data-a="forceClearCache" title="${L('Paksa Bersihkan Cache & Muat Ulang','Force Clear Cache & Reload')}">${L('Bersihkan Cache','Clear Cache')}</button>
             <button type="button" class="btn sm ghost" data-a="copyDiagReport">${L('Salin Laporan','Copy Report')}</button>
-            <button type="button" class="btn sm" data-a="runSelfCheck" ${DIAG_RUNNING?'disabled':''}>${DIAG_RUNNING?`<span class="spin-ic"></span> ${L('Menganalisa Sistem...','Analyzing System...')}`:L('Jalankan Self-Check','Run Self-Check')}</button>
+            <button type="button" class="btn sm" data-a="runSelfCheck" ${DIAG_RUNNING?'disabled':''}>${DIAG_RUNNING?`<span class="spin-ic"></span> ${L('Menganalisa...','Analyzing...')}`:L('Jalankan Self-Check','Run Self-Check')}</button>
           </div>
         </div>
         ${DIAG_RUNNING ? `<div class="diag-prog-wrap"><div class="diag-prog-top"><span id="diagProgTxt">${esc(DIAG_STEP_TXT)}</span><span id="diagProgPct">${DIAG_PCT}%</span></div><div class="diag-prog-bar"><div id="diagProgFill" class="diag-prog-fill" style="transform:scaleX(${(DIAG_PCT/100).toFixed(4)})"></div></div></div><div class="diag-skel"></div><div class="diag-skel"></div><div class="diag-skel"></div>` : `
@@ -5653,7 +5653,7 @@ async function runDeepSelfCheckClient(silent = false) {
     const sopStates = (S.bookings || []).map(b => computeSopState(b));
     const ov30 = sopStates.filter(x => x.overdue30h).length, arch = sopStates.filter(x => x.isArchived).length;
     addRes(ov30 ? 'warn' : 'ok', 'SOP_Health', ov30 ? L(`${ov30} proyek melewati batas 30 jam upload raw`,`${ov30} projects overdue >30h raw upload`) : L(`SOP 5 Fase sehat (${sopStates.length} proyek · ${arch} siap arsip Drive)`,`5-Phase SOP healthy (${sopStates.length} projects · ${arch} ready to archive)`), 'Gunakan Panel Antrean SOP untuk menindaklanjuti.', 1, 'L6 · Operations');
-    setDiagProgress(100, L('5/5 Menyusun laporan diagnostik...','5/5 Finalizing diagnostic report...'));
+    setDiagProgress(100, `${totalSteps}/${totalSteps} ${L('Menyusun laporan diagnostik...','Finalizing diagnostic report...')}`);
     await new Promise(r=>setTimeout(r, 260));
   }
   results.reverse().forEach(r => logDiag(r.lvl, r.src, r.msg, r.detail, r.ms, r.layer, r.fixId));
@@ -5672,20 +5672,32 @@ async function runDeepSelfCheckClient(silent = false) {
   }
 }
 
+function resolveDiagByFix(targetFixId) {
+  if (!Array.isArray(S.diagLogs)) return;
+  const fixedSuffix = L(' · Diperbaiki', ' · Fixed');
+  S.diagLogs.forEach(dl => {
+    if (!dl || !dl.fixId) return;
+    if (targetFixId === 'all' || dl.fixId === targetFixId) {
+      dl.lvl = 'ok';
+      if (dl.msg && !dl.msg.includes(fixedSuffix)) dl.msg += fixedSuffix;
+      delete dl.fixId;
+    }
+  });
+}
 async function runAutoHeal(fixId) {
   if (fixId === 'clear_client_key') {
-    S.cfg.geminiKey = ''; save('heal_key'); logDiag('ok', 'AutoHeal', L('API Key Gemini di browser dihapus demi keamanan','Client Gemini API Key cleared'), '', 1, 'L3 · Security'); render();
+    S.cfg.geminiKey = ''; resolveDiagByFix(fixId); save('heal_key'); logDiag('ok', 'AutoHeal', L('API Key Gemini di browser dihapus demi keamanan','Client Gemini API Key cleared'), '', 1, 'L3 · Security'); render();
     return pushStack(L('Diperbaiki Otomatis','Auto-Fixed'), L('API Key browser dihapus','Browser API Key cleared'), 'ok');
   }
   if (fixId === 'trim_storage') {
     if (S.diagLogs.length > 20) S.diagLogs = S.diagLogs.slice(0, 20);
     if (S.logs.length > 250) { const activeJobIds = new Set((S.jobs||[]).map(j=>j.id)); const jobLogs = S.logs.filter(l=>l.jobId && activeJobIds.has(l.jobId)); const otherLogs = S.logs.filter(l=>!l.jobId || !activeJobIds.has(l.jobId)).slice(0, Math.max(20, 250 - jobLogs.length)); S.logs = [...jobLogs, ...otherLogs].sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0)); }
-    S.trash = []; save('heal_storage'); render();
+    S.trash = []; resolveDiagByFix(fixId); save('heal_storage'); render();
     return pushStack(L('Penyimpanan Dirapikan','Storage Trimmed'), '', 'ok');
   }
   if (fixId === 'force_cache_reload') return forceClearCacheReload();
   if (fixId === 'contact_admin') {
-    AI_FALLBACK_MODE = true; save('heal_fallback');
+    AI_FALLBACK_MODE = true; resolveDiagByFix(fixId); save('heal_fallback');
     showConfirm(L('Kuota Gemini AI Habis (429)','Gemini AI Quota Exhausted (429)'), L(`Asisten dialihkan ke Mode FAQ Lokal. Hubungi Admin (${S.vendor.email || S.vendor.ig}) untuk memperbarui kuota API Key?`, `Assistant switched to Local FAQ Mode. Contact Admin (${S.vendor.email || S.vendor.ig})?`), () => {
       if (S.vendor.email) window.open(`mailto:${S.vendor.email}?subject=${encodeURIComponent('Kuota Gemini API Smart Log (429)')}`, '_blank');
       else { V = 'help'; render(); }
@@ -5693,7 +5705,7 @@ async function runAutoHeal(fixId) {
     return;
   }
   if (fixId === 'enable_ai_fallback') {
-    AI_FALLBACK_MODE = true; logDiag('ok', 'AutoHeal', L('AI Fallback Mode diaktifkan (FAQ Statis)','AI Fallback Mode enabled (Static FAQ)'), '', 1, 'L4 · Gemini AI'); save('heal_fallback'); render();
+    AI_FALLBACK_MODE = true; resolveDiagByFix(fixId); logDiag('ok', 'AutoHeal', L('AI Fallback Mode diaktifkan (FAQ Statis)','AI Fallback Mode enabled (Static FAQ)'), '', 1, 'L4 · Gemini AI'); save('heal_fallback'); render();
     return pushStack(L('Fallback Mode Aktif','Fallback Mode Active'), L('Asisten menggunakan FAQ lokal','Assistant using local FAQ'), 'ok');
   }
   if (S.cfg.gasUrl) {
@@ -5703,6 +5715,7 @@ async function runAutoHeal(fixId) {
         body: JSON.stringify({ action: 'auto_heal', role: S.roleMode, ownerPin: S.ownerPin, appToken: S.cfg.appToken || '', fixId })
       }).then(r => r.json()).then(res => {
         if (res && res.ok) {
+          resolveDiagByFix(fixId);
           logDiag('ok', 'AutoHeal', L('Perbaikan server selesai: ','Server repaired: ') + (res.repaired||[]).join(', '), '', 1, 'L2 · Database');
           save('heal_server'); render();
           pushStack(L('Auto-Fix Server Berhasil','Server Auto-Fix Succeeded'), (res.repaired||[]).join(', '), 'ok');

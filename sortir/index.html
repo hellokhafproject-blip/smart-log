@@ -837,7 +837,8 @@ kbd { padding: 2px 6px; border-radius: 5px; background: var(--panel-2); border: 
   .tab-btn { padding: 5px 9px; font-size: 11px; }
 }
 /* Custom Theme-Matched Dropdown */
-.c-sel-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;transition:border-color .14s ease,background-color .14s ease}
+.c-sel-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12.5px;font-weight:600;white-space:nowrap;flex-shrink:0;cursor:pointer;transition:border-color .14s ease,background-color .14s ease}
+.toolbar-right .btn{white-space:nowrap;flex-shrink:0}
 .c-sel-btn:hover{border-color:var(--accent);background:var(--panel-hover)}
 .c-sel-btn > span,.c-sel-btn > svg{pointer-events:none}
 .c-sel-btn svg{color:var(--muted);transition:transform .16s ease;flex-shrink:0}
