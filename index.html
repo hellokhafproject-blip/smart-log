@@ -17,7 +17,7 @@
 <style>
 html[data-device-tier="4"] .main{max-width:1680px}
 html[data-input-mode="touch"] .desktop-kbd{display:none!important}
-html.sl-skip-launch #app-launch-screen,html.sl-skip-launch #globalSplash,html.sl-skip-launch .splash-ov{display:none!important}
+html.sl-skip-launch #app-launch-screen{display:none!important}
 .top-actions{min-width:0;max-width:100%}
 .top-status{min-width:0;flex-shrink:1;max-width:100%}
 .save-pill,.conn-pill{min-width:0;flex-shrink:1;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -32,8 +32,11 @@ html.sl-skip-launch #app-launch-screen,html.sl-skip-launch #globalSplash,html.sl
 <script>
 (function(){try{
   var p=(typeof window.matchMedia==='function'&&window.matchMedia('(display-mode: standalone)').matches)||Boolean(window.navigator&&window.navigator.standalone);
-  var s=new URLSearchParams(location.search).get('from')==='sortir'||sessionStorage.getItem('sl_skip_launch')==='1';
+  var qp=new URLSearchParams(location.search);
+  var fromSortir=qp.get('from')==='sortir';
+  var s=fromSortir||sessionStorage.getItem('sl_skip_launch')==='1';
   if(p||s){window.__slSkipLaunch=true;document.documentElement.classList.add('sl-skip-launch');sessionStorage.removeItem('sl_skip_launch');}
+  if(fromSortir&&/^https?:$/i.test(location.protocol)&&window.history&&history.replaceState){qp.delete('from');var qs=qp.toString();var cleanPath=location.pathname.replace(/\/index\.html$/,'/');history.replaceState(null,'',cleanPath+(qs?'?'+qs:'')+location.hash);}
 }catch(_){}})();
 </script>
 </head>
@@ -1301,7 +1304,7 @@ function syncMobileNavScrim() {
       return;
     }
   } catch (_) {}
-  setTimeout(() => { try { dismissLaunchScreen(); } catch (_) {} }, 1100);
+  setTimeout(() => { try { dismissLaunchScreen(); } catch (_) {} }, 1550);
   setTimeout(() => {
     try { dismissLaunchScreen(true); } catch (_) {
       const ls = document.getElementById('app-launch-screen');
@@ -4550,7 +4553,7 @@ document.addEventListener('click', e => {
     if (v === 'owner' && isGuest() && (S.ownerPin || S.ownerPinHash)) return showPinModal();
     S.roleMode = v; SELECTED_LOG_ID = null; LOG_FILTER.q = '';
     save(); $('#pinModal').hidden = true; V = 'home';
-    showGlobalSplash(950, 3000, L(`Beralih ke Mode ${v.toUpperCase()}...`, `Switching to ${v.toUpperCase()} Mode...`)).then(() => render());
+    showGlobalSplash(1500, 3000, L(`Beralih ke Mode ${v.toUpperCase()}...`, `Switching to ${v.toUpperCase()} Mode...`)).then(() => render());
     if (v === 'owner' && S.cfg.gasUrl) CloudAdapter.bootPull();
     pushStack(L('Mode Diubah','Mode Switched'), v.toUpperCase(), 'ok');
   }
@@ -5840,7 +5843,7 @@ window.addEventListener('touchend', e => {
   }
   PTR_Y0 = 0;
 }, { passive:true });
-showGlobalSplash(1350, 3000, L('Memuat data studio & status koneksi...','Loading studio data & connection...'));
+if (window.__slSkipLaunch) { /* instant bypass when returning from /sortir/ or PWA */ } else if (!document.getElementById('app-launch-screen')) { showGlobalSplash(1500, 3000, L('Memuat data studio & status koneksi...','Loading studio data & connection...')); }
 if (S.cfg.gasUrl && navigator.onLine) { if (IS_PUBLIC_BIO_MODE || isClient()) CloudAdapter.pullPublicPortal(); else CloudAdapter.bootPull(); }
 setTimeout(() => { if (!isGuest()) runDeepSelfCheckClient(true); }, 1400);
 try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !isCanvasSandbox()) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(()=>{}); } catch (e) {}

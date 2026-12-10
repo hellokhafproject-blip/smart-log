@@ -290,11 +290,11 @@ table.dt tr:hover td{background:var(--p2)}
 .splash-sub{display:block;font-size:12.5px;letter-spacing:.02em;color:var(--mu);margin:0;font-weight:500}
 .dot-wave{display:flex;align-items:center;justify-content:center;gap:clamp(10px,2.2vw,14px);height:clamp(30px,5.4vw,38px)}
 .dot-wave span{display:block;width:clamp(11px,2.4vw,15px);height:clamp(11px,2.4vw,15px);border-radius:50%;background:var(--pr,#7c5dfa);will-change:transform,opacity}
-.dot-wave span:nth-child(1){animation:dotM1 1.9s cubic-bezier(.42,0,.2,1) infinite}
-.dot-wave span:nth-child(2){animation:dotM2 1.9s cubic-bezier(.42,0,.2,1) infinite}
-.dot-wave span:nth-child(3){animation:dotM3 1.9s cubic-bezier(.42,0,.2,1) infinite}
-.dot-wave span:nth-child(4){animation:dotM4 1.9s cubic-bezier(.42,0,.2,1) infinite}
-.dot-wave span:nth-child(5){animation:dotM5 1.9s cubic-bezier(.42,0,.2,1) infinite}
+.dot-wave span:nth-child(1),.ls-dots span:nth-child(1){animation:dotM1 1.5s cubic-bezier(.42,0,.2,1) infinite}
+.dot-wave span:nth-child(2),.ls-dots span:nth-child(2){animation:dotM2 1.5s cubic-bezier(.42,0,.2,1) infinite}
+.dot-wave span:nth-child(3),.ls-dots span:nth-child(3){animation:dotM3 1.5s cubic-bezier(.42,0,.2,1) infinite}
+.dot-wave span:nth-child(4),.ls-dots span:nth-child(4){animation:dotM4 1.5s cubic-bezier(.42,0,.2,1) infinite}
+.dot-wave span:nth-child(5),.ls-dots span:nth-child(5){animation:dotM5 1.5s cubic-bezier(.42,0,.2,1) infinite}
 .dot-wave span,.ls-dots span{animation-play-state:running!important}
 @keyframes dotM1{
   0%,100%{transform:translate3d(0,0,0) scale(.86);opacity:.45}
@@ -1031,13 +1031,9 @@ body.modal-open #mobile-nav-scrim{opacity:0;visibility:hidden}
 .ls-logo-box{position:relative;width:clamp(76px,18vw,96px);height:clamp(76px,18vw,96px);aspect-ratio:1/1;border-radius:24px;background:#18181F;border:1px solid rgba(255,255,255,.12);padding:12px;box-sizing:border-box;display:grid;place-items:center;box-shadow:0 16px 40px rgba(0,0,0,.45)}
 .ls-logo-box img{width:100%;height:100%;object-fit:contain;display:block}
 .ls-sign{position:absolute;left:16px;right:16px;bottom:calc(32px + env(safe-area-inset-bottom));z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
-.ls-dots{display:flex;align-items:center;gap:5px}
-@keyframes dotWave{0%,100%{transform:translateY(0) scale(.85);opacity:.4}50%{transform:translateY(-5px) scale(1.15);opacity:1}}
-.ls-dots span{width:6px;height:6px;border-radius:50%;background:#8b5cf6;animation:dotWave 1.4s ease-in-out infinite}
-.ls-dots span:nth-child(2){animation-delay:.12s}
-.ls-dots span:nth-child(3){animation-delay:.24s;background:#a78bfa}
-.ls-dots span:nth-child(4){animation-delay:.36s}
-.ls-dots span:nth-child(5){animation-delay:.48s}
+.ls-dots{display:flex;align-items:center;justify-content:center;gap:8px;height:24px}
+.ls-dots span{display:block;width:8px;height:8px;border-radius:50%;background:#8b5cf6;will-change:transform,opacity}
+.ls-dots span:nth-child(3){background:#a78bfa}
 .ls-brand{font-size:13px;font-weight:800;letter-spacing:.22em;color:#F4F4F6}
 .ls-sub{font-size:11px;font-weight:500;letter-spacing:.08em;color:#9CA3AF}
 
@@ -1243,7 +1239,7 @@ input[type="time"]{
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *:not(.dot-wave span):not(.ls-dots span), *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
