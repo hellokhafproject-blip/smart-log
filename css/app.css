@@ -1470,3 +1470,66 @@ input[type="time"]{
   .top-ctrl-row { order: unset; flex: 0 0 auto; width: auto; }
   #topStatus.top-status { position: relative; top: auto; right: auto; order: unset; align-self: center; margin-top: 0; }
 }
+
+/* ==================== v2.9.14 Harmonious Header Control Micro-Animations ==================== */
+@keyframes srchBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes srchSlideDown {
+  0% { opacity: 0; transform: translateY(-14px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes privPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.22); }
+  72% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+@keyframes bellRing {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-14deg); }
+  55% { transform: rotate(12deg); }
+  80% { transform: rotate(-6deg); }
+}
+[data-anim="on"] .modal.srch-modal:not([hidden]) {
+  animation: srchBackdropIn .2s ease both;
+}
+[data-anim="on"] .modal.srch-modal:not([hidden]) .srch-modal-card {
+  animation: srchSlideDown .26s cubic-bezier(.22,1,.36,1) both !important;
+}
+[data-anim="on"] .role-pill {
+  transition: transform .16s cubic-bezier(.22,1,.36,1), background-color .18s ease, border-color .18s ease;
+}
+[data-anim="on"] .role-pill:active { transform: scale(.94); }
+[data-anim="on"] .ib.priv-pop svg {
+  animation: privPop .32s cubic-bezier(.22,1,.36,1);
+}
+[data-anim="on"] .ib[data-a="go"][data-v="notif"] svg {
+  transform-origin: 50% 18%;
+  transition: transform .22s cubic-bezier(.22,1,.36,1);
+}
+[data-anim="on"] .ib[data-a="go"][data-v="notif"]:hover svg {
+  animation: bellRing .38s cubic-bezier(.22,1,.36,1);
+}
+[data-anim="on"] .ib[data-a="go"][data-v="notif"]:active svg {
+  transform: rotate(-12deg) scale(.94);
+}
+[data-anim="none"] .modal.srch-modal,
+[data-anim="none"] .modal.srch-modal .srch-modal-card,
+[data-anim="none"] .role-pill,
+[data-anim="none"] .ib.priv-pop svg,
+[data-anim="none"] .ib[data-a="go"][data-v="notif"] svg {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal.srch-modal,
+  .modal.srch-modal .srch-modal-card,
+  .role-pill,
+  .ib.priv-pop svg,
+  .ib[data-a="go"][data-v="notif"] svg {
+    animation: none !important;
+    transition: none !important;
+  }
+}
