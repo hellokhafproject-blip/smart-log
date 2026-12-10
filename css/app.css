@@ -289,12 +289,13 @@ table.dt tr:hover td{background:var(--p2)}
 .splash-inner{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
 .splash-sub{display:block;font-size:12.5px;letter-spacing:.02em;color:var(--mu);margin:0;font-weight:500}
 .dot-wave{display:flex;align-items:center;justify-content:center;gap:clamp(10px,2.2vw,14px);height:clamp(30px,5.4vw,38px)}
-.dot-wave span{display:block;width:clamp(11px,2.4vw,15px);height:clamp(11px,2.4vw,15px);border-radius:50%;background:var(--pr,#7c5dfa);will-change:transform,opacity;animation-play-state:running!important}
+.dot-wave span{display:block;width:clamp(11px,2.4vw,15px);height:clamp(11px,2.4vw,15px);border-radius:50%;background:var(--pr,#7c5dfa);will-change:transform,opacity}
 .dot-wave span:nth-child(1){animation:dotM1 1.9s cubic-bezier(.42,0,.2,1) infinite}
 .dot-wave span:nth-child(2){animation:dotM2 1.9s cubic-bezier(.42,0,.2,1) infinite}
 .dot-wave span:nth-child(3){animation:dotM3 1.9s cubic-bezier(.42,0,.2,1) infinite}
 .dot-wave span:nth-child(4){animation:dotM4 1.9s cubic-bezier(.42,0,.2,1) infinite}
 .dot-wave span:nth-child(5){animation:dotM5 1.9s cubic-bezier(.42,0,.2,1) infinite}
+.dot-wave span,.ls-dots span{animation-play-state:running!important}
 @keyframes dotM1{
   0%,100%{transform:translate3d(0,0,0) scale(.86);opacity:.45}
   14%{transform:translate3d(0,-9px,0) scale(1.18,1.08);opacity:1}
@@ -491,7 +492,7 @@ table.dt tr:hover td{background:var(--p2)}
 .ai-sc:hover{border-color:var(--pr)}
 .ai-sc b,.ai-sc small{display:block}
 @keyframes mobPopIn{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
-.mob-drawer-ov{position:fixed;inset:0;height:100dvh;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:122}
+.mob-drawer-ov{position:fixed;inset:0;height:100dvh;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:160}
 .mob-drawer-layer{position:fixed;left:auto;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));width:min(88vw,290px);max-width:290px;z-index:165;pointer-events:none}
 [data-tabstyle="fab"] .mob-drawer-layer{bottom:calc(92px + env(safe-area-inset-bottom))}
 .mob-pop-wrap{position:relative;width:100%;pointer-events:auto;animation:mobPopIn .18s cubic-bezier(.22,1,.36,1) both;transform-origin:bottom right}
@@ -996,19 +997,19 @@ html.is-scrolled .top{
 }
 #mobile-nav-scrim{
   display:block;position:fixed;left:0;right:0;bottom:0;
-  height:calc(144px + env(safe-area-inset-bottom));
+  height:calc(148px + env(safe-area-inset-bottom));
   background:linear-gradient(to bottom,
     color-mix(in srgb, var(--bg-app, var(--bg)) 0%, transparent) 0%,
-    color-mix(in srgb, var(--bg-app, var(--bg)) 5%, transparent) 18%,
-    color-mix(in srgb, var(--bg-app, var(--bg)) 18%, transparent) 36%,
-    color-mix(in srgb, var(--bg-app, var(--bg)) 42%, transparent) 54%,
-    color-mix(in srgb, var(--bg-app, var(--bg)) 72%, transparent) 70%,
-    color-mix(in srgb, var(--bg-app, var(--bg)) 92%, transparent) 84%,
-    var(--bg-app, var(--bg)) 95%);
-  backdrop-filter:blur(6px);
-  -webkit-backdrop-filter:blur(6px);
-  mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 35%, black 65%);
-  -webkit-mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 35%, black 65%);
+    color-mix(in srgb, var(--bg-app, var(--bg)) 8%, transparent) 18%,
+    color-mix(in srgb, var(--bg-app, var(--bg)) 22%, transparent) 36%,
+    color-mix(in srgb, var(--bg-app, var(--bg)) 48%, transparent) 54%,
+    color-mix(in srgb, var(--bg-app, var(--bg)) 76%, transparent) 70%,
+    color-mix(in srgb, var(--bg-app, var(--bg)) 94%, transparent) 84%,
+    var(--bg-app, var(--bg)) 96%);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.5) 38%, black 68%);
+  -webkit-mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.5) 38%, black 68%);
   pointer-events:none;z-index:124;
   transition:opacity .2s ease,visibility .2s ease;
 }

@@ -1,6 +1,6 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.9.9`
+* **App Version**: `2.9.10`
 
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 
@@ -12,13 +12,13 @@
 
 | File | Role | Size |
 | ----- | ----- | ----- |
-| `index.html` (`smart-log-v2.html`) | Core SPA shell: 13 rute UI, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel`, Privacy Mode, PIN 30s Cooldown, Isolasi `?role=client`, Self-Check 6 Lapisan, `domPageSize` pagination, `canvasExportScale`, PWA standalone splash bypass, LWW `conflictsSkipped` + riwayat `S.notifs`, monitor kuota `localStorage` (`>70%`), dynamic `beforeunload`, Quick Overtime & Kasbon Kru | 5,846 lines (\~831.6 KB) |
-| `css/app.css` | Stylesheet utama SPA (5 tema + `--nav-shadow`, Mini-Rail Sidebar, Dedicated Tablet `768–1199px`, Universal Tactile `:active`, Frosted Topbar, 144px 7-Stop Mobile Scrim + Micro-Blur, 4-Style Ambient Navbar Shadow, Push Sidebar Tablet `768–1199px`, Menu `More` 1-Kolom + Blur, Modal & Glassmorphism) | 1,276 lines (\~98.8 KB) |
+| `index.html` (`smart-log-v2.html`) | Core SPA shell: 13 rute UI, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel`, Privacy Mode, PIN 30s Cooldown, Isolasi `?role=client`, Self-Check 6 Lapisan, `domPageSize` pagination, `canvasExportScale`, PWA standalone splash bypass, LWW `conflictsSkipped` + riwayat `S.notifs`, monitor kuota `localStorage` (`>70%`), dynamic `beforeunload`, Quick Overtime & Kasbon Kru | 5,850 lines (\~832.0 KB) |
+| `css/app.css` | Stylesheet utama SPA (5 tema + `--nav-shadow`, Mini-Rail Sidebar, Dedicated Tablet `768–1199px`, Universal Tactile `:active`, Frosted Topbar, 144px 7-Stop Mobile Scrim + Micro-Blur, 4-Style Ambient Navbar Shadow, Push Sidebar Tablet `768–1199px`, Menu `More` 1-Kolom + Blur, Modal & Glassmorphism) | 1,277 lines (\~98.8 KB) |
 | `manifest.json` | Static PWA manifest (`#121216`, `display: "standalone"`, `assets/icon-192.png`, `assets/icon-512.png`, 3 app shortcuts) | 42 lines (\~991 B) |
 | `assets/icon-192.png` & `assets/icon-512.png` | Physical PNG PWA icons (KHAF studio camera logo with 20% safe padding on `#121216`) | 26.1 KB & 118.4 KB |
 | `404.html` | GitHub Pages fallback for unknown subpaths (resolusi path dinamis, auto-theme, SVG plug) | 145 lines (\~9.3 KB) |
 | `offline.html` | Service Worker fallback for offline refresh / shortcut launch (`tryReconnect()` + `?offline=1`) | 180 lines (\~10.7 KB) |
-| `sw.js` | Network-First navigation, CSS & JS subresource SW (`smartlog-offline-v2.9.9` incl. `./css/app.css` & all `./js/*.js`; **must remain at root** on GitHub Pages due to SW scope rules) | 86 lines (\~3.5 KB) |
+| `sw.js` | Network-First navigation, CSS & JS subresource SW (`smartlog-offline-v2.9.10` incl. `./css/app.css` & all `./js/*.js`; **must remain at root** on GitHub Pages due to SW scope rules) | 86 lines (\~3.5 KB) |
 | `js/device-profiler.js` | Global Adaptive Runtime Engine: 4-Tier Device Profiler (`Tier 1–4`) & `data-device-tier` / `data-input-mode` (`touch\|hybrid\|mouse`) detector | 218 lines (\~6.2 KB) |
 | `js/store.js` | Modular ES Reactive Store: `safeStorageGet/Set`, auto-recovery, `AppState` (5 themes + ID/EN + `privacyMode`), `BroadcastChannel` | 205 lines (\~6.5 KB) |
 | `js/sync-engine.js` | Modular ES Delta Sync: Outbox `CloudQueue`, 800ms pref debounce, `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, LWW `conflictsSkipped` cleanup + auto-pull toast (`detail.conflictsSkipped`), `runDiagnosticAutoFix` | 380 lines (\~12.3 KB) |
@@ -236,7 +236,7 @@
 * **Sub-Aplikasi `/sortir/`**:
   * Pemindaian paralel lokal (JPG/PNG/WEBP + CR2/CR3/NEF/ARW/RAF/DNG), deteksi duplikat biner, deteksi kedipan/ketajaman/gaya pencahayaan, `0ms` slider sensitivitas, **Fokus Wajah** (100% eye-zoom `faceBox` + 6-slot High-Res LRU), **Bandingkan** (2–4 panel split-screen `Sync Zoom: ON/OFF` + highlight `blurScore` tertinggi), **Daftar Klien** WhatsApp matcher, **Session Resume** re-link banner, dan ekspor `.XMP` non-destruktif / folder / ZIP / `.bat` / `.command`.
 * **PWA & Halaman Fallback**:
-  * `sw.js` (`smartlog-offline-v2.9.9`), `manifest.json`, `404.html` (resolusi path dinamis + `Previous Page`), dan `offline.html` (cek status live + `tryReconnect()` + bypass `?offline=1`).
+  * `sw.js` (`smartlog-offline-v2.9.10`), `manifest.json`, `404.html` (resolusi path dinamis + `Previous Page`), dan `offline.html` (cek status live + `tryReconnect()` + bypass `?offline=1`).
 
 ## 9. Design System, UI/UX & Motion Spec
 
@@ -267,7 +267,7 @@
 
 ## 11. Timeline Milestone Versi
 
-* **Periode Pengembangan Aktif (V2 → v2.9.9)**: 3–10 Desember 2026 (~7 hari iterasi intensif).
+* **Periode Pengembangan Aktif (V2 → v2.9.10)**: 3–10 Desember 2026 (~7 hari iterasi intensif).
 
 * **`v2.5.0` (Fondasi V2)**: Arsitektur SPA 13 rute, Kalkulator 5-tier, 5-Fase SOP, dan integrasi awal Google Sheets + PWA.
 * **`v2.8.2` – `v2.8.6` (Desain, Kognitif AI, & Mobile Polish)**: Mini-Rail Sidebar, 5 Tema + YIQ, Identitas Brand `S.brand`, Crew vs. Freelancer Rate Card, 4-Flow SOP Drive, Upgrade `ASK_ASSISTANT`, `/sortir/` RAW+JPG Pair & FNV-1a Duplicate, serta perbaikan scrim & accordion mobile `360px`.
@@ -338,3 +338,9 @@
   * **Anti-Clip Topbar Mobile (`css/app.css`)**: Mengaktifkan `flex-wrap: wrap` pada `.top-ctrl-row` di `@media (max-width: 639px)` dengan ukuran `.ib`/`.lang-btn` `38×38px` dan `.srch-wrap` `flex: 1 1 130px; min-width: 0` agar kolom `Cari cepat...` dan tombol lonceng notifikasi di ujung kanan tidak lagi terpotong di layar `360px–430px`.
   * **Single-Line Filter Pills `/sortir/` (`sortir/index.html`)**: Menambahkan `white-space: nowrap; flex-shrink: 0` pada `.c-sel-btn` dan `.toolbar-right .btn` agar tombol dropdown `Gaya & Cahaya: Semua` dan `Folder: Foto_Terpilih` tetap 1 baris sejajar di dalam strip gulir horizontal.
   * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.9`.
+* **`v2.9.10` (Surgical Fix 5-Perangkat: `beforeunload`, Loader 5-Dot, Scrim `148px`, Blur Menu `More` & Search `<=420px`)**:
+  * **Guard `beforeunload` Bebas Peringatan Palsu (`smart-log-v2.html`)**: Menambahkan `PREF_ONLY_SYNC_REASONS` & `hasActiveCoreBizQueue()` sehingga preferensi latar (`theme_update`, `lang_change`, `setLang`, `ui_pref`) tidak lagi memicu dialog *"Keluar dari situs?"* saat berpindah ke `/sortir/`.
+  * **Bypass Loader `?from=sortir` & Animasi 5-Dot (`smart-log-v2.html`, `css/app.css`)**: Memperluas `html.sl-skip-launch` ke `#globalSplash`/`.splash-ov` (`display: none !important`), serta menempatkan `animation-play-state: running !important` setelah aturan shorthand `.dot-wave span:nth-child(1..5)` agar gelombang 5 titik tidak pernah tertimpa.
+  * **Scrim `148px` & Blur Menu `More` (`css/app.css`)**: Memperhalus `#mobile-nav-scrim` (`height: calc(148px + env(safe-area-inset-bottom))`, `backdrop-filter: blur(8px)`, `mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.5) 38%, black 68%)`), serta menaikkan `#mobDrawerOv` ke `z-index: 160` (di atas `.tabbar` `125`) agar bottom navbar ikut ter-blur saat menu `More` (`z-index: 165`) terbuka.
+  * **Placeholder Pencarian `<= 420px` (`smart-log-v2.html`)**: Menyelaraskan batas `window.innerWidth <= 420` pada `renderTop()` dan listener `resize` agar placeholder tetap `Cari...` / `Search...` di layar sempit.
+  * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.10`.

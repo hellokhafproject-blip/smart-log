@@ -17,7 +17,7 @@
 <style>
 html[data-device-tier="4"] .main{max-width:1680px}
 html[data-input-mode="touch"] .desktop-kbd{display:none!important}
-html.sl-skip-launch #app-launch-screen{display:none!important}
+html.sl-skip-launch #app-launch-screen,html.sl-skip-launch #globalSplash,html.sl-skip-launch .splash-ov{display:none!important}
 .top-actions{min-width:0;max-width:100%}
 .top-status{min-width:0;flex-shrink:1;max-width:100%}
 .save-pill,.conn-pill{min-width:0;flex-shrink:1;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -42,6 +42,7 @@ html.sl-skip-launch #app-launch-screen{display:none!important}
 window.goSortirSmooth = function(e) {
   try { if (e && typeof e.preventDefault === 'function') e.preventDefault(); } catch (_) {}
   try { sessionStorage.setItem('sl_skip_launch', '1'); } catch (_) {}
+  try { if (!_isExportingPdfOrInv && !hasActiveCoreBizQueue()) window.onbeforeunload = null; } catch (_) {}
   var targetHref = './sortir/index.html';
   try {
     var el = e && (e.currentTarget || (e.target && e.target.closest && e.target.closest('a')));
@@ -182,13 +183,16 @@ function setExportingGuard(active) {
   }
   updateBeforeUnloadGuard();
 }
+const PREF_ONLY_SYNC_REASONS = new Set(['theme_update', 'lang_change', 'setLang', 'ui_pref', 'view_pref', 'sync_conflict_log', 'heal_fallback']);
+function hasActiveCoreBizQueue() {
+  if (typeof S === 'undefined' || !Array.isArray(S.syncQueue) || !S.syncQueue.length) return false;
+  return S.syncQueue.some(q => !PREF_ONLY_SYNC_REASONS.has(String((q && q.reason) || '')));
+}
 function updateBeforeUnloadGuard() {
   const isSyncingQueue = Boolean(
     typeof CloudAdapter !== 'undefined' &&
     CloudAdapter.busy === true &&
-    typeof S !== 'undefined' &&
-    Array.isArray(S.syncQueue) &&
-    S.syncQueue.length > 0
+    hasActiveCoreBizQueue()
   );
   if (isSyncingQueue || _isExportingPdfOrInv === true) {
     window.onbeforeunload = (e) => {
@@ -1280,7 +1284,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
 });
 window.addEventListener('resize', () => {
   const ts = document.getElementById('topSearch');
-  if (ts) ts.placeholder = window.innerWidth < 400 ? L('Cari...', 'Search...') : L('Cari cepat...', 'Quick search...');
+  if (ts) ts.placeholder = window.innerWidth <= 420 ? L('Cari...', 'Search...') : L('Cari cepat...', 'Quick search...');
 }, { passive: true });
 function syncMobileNavScrim() {
   const sc = document.getElementById('mobile-nav-scrim');
@@ -1693,7 +1697,7 @@ function renderTop() {
     </div>
     <div class="top-actions">
       ${gMode?'':`<div class="top-status"><span class="save-pill" id="saveBadge">● ${L('Tersimpan','Saved')}</span><span class="conn-pill online" id="connBadge">● ${L('Terhubung','Connected')}</span></div>`}
-      <div class="top-ctrl-row"><div class="srch-wrap"><label class="srch" style="margin:0">${ic('search',16)}<input id="topSearch" autocomplete="off" placeholder="${(typeof window!=='undefined'&&window.innerWidth<400)?L('Cari...','Search...'):L('Cari cepat...','Quick search...')}" value="${esc(LOG_FILTER.q)}"></label><div id="globalSearchPop" class="srch-pop" hidden></div></div>
+      <div class="top-ctrl-row"><div class="srch-wrap"><label class="srch" style="margin:0">${ic('search',16)}<input id="topSearch" autocomplete="off" placeholder="${(typeof window!=='undefined'&&window.innerWidth<=420)?L('Cari...','Search...'):L('Cari cepat...','Quick search...')}" value="${esc(LOG_FILTER.q)}"></label><div id="globalSearchPop" class="srch-pop" hidden></div></div>
       ${!gMode?`<button type="button" class="ib ${(typeof CloudAdapter!=='undefined'&&CloudAdapter.busy)||CONN_STATE==='syncing'?'is-syncing':''}" data-a="quickSync" title="${L('Sinkronkan Data Cloud','Sync Cloud Data')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>`:""}${!gMode?`<button type="button" class="ib privacy-btn ${S.privacyMode?'is-active':''}" data-a="togglePrivacy" aria-label="${L('Mode Privasi Keuangan','Financial Privacy Mode')}" aria-pressed="${S.privacyMode?'true':'false'}" title="${S.privacyMode?L('Tampilkan Nominal (Privasi Aktif)','Show Figures (Privacy On)'):L('Sembunyikan Nominal (Mode Privasi)','Hide Figures (Privacy Mode)')}">${ic(S.privacyMode?'eyeOff':'eye',18)}</button>`:''}<button type="button" class="ib lang-btn" data-a="toggleLang">${S.lang.toUpperCase()}</button>
       <button type="button" class="ib" data-a="toggleTheme">${ic(document.documentElement.dataset.theme==='dark'?'sun':'moon',18)}</button>
       <button type="button" class="ib" data-a="go" data-v="notif">${ic('bell',18)}${alertsCount?`<span class="dot">${alertsCount}</span>`:''}</button></div>
