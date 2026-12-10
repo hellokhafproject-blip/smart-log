@@ -1,6 +1,6 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.9.13`
+* **App Version**: `2.9.14`
 
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 
@@ -12,13 +12,13 @@
 
 | File | Role | Size |
 | ----- | ----- | ----- |
-| `index.html` (`smart-log-v2.html`) | Core SPA shell: 13 rute UI, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel`, Privacy Mode, PIN 30s Cooldown, Isolasi `?role=client`, Self-Check 6 Lapisan, `domPageSize` pagination, `canvasExportScale`, PWA standalone splash bypass, LWW `conflictsSkipped` + riwayat `S.notifs`, monitor kuota `localStorage` (`>70%`), dynamic `beforeunload`, Quick Overtime & Kasbon Kru | 5,954 lines (\~836.9 KB) |
-| `css/app.css` | Stylesheet utama SPA (5 tema + `--nav-shadow`, Mini-Rail Sidebar, Dedicated Tablet `768–1199px`, Universal Tactile `:active`, Frosted Topbar, 144px 7-Stop Mobile Scrim + Micro-Blur, 4-Style Ambient Navbar Shadow, Push Sidebar Tablet `768–1199px`, Menu `More` 1-Kolom + Blur, Modal & Glassmorphism) | 1,376 lines (\~102.7 KB) |
+| `index.html` (`smart-log-v2.html`) | Core SPA shell: 13 rute UI, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel`, Privacy Mode, PIN 30s Cooldown, Isolasi `?role=client`, Self-Check 6 Lapisan, `domPageSize` pagination, `canvasExportScale`, PWA standalone splash bypass, LWW `conflictsSkipped` + riwayat `S.notifs`, monitor kuota `localStorage` (`>70%`), dynamic `beforeunload`, Quick Overtime & Kasbon Kru | 5,981 lines (\~838.0 KB) |
+| `css/app.css` | Stylesheet utama SPA (5 tema + `--nav-shadow`, Mini-Rail Sidebar, Dedicated Tablet `768–1199px`, Universal Tactile `:active`, Frosted Topbar, 144px 7-Stop Mobile Scrim + Micro-Blur, 4-Style Ambient Navbar Shadow, Push Sidebar Tablet `768–1199px`, Menu `More` 1-Kolom + Blur, Modal & Glassmorphism) | 1,472 lines (\~106.2 KB) |
 | `manifest.json` | Static PWA manifest (`#121216`, `display: "standalone"`, `assets/icon-192.png`, `assets/icon-512.png`, 3 app shortcuts) | 42 lines (\~991 B) |
 | `assets/icon-192.png` & `assets/icon-512.png` | Physical PNG PWA icons (KHAF studio camera logo with 20% safe padding on `#121216`) | 26.1 KB & 118.4 KB |
 | `404.html` | GitHub Pages fallback for unknown subpaths (resolusi path dinamis, auto-theme, SVG plug) | 145 lines (\~9.3 KB) |
 | `offline.html` | Service Worker fallback for offline refresh / shortcut launch (`tryReconnect()` + `?offline=1`) | 180 lines (\~10.7 KB) |
-| `sw.js` | Network-First navigation, CSS & JS subresource SW (`smartlog-offline-v2.9.13` incl. `./css/app.css` & all `./js/*.js`; **must remain at root** on GitHub Pages due to SW scope rules) | 86 lines (\~3.5 KB) |
+| `sw.js` | Network-First navigation, CSS & JS subresource SW (`smartlog-offline-v2.9.14` incl. `./css/app.css` & all `./js/*.js`; **must remain at root** on GitHub Pages due to SW scope rules) | 86 lines (\~3.5 KB) |
 | `js/device-profiler.js` | Global Adaptive Runtime Engine: 4-Tier Device Profiler (`Tier 1–4`) & `data-device-tier` / `data-input-mode` (`touch\|hybrid\|mouse`) detector | 218 lines (\~6.2 KB) |
 | `js/store.js` | Modular ES Reactive Store: `safeStorageGet/Set`, auto-recovery, `AppState` (5 themes + ID/EN + `privacyMode`), `BroadcastChannel` | 205 lines (\~6.5 KB) |
 | `js/sync-engine.js` | Modular ES Delta Sync: Outbox `CloudQueue`, 800ms pref debounce, `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, LWW `conflictsSkipped` cleanup + auto-pull toast (`detail.conflictsSkipped`), `runDiagnosticAutoFix` | 380 lines (\~12.3 KB) |
@@ -356,3 +356,8 @@
   * **Tombol Search → Modal Pencarian Blur (`smart-log-v2.html`, `css/app.css`)**: Pada mobile (`<= 767px`), kotak input `.srch-wrap` di header disembunyikan dan digantikan tombol ikon `.mob-srch-btn` (`[🔍]`) sehingga ke-6 tombol kontrol (`[🔍][↻][👁][ID][☀][🔔]`) duduk rapi dalam **1 baris sejajar**. Mengetuk tombol membuka `#searchModal` berlatar `backdrop-filter: blur(10px)` dengan input fokus otomatis, tombol hapus cepat, shortcut `Ctrl/Cmd+K` & `Esc`, serta hasil langsung melalui helper bersama `buildGlobalSearchResultsHtml()`, sementara Tablet & Desktop (`>= 768px`) tetap memakai kolom pencarian inline tanpa perubahan.
   * **Dynamic Island Status Pill (`smart-log-v2.html`, `css/app.css`)**: Pada mobile (`<= 767px`), `#topStatus` (`#saveBadge` & `#connBadge`) diringkas menjadi pil kapsul ringkas (`28×28px`, titik hijau) di pojok kanan atas sejajar nama studio saat kondisi normal (`online`, tanpa antrean, tidak sedang menyimpan) — memangkas header mobile dari 5 baris menjadi **2 baris ringkas**. Pil otomatis melebar halus saat `saving`, `syncing`, `offline`, ada antrean sinkronisasi, atau saat diketuk (`toggleMobileIsland()`, otomatis meringkas lagi setelah `2.6` detik), sedangkan Tablet & Desktop tetap menampilkan kedua badge penuh.
   * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.13`.
+
+* **`v2.9.14` (Audit Chrome/Brave: Sinkronisasi Cache HTML–CSS, Unified Single-Pill Dynamic Island & Landscape Mobile)**:
+  * **Anti-Desync HTML & CSS (`smart-log-v2.html`, `sw.js`)**: Menambahkan query versi `./css/app.css?v=2.9.14` dan mengubah `fetch(event.request, { cache: 'no-cache' })` di `sw.js` agar browser seperti Chrome tidak lagi mencampur `index.html` lama dari cache HTTP dengan `css/app.css` terbaru (yang sempat menyebabkan tombol `[🔍]` hilang dan status bergeser ke kiri).
+  * **Unified Single-Pill Dynamic Island (`smart-log-v2.html`, `css/app.css`)**: Memperbaiki `syncMobileIslandState()` agar antrean offline (`qLen > 0`) saat idle tetap ringkas sebagai pil kecil (`● 10`, maks `64px`) alih-alih melebar permanen dan bertabrakan warna amber-hijau. Menghapus border ganda di dalam `#connBadge`/`#saveBadge` pada mobile (`<= 767px`) serta membatasi aturan sembunyi `#saveBadge` hanya pada Tablet `768–960px` sehingga ketukan Dynamic Island menampilkan `#saveBadge` & `#connBadge` dengan mulus, dilengkapi animasi *liquid spring* (`cubic-bezier(0.34, 1.32, 0.64, 1)`), *fade-blur morph* teks (`islandContentIn`), *breathing dot pulse*, *shimmer sweep* saat sinkronisasi, kilasan konfirmasi hijau `950ms` sebelum menyusut, efek tekan `:active`, kepatuhan pada `[data-anim="none"]`, serta guard header *landscape* mobile (`max-height: 480px`).
+  * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.14`.

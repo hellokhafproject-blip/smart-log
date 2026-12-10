@@ -13,7 +13,7 @@
 <link rel="manifest" id="appManifest" href="./manifest.json">
 <title>Smart Log &amp; Studio Suite V2</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<link rel="stylesheet" href="./css/app.css">
+<link rel="stylesheet" href="./css/app.css?v=2.9.14">
 <style>
 html[data-device-tier="4"] .main{max-width:1680px}
 html[data-input-mode="touch"] .desktop-kbd{display:none!important}
@@ -21,7 +21,7 @@ html.sl-skip-launch #app-launch-screen{display:none!important}
 .top-actions{min-width:0;max-width:100%}
 .top-status{min-width:0;flex-shrink:1;max-width:100%}
 .save-pill,.conn-pill{min-width:0;flex-shrink:1;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-@media(max-width:960px){.top-status #saveBadge{display:none!important}}
+@media(min-width:768px) and (max-width:960px){.top-status #saveBadge{display:none!important}}
 @media(min-width:768px) and (max-width:1024px){
   .top-actions{flex:1 1 auto;min-width:0;justify-content:flex-end;gap:6px!important}
   .top-ctrl-row{flex:1 1 auto;min-width:0;justify-content:flex-end;flex-wrap:nowrap}
@@ -244,7 +244,7 @@ window.addEventListener('smartlog:sync-toast', (ev) => {
     if (typeof V === 'string' && V === 'notif' && typeof render === 'function') render();
   }
 });
-let ISLAND_EXPANDED = false, ISLAND_TIMER = null, LAST_SAVING_STATE = false;
+let ISLAND_EXPANDED = false, ISLAND_TIMER = null, ISLAND_DONE_TIMER = null, LAST_SAVING_STATE = false, WAS_ISLAND_BUSY = false, ISLAND_JUST_DONE = false;
 function syncMobileIslandState(saving = LAST_SAVING_STATE) {
   LAST_SAVING_STATE = !!saving;
   const st = $('#topStatus');
@@ -252,12 +252,32 @@ function syncMobileIslandState(saving = LAST_SAVING_STATE) {
   const qLen = (S.syncQueue || []).length;
   const isBusy = !!saving || CONN_STATE === 'syncing';
   const isOff = CONN_STATE === 'offline';
+  if (isBusy) {
+    WAS_ISLAND_BUSY = true;
+    ISLAND_JUST_DONE = false;
+    clearTimeout(ISLAND_DONE_TIMER);
+  } else if (WAS_ISLAND_BUSY && !isOff) {
+    WAS_ISLAND_BUSY = false;
+    ISLAND_JUST_DONE = true;
+    clearTimeout(ISLAND_DONE_TIMER);
+    ISLAND_DONE_TIMER = setTimeout(() => {
+      ISLAND_JUST_DONE = false;
+      syncMobileIslandState(LAST_SAVING_STATE);
+    }, 950);
+  } else if (isOff) {
+    WAS_ISLAND_BUSY = false;
+    ISLAND_JUST_DONE = false;
+  }
   const hasQueue = qLen > 0;
-  const isIdle = !isBusy && !isOff && !hasQueue && !ISLAND_EXPANDED;
+  const isIdle = !isBusy && !isOff && !ISLAND_EXPANDED && !ISLAND_JUST_DONE;
   st.classList.toggle('is-idle', isIdle);
-  st.classList.toggle('is-active', isBusy || hasQueue);
+  st.classList.toggle('is-active', isBusy);
   st.classList.toggle('is-offline', isOff);
-  st.classList.toggle('is-expanded', ISLAND_EXPANDED);
+  st.classList.toggle('is-expanded', ISLAND_EXPANDED || ISLAND_JUST_DONE);
+  st.classList.toggle('is-done', ISLAND_JUST_DONE);
+  st.classList.toggle('has-queue', hasQueue && isIdle);
+  if (hasQueue && isIdle) st.setAttribute('data-q', String(qLen > 99 ? '99+' : qLen));
+  else st.removeAttribute('data-q');
   st.setAttribute('aria-expanded', isIdle ? 'false' : 'true');
   st.title = isIdle ? L('Ketuk untuk lihat status sinkronisasi', 'Tap to view sync status') : L('Ketuk untuk ringkas', 'Tap to collapse');
 }
@@ -1832,6 +1852,13 @@ function openSearchModal() {
       const topInp = $('#topSearch'); if (topInp) topInp.value = inp.value;
       renderMobSearchPop(inp.value);
       if (V === 'log') render();
+    });
+    inp.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        const firstHit = $('#mobSearchPop .srch-hit');
+        if (firstHit) { ev.preventDefault(); firstHit.click(); }
+        else inp.blur();
+      }
     });
     setTimeout(() => { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }, 35);
   }

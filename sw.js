@@ -1,4 +1,4 @@
-const OFFLINE_CACHE = 'smartlog-offline-v2.9.13';
+const OFFLINE_CACHE = 'smartlog-offline-v2.9.14';
 const OFFLINE_URL = './offline.html';
 const APP_SHELL_URL = './index.html';
 const CORE_ASSETS = [
@@ -40,7 +40,7 @@ self.addEventListener('fetch', event => {
   if (reqUrl.origin === self.location.origin && /(\/js\/[a-z0-9\-_]+\.js|\/css\/[a-z0-9\-_]+\.css)$/i.test(reqUrl.pathname)) {
     event.respondWith((async () => {
       try {
-        const netRes = await fetch(event.request);
+        const netRes = await fetch(event.request, { cache: 'no-cache' });
         if (netRes && netRes.ok) {
           try {
             const cache = await caches.open(OFFLINE_CACHE);
@@ -62,7 +62,7 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const isRootShell = reqUrl.pathname.endsWith('/') || reqUrl.pathname.endsWith('/index.html');
     try {
-      const netRes = await fetch(event.request);
+      const netRes = await fetch(event.request, { cache: 'no-cache' });
       if (netRes && netRes.ok && isRootShell) {
         try {
           const cache = await caches.open(OFFLINE_CACHE);
