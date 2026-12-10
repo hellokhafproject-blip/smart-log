@@ -1651,6 +1651,21 @@ async function startCullingSession(scanResult) {
     return;
   }
 
+  const dp = getAdaptiveDeviceProfile();
+  const rawCount = entries.filter((e) => e && e.isRaw).length;
+  if (dp && dp.tier <= 2 && rawCount > 1500) {
+    const proceed = window.confirm(
+      `Folder ini berisi ${rawCount.toLocaleString('id-ID')} file RAW pada perangkat ${dp.label || 'Mobile'}.\n\n` +
+      `Memindai lebih dari 1.500 file RAW sekaligus di perangkat mobile berisiko membuat memori browser penuh.\n\n` +
+      `Tetap lanjutkan pemindaian? (Klik Cancel untuk membatalkan dan membagi folder terlebih dahulu.)`
+    );
+    if (!proceed) {
+      closeLoadingSplashSmooth();
+      showToast('Pemindaian dibatalkan. Disarankan membagi folder RAW menjadi beberapa sesi.');
+      return;
+    }
+  }
+
   thumbCache.clear();
   highResPreviewCache.clear();
   state.checkedIds.clear();

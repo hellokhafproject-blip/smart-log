@@ -55,12 +55,12 @@ function buildConflictIdSet(conflictsSkipped) {
   return set;
 }
 
-function notifySyncToast(title, message, type = 'info') {
+function notifySyncToast(title, message, type = 'info', extra = null) {
   if (typeof window === 'undefined') return;
   try {
-    window.dispatchEvent(new CustomEvent('smartlog:sync-toast', {
-      detail: { title, message, type }
-    }));
+    const detail = { title, message, type };
+    if (extra && typeof extra === 'object') Object.assign(detail, extra);
+    window.dispatchEvent(new CustomEvent('smartlog:sync-toast', { detail }));
   } catch (_) {}
   try {
     if (typeof window.pushStack === 'function') {
@@ -262,7 +262,8 @@ export async function flushCloudQueue() {
           isEn
             ? 'Data synced with newer updates from another device'
             : 'Data diselaraskan dengan pembaruan terbaru dari perangkat lain',
-          'info'
+          'info',
+          { conflictsSkipped: skippedRaw }
         );
         syncState = 'online';
         renderSyncStatusBadge();

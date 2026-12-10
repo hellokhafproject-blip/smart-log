@@ -1,6 +1,6 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.9.4`
+* **App Version**: `2.9.7`
 
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 
@@ -12,29 +12,29 @@
 
 | File | Role | Size |
 | ----- | ----- | ----- |
-| `index.html` (`smart-log-v2.html`) | Core SPA shell: 13 rute UI, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel`, Privacy Mode, PIN 30s Cooldown, Isolasi `?role=client`, Self-Check 6 Lapisan, `domPageSize` pagination, `canvasExportScale`, PWA standalone splash bypass, LWW `conflictsSkipped`, dynamic `beforeunload`, Quick Overtime & Kasbon Kru | 5,796 lines (\~828 KB) |
-| `css/app.css` | Stylesheet utama SPA (5 tema + `--nav-shadow`, Mini-Rail Sidebar, Dedicated Tablet `768–1199px`, Universal Tactile `:active`, Frosted Topbar, 136px 7-Stop Mobile Scrim + Micro-Blur, 4-Style Ambient Navbar Shadow, Modal & Glassmorphism) | 1,265 lines (\~99 KB) |
+| `index.html` (`smart-log-v2.html`) | Core SPA shell: 13 rute UI, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel`, Privacy Mode, PIN 30s Cooldown, Isolasi `?role=client`, Self-Check 6 Lapisan, `domPageSize` pagination, `canvasExportScale`, PWA standalone splash bypass, LWW `conflictsSkipped` + riwayat `S.notifs`, monitor kuota `localStorage` (`>70%`), dynamic `beforeunload`, Quick Overtime & Kasbon Kru | 5,833 lines (\~831.0 KB) |
+| `css/app.css` | Stylesheet utama SPA (5 tema + `--nav-shadow`, Mini-Rail Sidebar, Dedicated Tablet `768–1199px`, Universal Tactile `:active`, Frosted Topbar, 144px 7-Stop Mobile Scrim + Micro-Blur, 4-Style Ambient Navbar Shadow, Push Sidebar Tablet `768–1199px`, Menu `More` 1-Kolom + Blur, Modal & Glassmorphism) | 1,265 lines (\~97.9 KB) |
 | `manifest.json` | Static PWA manifest (`#121216`, `display: "standalone"`, `assets/icon-192.png`, `assets/icon-512.png`, 3 app shortcuts) | 42 lines (\~991 B) |
 | `assets/icon-192.png` & `assets/icon-512.png` | Physical PNG PWA icons (KHAF studio camera logo with 20% safe padding on `#121216`) | 26.1 KB & 118.4 KB |
-| `404.html` | GitHub Pages fallback for unknown subpaths (resolusi path dinamis, auto-theme, SVG plug) | 144 lines (\~9.3 KB) |
-| `offline.html` | Service Worker fallback for offline refresh / shortcut launch (`tryReconnect()` + `?offline=1`) | 179 lines (\~10.7 KB) |
-| `sw.js` | Network-First navigation, CSS & JS subresource SW (`smartlog-offline-v2.9.4` incl. `./css/app.css` & all `./js/*.js`; **must remain at root** on GitHub Pages due to SW scope rules) | 85 lines (\~3.6 KB) |
-| `js/device-profiler.js` | Global Adaptive Runtime Engine: 4-Tier Device Profiler (`Tier 1–4`) & `data-device-tier` / `data-input-mode` (`touch\|hybrid\|mouse`) detector | 217 lines (\~6.2 KB) |
-| `js/store.js` | Modular ES Reactive Store: `safeStorageGet/Set`, auto-recovery, `AppState` (5 themes + ID/EN + `privacyMode`), `BroadcastChannel` | 204 lines (\~6.5 KB) |
-| `js/sync-engine.js` | Modular ES Delta Sync: Outbox `CloudQueue`, 800ms pref debounce, `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, LWW `conflictsSkipped` cleanup + auto-pull toast, `runDiagnosticAutoFix` | 378 lines (\~13 KB) |
+| `404.html` | GitHub Pages fallback for unknown subpaths (resolusi path dinamis, auto-theme, SVG plug) | 145 lines (\~9.3 KB) |
+| `offline.html` | Service Worker fallback for offline refresh / shortcut launch (`tryReconnect()` + `?offline=1`) | 180 lines (\~10.7 KB) |
+| `sw.js` | Network-First navigation, CSS & JS subresource SW (`smartlog-offline-v2.9.7` incl. `./css/app.css` & all `./js/*.js`; **must remain at root** on GitHub Pages due to SW scope rules) | 86 lines (\~3.5 KB) |
+| `js/device-profiler.js` | Global Adaptive Runtime Engine: 4-Tier Device Profiler (`Tier 1–4`) & `data-device-tier` / `data-input-mode` (`touch\|hybrid\|mouse`) detector | 218 lines (\~6.2 KB) |
+| `js/store.js` | Modular ES Reactive Store: `safeStorageGet/Set`, auto-recovery, `AppState` (5 themes + ID/EN + `privacyMode`), `BroadcastChannel` | 205 lines (\~6.5 KB) |
+| `js/sync-engine.js` | Modular ES Delta Sync: Outbox `CloudQueue`, 800ms pref debounce, `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, LWW `conflictsSkipped` cleanup + auto-pull toast (`detail.conflictsSkipped`), `runDiagnosticAutoFix` | 380 lines (\~12.3 KB) |
 | `js/calc-engine.js` | Modular Calculation Engine (`SmartLogCalc`): `calcGearDepr`, `getSetupMetrics`, `computeMandiri`, `computeFreelance`, `computeVolume` | 298 lines (\~10.7 KB) |
 | `js/defaults.js` | Kamus `I18N` (ID/EN), `UMK_REGIONS`, `GL_DATA`/`GL_LABELS`, `STD_CATS`, dan `defaultState()` (`SmartLogDefaults`) | 211 lines (\~19.1 KB) |
-| `js/canvas-export.js` | Generator Canvas & PDF untuk Pricelist & Invoice (`SmartLogCanvas`) | 205 lines (\~11.1 KB) |
+| `js/canvas-export.js` | Generator Canvas & PDF untuk Pricelist & Invoice (`SmartLogCanvas`) | 206 lines (\~11.1 KB) |
 | `js/ai-assistant.js` | Modular AI Telemetry & Offline Composer (`SmartLogAI`): `buildAiLiveContext`, `answerAssistantRichLocal` | 189 lines (\~11.8 KB) |
-| `Code.gs.txt` | GAS RDBMS backend (12 tables incl. `Sync_Meta`, `Log_Sortir_Foto` & `Archive_History`), fast `PING`, `public_portal`, `CacheService` 600s, `LockService` (`15000ms`), `sanitizeCellText_`, LWW per-Record Conflict Guard (`upsertRowByPk_`, `batchSyncSheet_`, `DELTA_PUSH`), `archiveOldRecords()` | 1,412 lines (\~67 KB) |
-| `sortir/index.html` | **Sortir Foto Cerdas** SPA with inlined 4"–4K + Tablet `768–1199px` CSS, `../js/device-profiler.js`, Tactile `:active`, Loader `%` + ETA + Cancel + `#batterySaverBadge`, `#btnClockSync` + `#clockSyncModal`, Sensitivity Panel, Zoom & Face-Cycling bar (`Wajah 1/N (Tab)`), `#zoomDetectBadge`, `.face-reticle`, `touch-action: manipulation`, Adaptive Portrait/Landscape Compare Grid | 1,440 lines (\~58 KB) |
-| `sortir/js/file-adapter.js` | Hybrid File Engine (`showDirectoryPicker` + `<input webkitdirectory>`), anti-collision `_2`, non-destructive `.xmp` merge, streaming ZIP, `.bat`/`.command` | 717 lines (\~24.7 KB) |
-| `sortir/js/raw-extractor.js` | Pure `DataView` binary EXIF (`DateTimeOriginal`, `Orientation`, `Model`), embedded JPEG preview extractor, `normalizeCameraModelName()`, `applyCameraClockOffsets()`, `applyExifOrientationTransform()`, `getAdaptiveDeviceProfile()`, `getDeviceMaxPreviewDim()` (`1280`–`3200px`), & `buildCappedPreviewBlobUrl()` (fisik `ctx.rotate` EXIF `2–8`) | 703 lines (\~26 KB) |
+| `Code.gs.txt` | GAS RDBMS backend (12 tables incl. `Sync_Meta`, `Log_Sortir_Foto` & `Archive_History`), fast `PING`, `public_portal` (incl. 60-day expiry guard), `CacheService` 600s, `LockService` (`15000ms`), `sanitizeCellText_`, LWW per-Record Conflict Guard (`upsertRowByPk_`, `batchSyncSheet_`, `DELTA_PUSH`), `archiveOldRecords()` | 1,483 lines (\~69.1 KB) |
+| `sortir/index.html` | **Sortir Foto Cerdas** SPA with inlined 4"–4K + Tablet `768–1199px` CSS, `../js/device-profiler.js`, Tactile `:active`, Loader `%` + ETA + Cancel + `#batterySaverBadge`, `#btnClockSync` + `#clockSyncModal`, Sensitivity Panel, Zoom & Face-Cycling bar (`Wajah 1/N (Tab)`), `#zoomDetectBadge`, `.face-reticle`, `touch-action: manipulation`, Adaptive Portrait/Landscape Compare Grid | 1,441 lines (\~57.6 KB) |
+| `sortir/js/file-adapter.js` | Hybrid File Engine (`showDirectoryPicker` + `<input webkitdirectory>`), anti-collision `_2`, non-destructive `.xmp` merge, streaming ZIP, `.bat`/`.command` | 718 lines (\~24.7 KB) |
+| `sortir/js/raw-extractor.js` | Pure `DataView` binary EXIF (`DateTimeOriginal`, `Orientation`, `Model`), embedded JPEG preview extractor, `normalizeCameraModelName()`, `applyCameraClockOffsets()`, `applyExifOrientationTransform()`, `getAdaptiveDeviceProfile()`, `getDeviceMaxPreviewDim()` (`1280`–`3200px`), & `buildCappedPreviewBlobUrl()` (fisik `ctx.rotate` EXIF `2–8`) | 703 lines (\~25.1 KB) |
 | `sortir/js/lru-cache.js` | Adaptive LRU Cache (`ThumbnailLRUCache` `60`–`250` + `HighResPreviewLRUCache` `3`–`12` slots) with `setMaxEntries()` & `URL.revokeObjectURL()` | 186 lines (\~5.4 KB) |
-| `sortir/js/db-session.js` | IndexedDB persistence (`SmartLogSortirDB`) for 1,000–5,000 photo culling sessions (incl. `faceBoxes`, `facesDetected`, `isFallbackHotspot`, `pruneOldSessions(15)`) | 225 lines (\~7.9 KB) |
+| `sortir/js/db-session.js` | IndexedDB persistence (`SmartLogSortirDB`) for 1,000–5,000 photo culling sessions (incl. `faceBoxes`, `facesDetected`, `isFallbackHotspot`, `pruneOldSessions(15)`) | 226 lines (\~7.9 KB) |
 | `sortir/js/culling-worker.js` | Module Web Worker (adaptive `aiAnalysisDim` `640`–`1280px`, single-truth `imageOrientation: 'from-image'`): Face-ROI brightness, MediaPipe Face Landmarker WASM (`numFaces: 12`, `EAR < 0.18`), `computeSharpnessHotspot4x4` fallback, 64-bit `dHash` | 581 lines (\~17.7 KB) |
-| `sortir/js/worker-pool.js` | Adaptive Parallel Web Worker pool (`2`–`8` workers per Tier + `aiAnalysisDim`), `detectBatteryThermalGuard()` (`navigator.getBattery()` <= 20% cap 1–2 workers + `40ms` pause), Transferable `ArrayBuffer` + `clusterBurstPhotos` | 519 lines (\~18 KB) |
-| `sortir/js/studio-ui.js` | `IntersectionObserver` + 4-concurrent thumb queue, Adaptive Tier Cache (`60`–`250` / `3`–`12`), Instant Thumbnail-First + Cancelable Async Upgrade (`++navRequestId`/`++cmpRequestId`), `150ms` nav throttle, Wrapper-Locked Face Reticle, Adaptive Split-Compare (`2`–`4` slots), Multi-Camera Clock Drift Sync, Battery Saver Badge, WhatsApp Client Matcher, dynamic `beforeunload` (`isScanning`/`isExporting`) | 2,377 lines (\~92 KB) |
+| `sortir/js/worker-pool.js` | Adaptive Parallel Web Worker pool (`2`–`8` workers per Tier + `aiAnalysisDim`), `detectBatteryThermalGuard()` (`navigator.getBattery()` <= 20% cap 1–2 workers + `40ms` pause), Transferable `ArrayBuffer` + `clusterBurstPhotos` | 520 lines (\~17.8 KB) |
+| `sortir/js/studio-ui.js` | `IntersectionObserver` + 4-concurrent thumb queue, Adaptive Tier Cache (`60`–`250` / `3`–`12`), Instant Thumbnail-First + Cancelable Async Upgrade (`++navRequestId`/`++cmpRequestId`), `150ms` nav throttle, Wrapper-Locked Face Reticle, Adaptive Split-Compare (`2`–`4` slots), Multi-Camera Clock Drift Sync, Battery Saver Badge, Tier 1–2 `>1.500` RAW Folder Guard, WhatsApp Client Matcher, dynamic `beforeunload` (`isScanning`/`isExporting`) | 2,392 lines (\~92.0 KB) |
 
 ## 2. State, Storage & Multi-Device Sync Contract
 
@@ -236,7 +236,7 @@
 * **Sub-Aplikasi `/sortir/`**:
   * Pemindaian paralel lokal (JPG/PNG/WEBP + CR2/CR3/NEF/ARW/RAF/DNG), deteksi duplikat biner, deteksi kedipan/ketajaman/gaya pencahayaan, `0ms` slider sensitivitas, **Fokus Wajah** (100% eye-zoom `faceBox` + 6-slot High-Res LRU), **Bandingkan** (2–4 panel split-screen `Sync Zoom: ON/OFF` + highlight `blurScore` tertinggi), **Daftar Klien** WhatsApp matcher, **Session Resume** re-link banner, dan ekspor `.XMP` non-destruktif / folder / ZIP / `.bat` / `.command`.
 * **PWA & Halaman Fallback**:
-  * `sw.js` (`smartlog-offline-v2.9.4`), `manifest.json`, `404.html` (resolusi path dinamis + `Previous Page`), dan `offline.html` (cek status live + `tryReconnect()` + bypass `?offline=1`).
+  * `sw.js` (`smartlog-offline-v2.9.7`), `manifest.json`, `404.html` (resolusi path dinamis + `Previous Page`), dan `offline.html` (cek status live + `tryReconnect()` + bypass `?offline=1`).
 
 ## 9. Design System, UI/UX & Motion Spec
 
@@ -267,7 +267,7 @@
 
 ## 11. Timeline Milestone Versi
 
-* **Periode Pengembangan Aktif (V2 → v2.9.4)**: 3–10 Desember 2026 (~7 hari iterasi intensif).
+* **Periode Pengembangan Aktif (V2 → v2.9.7)**: 3–10 Desember 2026 (~7 hari iterasi intensif).
 
 * **`v2.5.0` (Fondasi V2)**: Arsitektur SPA 13 rute, Kalkulator 5-tier, 5-Fase SOP, dan integrasi awal Google Sheets + PWA.
 * **`v2.8.2` – `v2.8.6` (Desain, Kognitif AI, & Mobile Polish)**: Mini-Rail Sidebar, 5 Tema + YIQ, Identitas Brand `S.brand`, Crew vs. Freelancer Rate Card, 4-Flow SOP Drive, Upgrade `ASK_ASSISTANT`, `/sortir/` RAW+JPG Pair & FNV-1a Duplicate, serta perbaikan scrim & accordion mobile `360px`.
@@ -287,28 +287,45 @@
   * **Last-Write-Wins (LWW) per-Record Conflict Guard (`Code.gs.txt`, `js/sync-engine.js`, `smart-log-v2.html`)**: `upsertRowByPk_`, `batchSyncSheet_`, dan `DELTA_PUSH` membandingkan `updated_at` data masuk terhadap Google Sheets (`Projects`, `Logs`, `Tasks`, `Packages`, `Users`); record usang (`existing.updated_at > incoming.updated_at`) dilewati tanpa menimpa data yang lebih baru dan dikembalikan dalam `conflictsSkipped`. Frontend otomatis menghapus item usang dari `CloudQueue`, menarik pembaruan terbaru via `INCREMENTAL_PULL`, dan menampilkan toast penyelarasan.
   * **Dynamic `beforeunload` Guard (`smart-log-v2.html` & `sortir/js/studio-ui.js`)**: `window.onbeforeunload` aktif hanya ketika `CloudAdapter.busy && S.syncQueue.length > 0` atau ekspor Invoice/PDF berjalan di SPA utama, serta saat `isScanning` atau `isExporting` (salin folder, XMP, ZIP) berjalan di `/sortir/`, lalu dilepas otomatis saat selesai atau dibatalkan.
   * **Quick Overtime & Kasbon Kru (`smart-log-v2.html`)**: Tombol `+ Tambah Biaya / Overtime` di modal *Inspeksi & Edit Detail Job* (`renderLogView`) membuka panel penyesuaian cepat untuk **Biaya Tambahan / Kasbon Kru** (menambah `#md_cost` + mencatat ke `#md_note`) atau **Overtime / Tambahan Paket Klien** (menambah `#md_inc` + `#md_note`), memperbarui `#md_net_prev` secara real-time, serta menyediakan tombol cepat **`Perbarui Nominal di Invoice`** bila job sudah memiliki draf/arsip Invoice.
-  * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.4`.
+  * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.6`.
 
 * **`v2.9.1` (Mobile Navbar Optical Scrim `136px` & Ambient Elevation Shadow)**:
   * **7-Stop Exponential Easing Scrim + Progressive Micro-Blur (`css/app.css`)**: `#mobile-nav-scrim` diperpanjang menjadi `calc(136px + env(safe-area-inset-bottom))` (`z-index: 124`) dengan 7-stop gradien `color-mix(in srgb, var(--bg-app) ...)` plus `backdrop-filter: blur(6px)` bermasker `linear-gradient(to bottom, transparent 0%, black 55%)`.
   * **Ambient Elevation Shadow 4 Gaya Navbar & 5 Tema**: Definisi `--nav-shadow` (`rgba(0,0,0,0.28)` tema gelap; `rgba(15,23,42,0.09)` tema terang) dan `--border-subtle` untuk `box-shadow: 0 -10px 26px -6px var(--nav-shadow)` pada `Classic`/`Active Pill` serta `filter: drop-shadow(0 -6px 18px var(--nav-shadow))` pada `Floating` dan `Center FAB`.
-  * **Scroll Bottom Clearance**: `.main` di `@media (max-width: 899px)` memakai `padding-bottom: calc(120px + env(safe-area-inset-bottom))` agar kartu paling bawah dapat digulir bersih melewati zona kabut `136px`, dan cache `sw.js` dinaikkan ke `smartlog-offline-v2.9.4`.
+  * **Scroll Bottom Clearance**: `.main` di `@media (max-width: 899px)` memakai `padding-bottom: calc(120px + env(safe-area-inset-bottom))` agar kartu paling bawah dapat digulir bersih melewati zona kabut `136px`, dan cache `sw.js` dinaikkan ke `smartlog-offline-v2.9.6`.
 
 * **`v2.9.2` (Gelombang 3 — Client Session Expiry 60 Hari & Fitur Pro Lapangan `/sortir/`)**:
   * **Client Session Expiry Guard 60 Hari (`Code.gs.txt` & `index.html`)**: Endpoint `GET ?action=public_portal` memeriksa status proyek di `Projects` & `Projects_Archive`; proyek yang tidak ditemukan, dibatalkan, atau sudah lunas/selesai lebih dari `60 hari` tidak membocorkan link Drive/invoice dan mengembalikan `{ sessionExpired: true, clientName, expiredReason }`. Mode `?role=client` merender kartu penutup ramah dengan tombol cepat **Hubungi Studio via WhatsApp** & **Lihat Katalog Paket Publik**.
   * **Multi-Camera Clock Drift Offset (`sortir/index.html`, `sortir/js/raw-extractor.js`, `sortir/js/studio-ui.js`)**: Tombol `Sinkron Jam Kamera` muncul otomatis bila folder berisi `> 1` model kamera EXIF; pengguna dapat mengatur offset `± menit` per model untuk menggeser timestamp secara non-destruktif (`_baseTimestamp`), mengurutkan ulang kronologi secara instan (`0ms`), dan menjalankan ulang `clusterBurstPhotos()` agar pengelompokan **Pose Mirip** lintas kamera akurat 100%.
   * **Battery & Thermal Guard (`sortir/js/worker-pool.js`, `sortir/js/studio-ui.js`, `sortir/index.html`)**: `detectBatteryThermalGuard()` memeriksa `navigator.getBattery()` secara aman (*graceful fallback* di Safari/browser tanpa dukungan); saat baterai tidak sedang diisi daya dan `level <= 20%`, pool otomatis membatasi worker aktif ke `1–2` worker + jeda `40ms` per foto serta menampilkan lencana `⚡ Mode Hemat Baterai Aktif` di splash loader.
-  * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.4`.
+  * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.6`.
 
 * **`v2.9.3` (Tablet & Mobile Polish, Instant Launch Bypass & `.ARW` Portrait EXIF Rotation)**:
   * **CSS Tablet & Mobile Fixes (`css/app.css`)**: Sinkronisasi breakpoint `#mobile-nav-scrim` dengan `.tabbar` (`@media(min-width:768px){display:none!important}` + sembunyi saat `body.modal-open`), kenaikan `z-index: 165` pada `.mob-drawer-ov`, `.modal`, dan `.sl-csel-ov` dengan ruang bawah aman, pemindahan `box-shadow` langsung pada kapsul `Floating` dan `filter: drop-shadow` pada `.fab-svg` (`Center FAB`), Sidebar *floating overlay* (`z-index: 155`) dengan backdrop gelap `rgba(0,0,0,0.45)` di Tablet Portrait (`768–900px`) sambil mengunci `.app` di `padding-left: var(--sidebar-collapsed)`, serta jarak tepi kanan & `overflow-x: auto` tabel `Master Data & Templates`.
   * **Instant Launch Bypass, Tablet Topbar & `beforeunload` Hardening (`index.html`)**: Kelas sinkron `html.sl-skip-launch` di `<head>` langsung menyembunyikan `#app-launch-screen` sebelum *first paint* saat `?from=sortir`, `sl_skip_launch === '1'`, atau mode PWA standalone. Topbar Tablet (`768–1024px`) menyembunyikan `#saveBadge` di `<= 960px` dengan `min-width: 0; flex-shrink: 1;` agar seluruh tombol aksi muat utuh. `setExportingGuard()` + *fail-safe* 15 detik memastikan `beforeunload` hanya aktif saat `CloudAdapter.busy === true` (dengan antrean aktif) atau ekspor JPEG/PDF berlangsung.
   * **Orientasi Potret `.ARW` di `/sortir/` (`sortir/js/raw-extractor.js`)**: `buildCappedPreviewBlobUrl()` dan `applyExifOrientationTransform()` mendekode bitmap mentah (`imageOrientation: 'none'` saat `ori >= 2`), menukar `width`/`height` kanvas untuk orientasi `5–8`, dan memutar kanvas secara fisik (`ctx.rotate`) agar foto potret `.ARW` tampil tegak 100% di modal **Fokus Wajah** dan **Bandingkan** selaras dengan koordinat `faceBox`.
-  * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.4`.
+  * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.6`.
 
 * **`v2.9.4` (Kalibrasi Viewport Penuh `320px`–`8K UHD`, Foldable & Mobile Landscape)**:
   * **Foldable / Tablet Mini (`560px–767px` di `css/app.css`)**: Grid KPI (`.stats`, `.kpi-stack`, `.gear-kpi`) dikunci `2 kolom` (`repeat(2, minmax(0, 1fr))`), kapsul `.tabbar` (gaya `Classic` & `Floating`) dibatasi `max-width: 540px; margin: 0 auto;` dengan ikon `24px` dan label `12px`.
   * **Mobile Landscape Sentuh (`max-width: 920px` & `max-height: 480px` & `pointer: coarse` di `css/app.css` & `sortir/index.html`)**: Memadatkan tinggi `.top` (`height: 46px`), padding kartu/hero, dan memastikan seluruh `.modal-card`, `.dialog-card`, serta modal Zoom/Bandingkan memakai `max-height: 92dvh; overflow-y: auto;` khusus perangkat sentuh.
   * **Ultrawide 21:9 (`3440px`) & 4K/8K UHD (`1920px–7680px`)**: `.app` tetap menempel ke `.side` (`padding-left: var(--sidew)`), sedangkan `.main` dan `.app-shell` (`/sortir/`) terpusat pada `max-width: 1680px; margin: 0 auto;` pada layar `>= 1920px`.
   * **Hierarki `z-index` Tunggal & Popover `More` 2-Kolom (`css/app.css` & `index.html`)**: `.top` (`100`), `.side` (`110` / `155` overlay tablet), `#mobDrawerOv` (`122`), `#mobile-nav-scrim` (`124`), `.tabbar` (`125`), `#mobDrawer` popover Grid 2-Kolom (`145`), `.modal` (`180`), `.sl-csel-ov` & `.notif-stack` (`200`).
-  * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.4`.
+  * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.6`.
+
+* **`v2.9.5` (Tablet Push Sidebar Parity, Menu `More` 1-Kolom + Blur, GPU 5-Dot Loader & Full-Width `/sortir/`)**:
+  * **Hapus Lapisan Blur Pemblokir Tablet & Parity Push Sidebar (`css/app.css` & `index.html`)**: Menghapus selektor `:not([data-collapsed="1"]) .app::before` yang sebelumnya aktif permanen di Tablet, menyatukan `@media (min-width: 768px)` agar Tablet (`768–1199px`) dan Desktop memakai *push layout* yang identik (`.side` `width: var(--sidew)` & `.app` `padding-left: var(--sidew)` dalam `280ms cubic-bezier(0.2, 0, 0, 1)`), serta menambahkan listener `resize` debounced (`120ms`) di `applyThemeTokens()` untuk sinkronisasi `autoTabMini` saat rotasi Tablet.
+  * **Menu `More` 1-Kolom Satu-Jari + Blur Backdrop (`css/app.css` & `index.html`)**: Mengembalikan `#mobDrawer` ke kotak vertikal 1 kolom ringkas di kanan bawah (`width: min(88vw, 290px)`, `max-height: 72dvh`, `z-index: 165`), mengaktifkan `backdrop-filter: blur(8px); background: rgba(0, 0, 0, 0.45);` pada `#mobDrawerOv` (`z-index: 122`) dengan menyinkronkan `ov.hidden` di `openMobMenu`, dan menjaga `.modal` di `z-index: 185`.
+  * **GPU 5-Dot Loader (`dotM1`–`dotM5`) & Animasi Baris (`css/app.css` & `index.html`)**: Menghapus animasi `box-shadow` dari `@keyframes dotM1`–`dotM5` agar gelombang 5 titik berjalan mulus di compositor GPU tanpa terhenti saat JS memproses data, serta memperluas `animateRemoveRow` ke selektor `tr` agar baris tabel ikut teranimasi saat dihapus.
+  * **Lebar Penuh `Sortir Foto Cerdas` di Desktop & TV (`sortir/index.html`)**: Mengatur `.app-shell` pada `@media (min-width: 1920px)` menjadi `max-width: 100%; width: 100%; margin: 0;` agar grid foto memanfaatkan lebar penuh layar besar.
+  * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.6`.
+
+* **`v2.9.6` (Edge-to-Edge Foldable Bottom Navbar `560–767px` & Scrim `144px`)**:
+  * **Edge-to-Edge `.tabbar` (`560px–767px` di `css/app.css`)**: Menghapus `max-width: 540px` pada container luar `.tabbar` gaya `Classic`, `Active Pill`, dan `Center FAB` (`left: 0; right: 0; width: 100%; max-width: 100%;`) agar tidak menyisakan celah kiri-kanan, sambil memusatkan distribusi ikon di dalam zona `540px` (`padding-left/right: calc((100% - 540px) / 2)`), sedangkan gaya `Floating` tetap memakai kapsul `max-width: 540px; margin: 0 auto;`.
+  * **Scrim `144px` Halus (`css/app.css`)**: Memperpanjang `#mobile-nav-scrim` menjadi `calc(144px + env(safe-area-inset-bottom))` dengan 7-stop kurva gradasi `color-mix` dan `mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.45) 35%, black 65%)` agar bebas garis batas di bibir atas navbar.
+  * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.6`.
+* **`v2.9.7` (Pre-Deploy Hardening: Monitor Kuota, Riwayat Konflik LWW & Guard RAW Mobile)**:
+  * **Monitor Kuota `localStorage` & Pengingat Arsip (`smart-log-v2.html`)**: Tab *Pengaturan → Data & Cloud* kini menghitung pemakaian total seluruh key `localStorage` (`X MB / 5 MB (Y%)`) lengkap dengan progress bar visual, dan otomatis menampilkan banner pengingat arsip bila pemakaian melampaui `70%` (`> 3,5 MB`) agar pengguna mencadangkan `.JSON`, mengosongkan `Trash`, atau mengarsipkan log lama ke Google Sheets sebelum menyentuh batas kuota browser.
+  * **Riwayat Konflik LWW di Notifikasi (`js/sync-engine.js`, `smart-log-v2.html`)**: `notifySyncToast()` menyertakan daftar `conflictsSkipped` pada payload event `smartlog:sync-toast`; saat ada editan offline yang dilewati karena versi Cloud lebih baru, ringkasan ID item otomatis dicatat secara permanen ke `S.notifs` (maksimal `100` entri) dan disimpan lokal (`save('')`) tanpa memicu loop sinkronisasi.
+  * **Guard Folder RAW Besar di Mobile Tier 1–2 (`sortir/js/studio-ui.js`)**: `startCullingSession()` memeriksa profil perangkat dan jumlah file RAW (`e.isRaw`); apabila `tier <= 2` dan jumlah RAW `> 1.500`, sistem menampilkan dialog konfirmasi agar pengguna dapat membatalkan atau membagi folder sebelum memicu beban memori browser berlebih.
+  * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.7`.

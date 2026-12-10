@@ -218,6 +218,23 @@ window.addEventListener('smartlog:sync-toast', (ev) => {
   if (d && typeof pushStack === 'function') {
     pushStack(d.title || L('Sinkronisasi Diperbarui','Sync Aligned'), d.message || L('Data diselaraskan dengan pembaruan terbaru dari perangkat lain','Data synced with newer updates from another device'), d.type || 'info');
   }
+  if (d && Array.isArray(d.conflictsSkipped) && d.conflictsSkipped.length > 0 && typeof S === 'object' && Array.isArray(S.notifs)) {
+    const previewIds = d.conflictsSkipped.slice(0, 3).join(', ') + (d.conflictsSkipped.length > 3 ? ', …' : '');
+    S.notifs.unshift({
+      id: (typeof uid === 'function' ? uid() : 'sync_' + Date.now()),
+      ts: Date.now(),
+      t: L('Sinkronisasi LWW (Perangkat Lain Lebih Baru)', 'LWW Sync (Newer Cloud Version)'),
+      msg: L(
+        `${d.conflictsSkipped.length} perubahan offline dilewati karena sudah ada versi lebih baru di Cloud (${previewIds}).`,
+        `${d.conflictsSkipped.length} offline edit(s) skipped because a newer Cloud version exists (${previewIds}).`
+      ),
+      lvl: 'warn',
+      read: false
+    });
+    if (S.notifs.length > 100) S.notifs.length = 100;
+    if (typeof save === 'function') save('');
+    if (typeof V === 'string' && V === 'notif' && typeof render === 'function') render();
+  }
 });
 function updateConnBadge() {
   updateBeforeUnloadGuard();
@@ -1351,6 +1368,7 @@ function applyThemeTokens() {
   R.style.setProperty('--on', fgHex);
   R.style.setProperty('--accent-fg', fgHex);
   R.style.setProperty('--accent-text-safe', R.dataset.theme === 'light' ? safeLightText : accHex);
+  if (!window._slResizeCollapseBound) { window._slResizeCollapseBound = true; let _rzT; window.addEventListener('resize', () => { clearTimeout(_rzT); _rzT = setTimeout(() => { if (!window._slUserToggledCollapse) { const mini = (window.innerWidth >= 768 && window.innerWidth <= 900); document.documentElement.dataset.collapsed = mini ? '1' : (S.cfg.collapsed || ''); } }, 120); }); }
   const rawMb = findMoodboard(S.cfg.moodboard);
   const effectiveMb = R.dataset.theme === 'light'
     ? (rawMb.theme === 'light' ? rawMb : findMoodboard('nordic-alabaster'))
@@ -1594,7 +1612,7 @@ function syncMobCaret() {
       const bottomPx = Math.max(isFab ? 94 : 84, Math.round(vh - tr.top + 8));
       dr.style.bottom = bottomPx + 'px';
       const md = dr.querySelector('.mob-drawer');
-      if (md) md.style.maxHeight = Math.max(220, Math.round(tr.top - 22)) + 'px';
+      if (md) md.style.maxHeight = Math.min(Math.round(vh * 0.72), Math.max(220, Math.round(tr.top - 22))) + 'px';
     }
   }
   const br = mb.getBoundingClientRect();
@@ -3907,12 +3925,30 @@ function renderSettings() {
         </div>
 </div>`; })()}`;
   } else {
-    const usedKb = ((JSON.stringify(S).length * 2) / 1024).toFixed(1), dupCount = S.jobs.length - new Set((S.jobs||[]).map(j=>String(j?.title||'').toLowerCase()+String(j?.eventDate||''))).size;
+    let totalLsBytes = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const lk = localStorage.key(i) || '';
+        const lv = localStorage.getItem(lk) || '';
+        totalLsBytes += (lk.length + lv.length) * 2;
+      }
+    } catch (_) {
+      totalLsBytes = (JSON.stringify(S).length || 0) * 2;
+    }
+    const usedKbNum = totalLsBytes / 1024;
+    const usedKb = usedKbNum.toFixed(1);
+    const usedMb = (usedKbNum / 1024).toFixed(2);
+    const quotaPct = Math.min(100, Math.round((usedKbNum / 5120) * 100));
+    const quotaColor = quotaPct >= 85 ? 'var(--er)' : (quotaPct > 70 ? 'var(--wn)' : 'var(--ac)');
+    const dupCount = S.jobs.length - new Set((S.jobs||[]).map(j=>String(j?.title||'').toLowerCase()+String(j?.eventDate||''))).size;
     panel = `<div class="guide-box"><b>${L('Kelola Data, Backup & Diagnostik Cloud:','Data Management, Backup & Cloud Diagnostics:')}</b> ${L('Cadangkan data lokal (JSON/CSV/Excel), hubungkan Google Apps Script untuk sinkronisasi otomatis, dan pantau kesehatan 7 lapisan sistem.','Back up local data (JSON/CSV/Excel), connect Google Apps Script for auto-sync, and monitor 7-layer system health.')}</div>
       <div class="cols-eq" style="gap:14px">
         <div class="card" style="margin:0">
           <h3>${L('Penyimpanan & Backup','Storage & Backups')}</h3>
-          <div class="pv">${L('Terpakai','Used')}: <b>${usedKb} KB / 5.120 KB</b> · Job: <b>${S.jobs.length}</b> · Trash: <b>${S.trash.length}</b> · ${L('Duplikat','Duplicates')}: <b>${dupCount}</b></div>
+          <div class="pv" style="margin-bottom:6px">${L('Terpakai','Used')}: <b>${usedMb} MB / 5 MB (${quotaPct}%)</b> <span class="mu" style="font-size:11px">(${usedKb} KB)</span> · Job: <b>${S.jobs.length}</b> · Trash: <b>${S.trash.length}</b> · ${L('Duplikat','Duplicates')}: <b>${dupCount}</b>
+            <div style="height:6px;border-radius:99px;background:var(--ln);overflow:hidden;margin-top:6px"><div style="height:100%;width:${quotaPct}%;background:${quotaColor};border-radius:99px;transition:width .25s ease"></div></div>
+          </div>
+          ${quotaPct > 70 ? `<div class="pv wn" style="margin:0 0 10px;font-size:12px"><b>${L('Pengingat Arsip Penyimpanan (>70%):','Storage Archive Reminder (>70%):')}</b> ${L('Kapasitas penyimpanan lokal browser mulai penuh. Unduh cadangan <b>.JSON</b>, kosongkan <b>Trash</b>, atau arsipkan log lama ke Google Sheets agar tetap cepat.','Browser local storage is filling up. Download a <b>.JSON</b> backup, empty <b>Trash</b>, or archive old records to Google Sheets.')}</div>` : ''}
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:8px;margin-bottom:10px">
             <button type="button" class="btn sm ghost" data-a="downloadJsonFile">${ic('dl',14)} .JSON</button>
             <button type="button" class="btn sm ghost" data-a="exportCsvLog">${ic('dl',14)} .CSV</button>
@@ -4015,7 +4051,7 @@ function showConfirm(title, msg, onYes, yesLabel) {
   m.innerHTML = `<div class="modal-card"><h3 style="margin:0 0 6px">${esc(title)}</h3><p class="mu" style="font-size:13.5px;margin:0 0 14px">${esc(msg)}</p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn sm ghost" data-a="closeConfirm">${L('Batal','Cancel')}</button><button type="button" class="btn sm danger" data-a="doConfirm">${esc(lbl)}</button></div></div>`;
 }
 function animateRemoveRow(triggerEl, done) {
-  const row = triggerEl && triggerEl.closest ? triggerEl.closest('li, .row, .srow') : null;
+  const row = triggerEl && triggerEl.closest ? triggerEl.closest('li, .row, .srow, tr') : null;
   if (!row || S.cfg.anim === 'none') { done(); return; }
   row.style.maxHeight = row.scrollHeight + 'px';
   void row.offsetHeight;
@@ -4339,7 +4375,7 @@ document.addEventListener('click', e => {
       V = 'help'; render();
     }
   }
-  else if (a === 'openMobMenu') { const dr=$('#mobDrawer'); if(dr){ if(!dr.hidden){ dr.hidden=true; renderTabbar(); return; } renderMobDrawer(); dr.hidden=false; renderTabbar(); requestAnimationFrame(syncMobCaret); setTimeout(syncMobCaret, 190); } }
+  else if (a === 'openMobMenu') { const dr=$('#mobDrawer'), ov=$('#mobDrawerOv'); if(dr){ if(!dr.hidden){ dr.hidden=true; if(ov) ov.hidden=true; renderTabbar(); return; } renderMobDrawer(); dr.hidden=false; if(ov) ov.hidden=false; renderTabbar(); requestAnimationFrame(syncMobCaret); setTimeout(syncMobCaret, 190); } }
   else if (a === 'closeMobMenu') { const dr=$('#mobDrawer'), ov=$('#mobDrawerOv'); if(dr) dr.hidden=true; if(ov) ov.hidden=true; renderTabbar(); }
   else if (a === 'spotPrev') { SPOT_IDX--; patchFocusDeck(); }
   else if (a === 'spotNext') { SPOT_IDX++; patchFocusDeck(); }
