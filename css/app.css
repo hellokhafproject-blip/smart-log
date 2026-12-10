@@ -1271,3 +1271,106 @@ input[type="time"]{
   .main { max-width: 1680px !important; width: 100% !important; margin: 0 auto !important; transform: none !important; }
   [data-role="client"] .app { padding-left: 0 !important; }
 }
+
+/* ==================== v2.9.13 Mobile Header Compaction, Blur Search Modal & Dynamic Island ==================== */
+.mob-srch-btn { display: none; }
+.modal.srch-modal {
+  align-items: flex-start !important;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 16px) 14px 16px !important;
+  background: rgba(10, 8, 30, .48);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.srch-modal-card {
+  width: min(100%, 480px) !important;
+  max-width: 480px !important;
+  margin: 0 auto !important;
+  border-radius: 20px !important;
+  border: 1px solid var(--ln) !important;
+  padding: 12px 14px !important;
+  max-height: 78vh !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.srch-modal-bar { display: flex; align-items: center; gap: 8px; }
+.srch-modal-inp-wrap { flex: 1 1 auto; width: auto !important; max-width: none !important; height: 42px; border-radius: 12px; }
+.srch-modal-clr { width: 36px; height: 36px; border-radius: 10px; font-size: 13px; font-weight: 700; }
+.srch-modal-pop { max-height: 58vh; overflow-y: auto; padding-top: 2px; }
+.srch-empty-hint { padding: 16px 10px; font-size: 12.5px; text-align: center; }
+
+@media (max-width: 767px) {
+  .top { align-items: flex-start; padding: 10px 0 8px; gap: 8px; }
+  .top .ttl { flex: 1 1 0; min-width: 0; order: 1; }
+  .top-actions { display: contents !important; }
+  .top-ctrl-row { order: 3; flex: 1 1 100%; width: 100%; flex-wrap: nowrap !important; justify-content: flex-start; gap: 8px; }
+  .top-ctrl-row .srch-wrap { display: none !important; }
+  .top-ctrl-row .mob-srch-btn { display: grid !important; }
+  .top-ctrl-row .ib, .top-ctrl-row .lang-btn { min-width: 38px !important; min-height: 38px !important; width: 38px; height: 38px; padding: 0; }
+
+  #topStatus.top-status {
+    order: 2;
+    flex: 0 0 auto;
+    align-self: flex-start;
+    margin-top: 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    flex-wrap: nowrap !important;
+    min-width: 28px;
+    max-width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 99px;
+    overflow: hidden;
+    white-space: nowrap;
+    cursor: pointer;
+    background: var(--pn);
+    border: 1px solid var(--ln);
+    box-shadow: 0 2px 8px rgba(0,0,0,.14);
+    transition: max-width .34s cubic-bezier(.22,1,.36,1), padding .28s ease, background-color .25s ease, border-color .25s ease;
+  }
+  #topStatus.top-status.is-idle #saveBadge { display: none !important; }
+  #topStatus.top-status.is-idle #connBadge {
+    font-size: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    gap: 0 !important;
+    width: 100%;
+    height: 100%;
+    justify-content: center;
+  }
+  #topStatus.top-status.is-idle #connBadge::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16,185,129,.22);
+    display: block;
+    flex: none;
+  }
+  #topStatus.top-status.is-active,
+  #topStatus.top-status.is-offline,
+  #topStatus.top-status.is-expanded {
+    max-width: 255px;
+    padding: 3px 8px;
+    height: 28px;
+    justify-content: flex-start;
+  }
+  #topStatus.top-status.is-active #connBadge::before,
+  #topStatus.top-status.is-offline #connBadge::before,
+  #topStatus.top-status.is-expanded #connBadge::before { display: none; }
+  #topStatus.top-status.is-active #saveBadge:not(.saving),
+  #topStatus.top-status.is-offline #saveBadge:not(.saving) { display: none; }
+  #topStatus.top-status.is-expanded #saveBadge,
+  #topStatus.top-status #saveBadge.saving { display: inline-flex; font-size: 10px; padding: 2px 6px; }
+  #topStatus.top-status.is-active #connBadge,
+  #topStatus.top-status.is-offline #connBadge,
+  #topStatus.top-status.is-expanded #connBadge { font-size: 10px; padding: 2px 6px; }
+  #topStatus.top-status.is-active { border-color: rgba(245,158,11,.45); background: color-mix(in srgb, var(--pn) 88%, #f59e0b 12%); }
+  #topStatus.top-status.is-offline { border-color: rgba(239,68,68,.45); background: color-mix(in srgb, var(--pn) 88%, #ef4444 12%); }
+}
