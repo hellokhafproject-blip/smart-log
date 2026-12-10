@@ -231,7 +231,7 @@ table.dt tr:hover td{background:var(--p2)}
 [data-anim="none"] .status-scene *{animation:none!important}
 @media(max-width:639px){.status-page{padding:20px 18px}.status-acts{flex-direction:column;align-items:center}.status-acts .btn{width:min(100%,290px)}}
 .modal-card{background:var(--pn);border:1px solid var(--ln);border-radius:20px;padding:22px;width:min(94vw,380px);box-shadow:var(--sh)}
-.notif-stack{position:fixed;right:16px;bottom:84px;display:flex;flex-direction:column;gap:8px;z-index:90;width:min(92vw,370px);pointer-events:none}
+.notif-stack{position:fixed;right:16px;bottom:84px;display:flex;flex-direction:column;gap:8px;z-index:200;width:min(92vw,370px);pointer-events:none}
 .n-item{pointer-events:auto;background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-left:4px solid var(--pr);border-radius:14px;padding:11px 14px;box-shadow:var(--sh);font-size:13.5px;display:flex;align-items:flex-start;gap:10px;animation:fadeIn .18s ease}
 .n-item.warn{border-left-color:var(--wn)}.n-item.ok{border-left-color:var(--ok)}.n-item.er{border-left-color:var(--er)}
 @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -490,12 +490,14 @@ table.dt tr:hover td{background:var(--p2)}
 .ai-sc:hover{border-color:var(--pr)}
 .ai-sc b,.ai-sc small{display:block}
 @keyframes mobPopIn{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
-.mob-drawer-ov{position:fixed;left:0;right:0;top:0;bottom:0;height:100dvh;background:rgba(10,8,30,.42);backdrop-filter:blur(4px);z-index:165;display:flex;justify-content:flex-end;align-items:flex-end;padding:12px 12px calc(84px + env(safe-area-inset-bottom)) 12px}
-[data-tabstyle="fab"] .mob-drawer-ov{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
-.mob-pop-wrap{position:relative;width:min(90vw,300px);animation:mobPopIn .18s cubic-bezier(.22,1,.36,1) both;transform-origin:bottom right}
+.mob-drawer-ov{position:fixed;inset:0;height:100dvh;background:rgba(10,8,30,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:122}
+.mob-drawer-layer{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;z-index:145;pointer-events:none}
+[data-tabstyle="fab"] .mob-drawer-layer{bottom:calc(94px + env(safe-area-inset-bottom))}
+.mob-pop-wrap{position:relative;width:100%;pointer-events:auto;animation:mobPopIn .18s cubic-bezier(.22,1,.36,1) both;transform-origin:bottom center}
 .mob-pop-caret{position:absolute;right:var(--caret-right,18px);bottom:-7px;width:16px;height:8px;pointer-events:none;z-index:3;display:block;overflow:visible}
 .tabbar button:focus{outline:none}
-.mob-drawer{width:100%;max-height:calc(100dvh - 106px - env(safe-area-inset-bottom));background:var(--pn);border:1px solid var(--ln);border-radius:15px;box-shadow:0 18px 48px rgba(0,0,0,.38);padding:10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.mob-drawer{width:100%;max-height:calc(100dvh - 110px - env(safe-area-inset-bottom));background:var(--pn);border:1px solid var(--ln);border-radius:20px;box-shadow:0 18px 48px rgba(0,0,0,.38);padding:12px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+.mob-drawer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .mob-drawer .ni{padding:8px 11px!important;font-size:13.5px!important;min-height:38px}
 .mob-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px 8px;margin-bottom:4px;border-bottom:1px solid var(--ln)}
 .mob-pop-lbl{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--mu);padding:6px 10px 2px}
@@ -518,7 +520,7 @@ table.dt tr:hover td{background:var(--p2)}
 }
 @media(min-width:900px){
   .btn:not(.sm){min-height:48px;padding:0 24px;font-size:15px}
-  .mob-drawer-ov{display:none!important}
+  .mob-drawer-ov,.mob-drawer-layer{display:none!important}
   .srch{width:240px}
 }
 @media(min-width:1100px){
@@ -794,7 +796,7 @@ html.theme-xfade td{
 
 /* Keep bottom tabbar crisp & unblurred above mobile popover backdrop */
 .tabbar{z-index:125!important}
-.modal{z-index:165!important}
+.modal{z-index:180!important}
 
 /* Center FAB Mobile Tab Style (Single Seamless Concentric SVG, Zoom-Safe, No Harsh Outline) */
 .tabbar{overflow:visible}
@@ -973,7 +975,7 @@ html.theme-xfade .fab-svg path{transition:fill .36s cubic-bezier(.22,1,.36,1),st
 
 /* Gemini-Style Mini-Rail Sidebar, Frosted Topbar & 104px Mobile Bottom Scrim */
 .top{
-  position:sticky;top:0;z-index:35;
+  position:sticky;top:0;z-index:100;
   background:color-mix(in srgb,var(--bg) 78%,transparent);
   backdrop-filter:blur(16px) saturate(160%);
   -webkit-backdrop-filter:blur(16px) saturate(160%);
@@ -997,7 +999,7 @@ html.is-scrolled .top{
   transition:opacity .2s ease,visibility .2s ease;
 }
 body.modal-open #mobile-nav-scrim{opacity:0;visibility:hidden}
-@media(min-width:768px){#mobile-nav-scrim{display:none!important}}
+@media(min-width:768px){#mobile-nav-scrim,.tabbar,.mob-drawer-ov,.mob-drawer-layer{display:none!important}}
 #app-launch-screen{
   position:fixed;inset:0;width:100%;height:100dvh;min-height:100vh;z-index:9999;background:#121216;
   padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);box-sizing:border-box;
@@ -1037,7 +1039,7 @@ body.modal-open #mobile-nav-scrim{opacity:0;visibility:hidden}
     transition:padding-left 280ms cubic-bezier(.2,0,0,1);
   }
   .side{
-    position:fixed!important;left:0;top:0;bottom:0;z-index:45;
+    position:fixed!important;left:0;top:0;bottom:0;z-index:110;
     width:var(--sidew);
     padding:18px 12px;
     transition:width 280ms cubic-bezier(.2,0,0,1);
@@ -1096,7 +1098,7 @@ select.sl-native-hidden{position:absolute!important;width:1px!important;height:1
 .sl-csel-btn[aria-expanded="true"] .sl-csel-chev{transform:translateY(-50%) rotate(180deg);color:var(--pr)}
 
 .sl-csel-ov{
-  position:fixed;inset:0;z-index:165;
+  position:fixed;inset:0;z-index:200;
   background:rgba(9,9,11,.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
   display:flex;align-items:flex-end;justify-content:center;
   animation:cselFade .18s ease;
@@ -1240,13 +1242,13 @@ input[type="time"]{
 /* ==================== v2.9.4 Foldable (560-767px), Mobile Landscape & Ultrawide/8K ==================== */
 @media (min-width: 560px) and (max-width: 767px) {
   .stats, .kpi-stack, .gear-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
-  .tabbar { max-width: 540px; margin: 0 auto; border-radius: 22px 22px 0 0; border-left: 1px solid var(--border-subtle, var(--ln)); border-right: 1px solid var(--border-subtle, var(--ln)); }
-  [data-tabstyle="floating"] .tabbar { max-width: 540px; margin: 0 auto; border-radius: 22px; }
+  .tabbar { left: 0; right: 0; max-width: 540px; margin: 0 auto; border-radius: 22px 22px 0 0; border-left: 1px solid var(--border-subtle, var(--ln)); border-right: 1px solid var(--border-subtle, var(--ln)); }
+  [data-tabstyle="floating"] .tabbar { left: 0; right: 0; max-width: 540px; margin: 0 auto; border-radius: 22px; }
   .tabbar button { font-size: 12px; }
   .tabbar button svg, [data-tabstyle="fab"] .tabbar .tab-fab .fab-orb svg { width: 24px; height: 24px; }
 }
 
-@media (max-height: 480px) and (orientation: landscape) {
+@media (max-width: 920px) and (max-height: 480px) and (pointer: coarse) {
   .top { height: 46px; min-height: 46px; padding: 4px 16px; gap: 6px 10px; flex-wrap: nowrap; }
   .top .eye { display: none; }
   .top h1 { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1257,5 +1259,7 @@ input[type="time"]{
 }
 
 @media (min-width: 1920px) {
-  .app { max-width: 1680px; margin: 0 auto; }
+  .app { max-width: none !important; margin: 0 !important; padding-left: var(--sidew) !important; }
+  .main { max-width: 1680px !important; width: 100% !important; margin: 0 auto !important; transform: none !important; }
+  [data-role="client"] .app { padding-left: 0 !important; }
 }

@@ -13,7 +13,7 @@
 | File | Role | Size |
 | ----- | ----- | ----- |
 | `index.html` (`smart-log-v2.html`) | Core SPA shell: 13 rute UI, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel`, Privacy Mode, PIN 30s Cooldown, Isolasi `?role=client`, Self-Check 6 Lapisan, `domPageSize` pagination, `canvasExportScale`, PWA standalone splash bypass, LWW `conflictsSkipped`, dynamic `beforeunload`, Quick Overtime & Kasbon Kru | 5,796 lines (\~828 KB) |
-| `css/app.css` | Stylesheet utama SPA (5 tema + `--nav-shadow`, Mini-Rail Sidebar, Dedicated Tablet `768–1199px`, Universal Tactile `:active`, Frosted Topbar, 136px 7-Stop Mobile Scrim + Micro-Blur, 4-Style Ambient Navbar Shadow, Modal & Glassmorphism) | 1,261 lines (\~98 KB) |
+| `css/app.css` | Stylesheet utama SPA (5 tema + `--nav-shadow`, Mini-Rail Sidebar, Dedicated Tablet `768–1199px`, Universal Tactile `:active`, Frosted Topbar, 136px 7-Stop Mobile Scrim + Micro-Blur, 4-Style Ambient Navbar Shadow, Modal & Glassmorphism) | 1,265 lines (\~99 KB) |
 | `manifest.json` | Static PWA manifest (`#121216`, `display: "standalone"`, `assets/icon-192.png`, `assets/icon-512.png`, 3 app shortcuts) | 42 lines (\~991 B) |
 | `assets/icon-192.png` & `assets/icon-512.png` | Physical PNG PWA icons (KHAF studio camera logo with 20% safe padding on `#121216`) | 26.1 KB & 118.4 KB |
 | `404.html` | GitHub Pages fallback for unknown subpaths (resolusi path dinamis, auto-theme, SVG plug) | 144 lines (\~9.3 KB) |
@@ -308,6 +308,7 @@
 
 * **`v2.9.4` (Kalibrasi Viewport Penuh `320px`–`8K UHD`, Foldable & Mobile Landscape)**:
   * **Foldable / Tablet Mini (`560px–767px` di `css/app.css`)**: Grid KPI (`.stats`, `.kpi-stack`, `.gear-kpi`) dikunci `2 kolom` (`repeat(2, minmax(0, 1fr))`), kapsul `.tabbar` (gaya `Classic` & `Floating`) dibatasi `max-width: 540px; margin: 0 auto;` dengan ikon `24px` dan label `12px`.
-  * **Mobile Landscape Tinggi Pendek (`max-height: 480px` & `orientation: landscape` di `css/app.css` & `sortir/index.html`)**: Memadatkan tinggi `.top` (`height: 46px`), padding kartu/hero, dan memastikan seluruh `.modal-card`, `.dialog-card`, serta modal Zoom/Bandingkan memakai `max-height: 92dvh; overflow-y: auto;`.
-  * **Ultrawide 21:9 (`3440px`) & 4K/8K UHD (`1920px–7680px`)**: Kontainer `.app` dan `.app-shell` (`/sortir/`) dibatasi `max-width: 1680px; margin: 0 auto;` pada layar `>= 1920px` tanpa mengubah tinggi global `.btn`.
+  * **Mobile Landscape Sentuh (`max-width: 920px` & `max-height: 480px` & `pointer: coarse` di `css/app.css` & `sortir/index.html`)**: Memadatkan tinggi `.top` (`height: 46px`), padding kartu/hero, dan memastikan seluruh `.modal-card`, `.dialog-card`, serta modal Zoom/Bandingkan memakai `max-height: 92dvh; overflow-y: auto;` khusus perangkat sentuh.
+  * **Ultrawide 21:9 (`3440px`) & 4K/8K UHD (`1920px–7680px`)**: `.app` tetap menempel ke `.side` (`padding-left: var(--sidew)`), sedangkan `.main` dan `.app-shell` (`/sortir/`) terpusat pada `max-width: 1680px; margin: 0 auto;` pada layar `>= 1920px`.
+  * **Hierarki `z-index` Tunggal & Popover `More` 2-Kolom (`css/app.css` & `index.html`)**: `.top` (`100`), `.side` (`110` / `155` overlay tablet), `#mobDrawerOv` (`122`), `#mobile-nav-scrim` (`124`), `.tabbar` (`125`), `#mobDrawer` popover Grid 2-Kolom (`145`), `.modal` (`180`), `.sl-csel-ov` & `.notif-stack` (`200`).
   * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.4`.

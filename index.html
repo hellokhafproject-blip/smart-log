@@ -85,7 +85,7 @@ window.goSortirSmooth = function(e) {
   </div>
   <div id="mobile-nav-scrim" aria-hidden="true"></div><nav class="tabbar" id="tabbar" aria-label="Main menu"></nav>
 </div>
-<div class="mob-drawer-ov" id="mobDrawer" hidden></div>
+<div class="mob-drawer-ov" id="mobDrawerOv" hidden></div><div class="mob-drawer-layer" id="mobDrawer" hidden></div>
 <div class="modal" id="pinModal" hidden></div>
 <div class="modal" id="confirmModal" hidden></div>
 <div class="top-hairline" id="topHairline"></div><div class="splash-ov" id="globalSplash" hidden><div class="splash-inner"><div class="dot-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><small class="splash-sub" id="splashSub">Menyiapkan data...</small></div></div><div class="loader-ov" id="loader" hidden><div class="spinner"></div><span id="loaderTxt">Menghubungkan ke server...</span><div style="width:min(76vw,260px);height:6px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden"><i id="loaderBar" style="display:block;height:100%;width:15%;background:var(--pr);border-radius:99px;transition:width .22s ease"></i></div></div>
@@ -1563,7 +1563,7 @@ function renderMobDrawer() {
       <div style="display:flex;align-items:center;gap:8px;color:var(--pr);font-weight:800;font-size:15px">${renderBrandLogo(18)}</div>
       <button type="button" class="ib" style="width:30px;height:30px" data-a="closeMobMenu" aria-label="${L('Tutup','Close')}">${ic('x',15)}</button>
     </div>
-    ${rows}
+    <div class="mob-drawer-grid">${rows}</div>
   </div><svg class="mob-pop-caret" width="16" height="8" viewBox="0 0 16 8" aria-hidden="true"><path d="M0 0 L8 7.5 L16 0 Z" fill="var(--pn)"/><path d="M0.5 0 L8 7.5 L15.5 0" fill="none" stroke="var(--ln)" stroke-width="1" stroke-linejoin="round"/></svg></div>`;
 }
 let FAB_RO = null;
@@ -1591,10 +1591,10 @@ function syncMobCaret() {
   if (tb && dr) {
     const tr = tb.getBoundingClientRect(), vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight || document.documentElement.clientHeight;
     if (tr.top > 0 && vh > tr.top) {
-      const pb = Math.max(isFab ? 84 : 70, Math.round(vh - tr.top + gapAboveBar));
-      dr.style.paddingBottom = pb + 'px';
+      const bottomPx = Math.max(isFab ? 94 : 84, Math.round(vh - tr.top + 8));
+      dr.style.bottom = bottomPx + 'px';
       const md = dr.querySelector('.mob-drawer');
-      if (md) md.style.maxHeight = Math.max(220, Math.round(tr.top - gapAboveBar - 14)) + 'px';
+      if (md) md.style.maxHeight = Math.max(220, Math.round(tr.top - 22)) + 'px';
     }
   }
   const br = mb.getBoundingClientRect();
@@ -4315,17 +4315,17 @@ function render() {
 /* Events */
 document.addEventListener('click', e => {
   if (!e.target.closest('.srch-wrap')) { const gp = $('#globalSearchPop'); if (gp) gp.hidden = true; }
-  if (e.target.id === 'mobDrawer') { e.target.hidden = true; renderTabbar(); return; }
+  if (e.target.id === 'mobDrawerOv' || e.target.id === 'mobDrawer') { const dr=$('#mobDrawer'), ov=$('#mobDrawerOv'); if(dr) dr.hidden=true; if(ov) ov.hidden=true; renderTabbar(); return; }
   const btn = e.target.closest('[data-a]'); if (!btn) return;
   const { a, v } = btn.dataset;
   if (a === 'go') {
     if (isGuest() && ['settings','sum','ai','calc','catat','log','notif'].includes(v)) return pushStack(L('Terkunci','Locked'), t('maskedNotice'), 'warn');
-    const doGo = () => { CATAT_DIRTY=false; const dr=$('#mobDrawer'); if(dr) dr.hidden=true; if(v==='settings') SET_MOB_OPEN=false; V = v; window.scrollTo(0,0); render(); };
+    const doGo = () => { CATAT_DIRTY=false; const dr=$('#mobDrawer'), ov=$('#mobDrawerOv'); if(dr) dr.hidden=true; if(ov) ov.hidden=true; if(v==='settings') SET_MOB_OPEN=false; V = v; window.scrollTo(0,0); render(); };
     if (V === 'catat' && CATAT_DIRTY && v !== 'catat') { showConfirm(L('Draf Belum Disimpan','Unsaved Draft'), L('Isian Catat Job belum disimpan. Tetap pindah halaman?','Job entry is not saved yet. Leave page anyway?'), doGo); return; }
     doGo();
   }
-  else if (a === 'scrollClientSop') { const dr=$('#mobDrawer'); if(dr) dr.hidden=true; V='home'; render(); setTimeout(()=>{ const el=$('.cl-stepper')||$('.sop-card'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); }, 60); }
-  else if (a === 'contactStudioWa') { const dr=$('#mobDrawer'); if(dr) dr.hidden=true; const wa=String(S.vendor?.wa||'').replace(/[^0-9]/g,''); if(wa) window.open('https://wa.me/'+wa, '_blank'); else { V='help'; render(); } }
+  else if (a === 'scrollClientSop') { const dr=$('#mobDrawer'), ov=$('#mobDrawerOv'); if(dr) dr.hidden=true; if(ov) ov.hidden=true; V='home'; render(); setTimeout(()=>{ const el=$('.cl-stepper')||$('.sop-card'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); }, 60); }
+  else if (a === 'contactStudioWa') { const dr=$('#mobDrawer'), ov=$('#mobDrawerOv'); if(dr) dr.hidden=true; if(ov) ov.hidden=true; const wa=String(S.vendor?.wa||'').replace(/[^0-9]/g,''); if(wa) window.open('https://wa.me/'+wa, '_blank'); else { V='help'; render(); } }
   else if (a === 'contactExpiredWa') {
     const waNum = String(S.vendor?.wa || '').replace(/[^0-9]/g, '');
     const msg = L(
@@ -4340,7 +4340,7 @@ document.addEventListener('click', e => {
     }
   }
   else if (a === 'openMobMenu') { const dr=$('#mobDrawer'); if(dr){ if(!dr.hidden){ dr.hidden=true; renderTabbar(); return; } renderMobDrawer(); dr.hidden=false; renderTabbar(); requestAnimationFrame(syncMobCaret); setTimeout(syncMobCaret, 190); } }
-  else if (a === 'closeMobMenu') { const dr=$('#mobDrawer'); if(dr) dr.hidden=true; renderTabbar(); }
+  else if (a === 'closeMobMenu') { const dr=$('#mobDrawer'), ov=$('#mobDrawerOv'); if(dr) dr.hidden=true; if(ov) ov.hidden=true; renderTabbar(); }
   else if (a === 'spotPrev') { SPOT_IDX--; patchFocusDeck(); }
   else if (a === 'spotNext') { SPOT_IDX++; patchFocusDeck(); }
   else if (a === 'sumMetric') { SUM_METRIC = v; render(); }
@@ -5760,7 +5760,7 @@ window.addEventListener('touchend', e => {
   if (t && SW_X0) {
     const dx = t.clientX - SW_X0, dy = t.clientY - SW_Y0;
     const dr = $('#mobDrawer');
-    if (dr && !dr.hidden && SW_TARGET && SW_TARGET.closest && SW_TARGET.closest('#mobDrawer')) {
+    if (dr && !dr.hidden && SW_TARGET && SW_TARGET.closest && SW_TARGET.closest('#mobDrawer')) { const ov=document.getElementById('mobDrawerOv'); if(ov) ov.hidden=true;
       if ((dx > 64 && Math.abs(dy) < 55) || (dy > 80 && dr.scrollTop <= 2 && Math.abs(dx) < 55)) {
         dr.hidden = true; renderTabbar();
       }
