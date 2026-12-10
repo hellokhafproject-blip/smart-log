@@ -4652,7 +4652,7 @@ document.addEventListener('click', e => {
   else if (a === 'toggleTheme') { switchThemeSmooth(document.documentElement.dataset.theme==='dark'?'light':'dark'); }
   else if (a === 'toggleLang') { S.lang = S.lang==='id'?'en':'id'; save('lang_change'); render(); if (S.cfg.anim !== 'none') { document.querySelectorAll('[data-a="toggleLang"]').forEach(b => { b.classList.remove('lang-pop'); void b.offsetWidth; b.classList.add('lang-pop'); setTimeout(() => b.classList.remove('lang-pop'), 380); }); } }
   else if (a === 'setLang') { S.lang = v; save('lang_change'); render(); }
-  else if (a === 'togglePrivacy') { S.privacyMode = !S.privacyMode; S._localUpdatedAt = Date.now(); save(); render(); }
+  else if (a === 'togglePrivacy') { S.privacyMode = !S.privacyMode; S._localUpdatedAt = Date.now(); save(); render(); if (S.cfg.anim !== 'none') { document.querySelectorAll('[data-a="togglePrivacy"]').forEach(b => { b.classList.remove('priv-pop'); void b.offsetWidth; b.classList.add('priv-pop'); setTimeout(() => b.classList.remove('priv-pop'), 360); }); } }
   else if (a === 'bookPackageWa') {
     const parts = String(v || '').split(':'); const price = Number(parts.pop() || 0); const pkgName = parts.join(':');
     const studio = (S.vendor && S.vendor.name) || 'Studio';
