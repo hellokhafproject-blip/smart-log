@@ -1,6 +1,6 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.9.15`
+* **App Version**: `2.9.19`
 
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 
@@ -12,13 +12,13 @@
 
 | File | Role | Size | 
 | ----- | ----- | ----- | 
-| `index.html` (`smart-log-v2.html`) | Core SPA shell: 13 rute UI, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel`, Privacy Mode, PIN 30s Cooldown, Isolasi `?role=client`, Self-Check 6 Lapisan, `domPageSize` pagination, `canvasExportScale`, PWA standalone splash bypass, LWW `conflictsSkipped` + riwayat `S.notifs`, monitor kuota `localStorage` (`>70%`), dynamic `beforeunload`, Quick Overtime & Kasbon Kru | 5,974 lines (\~837.8 KB) | 
-| `css/app.css` | Stylesheet utama SPA (5 tema + `--nav-shadow`, Mini-Rail Sidebar, Dedicated Tablet `768–1199px`, Universal Tactile `:active`, Frosted Topbar, 144px 7-Stop Mobile Scrim + Micro-Blur, 4-Style Ambient Navbar Shadow, Push Sidebar Tablet `768–1199px`, Menu `More` 1-Kolom + Blur, Modal & Glassmorphism) | 1,628 lines (\~107.9 KB) | 
+| `index.html` (`smart-log-v2.html`) | Core SPA shell: 13 rute UI, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel`, Privacy Mode, PIN 30s Cooldown, Isolasi `?role=client`, Self-Check 6 Lapisan, `domPageSize` pagination, `canvasExportScale`, PWA standalone splash bypass, LWW `conflictsSkipped` + riwayat `S.notifs`, monitor kuota `localStorage` (`>70%`), dynamic `beforeunload`, Quick Overtime & Kasbon Kru | 6,217 lines (\~873.5 KB) | 
+| `css/app.css` | Stylesheet utama SPA (5 tema + `--nav-shadow`, Mini-Rail Sidebar, Dedicated Tablet `768–1199px`, Universal Tactile `:active`, Frosted Topbar, 144px 7-Stop Mobile Scrim + Micro-Blur, 4-Style Ambient Navbar Shadow, Push Sidebar Tablet `768–1199px`, Menu `More` 1-Kolom + Blur, Modal & Glassmorphism) | 1,675 lines (\~112.1 KB) | 
 | `manifest.json` | Static PWA manifest (`#121216`, `display: "standalone"`, `assets/icon-192.png`, `assets/icon-512.png`, 3 app shortcuts) | 42 lines (\~991 B) | 
 | `assets/icon-192.png` & `assets/icon-512.png` | Physical PNG PWA icons (KHAF studio camera logo with 20% safe padding on `#121216`) | 26.1 KB & 118.4 KB | 
 | `404.html` | GitHub Pages fallback for unknown subpaths (resolusi path dinamis, auto-theme, SVG plug) | 145 lines (\~9.3 KB) | 
 | `offline.html` | Service Worker fallback for offline refresh / shortcut launch (`tryReconnect()` + `?offline=1`) | 180 lines (\~10.7 KB) | 
-| `sw.js` | Network-First navigation, CSS & JS subresource SW (`smartlog-offline-v2.9.15` incl. `./css/app.css` & all `./js/*.js`; **must remain at root** on GitHub Pages due to SW scope rules) | 86 lines (\~3.5 KB) | 
+| `sw.js` | Network-First navigation, CSS & JS subresource SW (`smartlog-offline-v2.9.19` incl. `./css/app.css` & all `./js/*.js`; **must remain at root** on GitHub Pages due to SW scope rules) | 86 lines (\~3.5 KB) | 
 | `js/device-profiler.js` | Global Adaptive Runtime Engine: 4-Tier Device Profiler (`Tier 1–4`) & `data-device-tier` / `data-input-mode` (\`touch | hybrid | 
 | `js/store.js` | Modular ES Reactive Store: `safeStorageGet/Set`, auto-recovery, `AppState` (5 themes + ID/EN + `privacyMode`), `BroadcastChannel` | 205 lines (\~6.5 KB) | 
 | `js/sync-engine.js` | Modular ES Delta Sync: Outbox `CloudQueue`, 800ms pref debounce, `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, LWW `conflictsSkipped` cleanup + auto-pull toast (`detail.conflictsSkipped`), `runDiagnosticAutoFix` | 380 lines (\~12.3 KB) | 
@@ -27,7 +27,7 @@
 | `js/canvas-export.js` | Generator Canvas & PDF untuk Pricelist & Invoice (`SmartLogCanvas`) | 206 lines (\~11.1 KB) | 
 | `js/ai-assistant.js` | Modular AI Telemetry & Offline Composer (`SmartLogAI`): `buildAiLiveContext`, `answerAssistantRichLocal` | 189 lines (\~11.8 KB) | 
 | `Code.gs.txt` | GAS RDBMS backend (12 tables incl. `Sync_Meta`, `Log_Sortir_Foto` & `Archive_History`), fast `PING`, `public_portal` (incl. 60-day expiry guard), `CacheService` 600s, `LockService` (`15000ms`), `sanitizeCellText_`, LWW per-Record Conflict Guard (`upsertRowByPk_`, `batchSyncSheet_`, `DELTA_PUSH`), `archiveOldRecords()` | 1,483 lines (\~69.1 KB) | 
-| `sortir/index.html` | **Sortir Foto Cerdas** SPA with inlined 4"–4K + Tablet `768–1199px` CSS, `../js/device-profiler.js`, Tactile `:active`, Loader `%` + ETA + Cancel + `#batterySaverBadge`, `#btnClockSync` + `#clockSyncModal`, Sensitivity Panel, Zoom & Face-Cycling bar (`Wajah 1/N (Tab)`), `#zoomDetectBadge`, `.face-reticle`, `touch-action: manipulation`, Adaptive Portrait/Landscape Compare Grid | 1,442 lines (\~57.6 KB) | 
+| `sortir/index.html` | **Sortir Foto Cerdas** SPA with inlined 4"–4K + Tablet `768–1199px` CSS, `../js/device-profiler.js`, Tactile `:active`, Loader `%` + ETA + Cancel + `#batterySaverBadge`, `#btnClockSync` + `#clockSyncModal`, Sensitivity Panel, Zoom & Face-Cycling bar (`Wajah 1/N (Tab)`), `#zoomDetectBadge`, `.face-reticle`, `touch-action: manipulation`, Adaptive Portrait/Landscape Compare Grid | 1,489 lines (\~61.1 KB) | 
 | `sortir/js/file-adapter.js` | Hybrid File Engine (`showDirectoryPicker` + `<input webkitdirectory>`), anti-collision `_2`, non-destructive `.xmp` merge, streaming ZIP, `.bat`/`.command` | 718 lines (\~24.7 KB) | 
 | `sortir/js/raw-extractor.js` | Pure `DataView` binary EXIF (`DateTimeOriginal`, `Orientation`, `Model`), embedded JPEG preview extractor, `normalizeCameraModelName()`, `applyCameraClockOffsets()`, `applyExifOrientationTransform()`, `getAdaptiveDeviceProfile()`, `getDeviceMaxPreviewDim()` (`1280`–`3200px`), & `buildCappedPreviewBlobUrl()` (fisik `ctx.rotate` EXIF `2–8`) | 703 lines (\~25.1 KB) | 
 | `sortir/js/lru-cache.js` | Adaptive LRU Cache (`ThumbnailLRUCache` `60`–`250` + `HighResPreviewLRUCache` `3`–`12` slots) with `setMaxEntries()` & `URL.revokeObjectURL()` | 186 lines (\~5.4 KB) | 
@@ -531,7 +531,46 @@
   * **Keselarasan Grid Identitas Bisnis (`smart-log-v2.html`, `css/app.css`)**: Menyelaraskan tombol *Manage Brand Logo* (`.set-inline-btn`, tinggi `44px` dengan label sejajar *Favicon*) dan melebarkan `Alamat Studio` menjadi `grid-column: 1 / -1` agar tidak menyisakan ruang kosong di sebelah kanan.
 
 * **`v2.9.15` (Sinkronisasi Total Push Sidebar `.side` + `.app`, Adaptive GPU Blur Tier 1–4 & Tablet Sidebar-Open Reflow)**:
+
   * **Sinkronisasi `.side` & `.app` (`css/app.css`)**: Menghapus trik `.side-bg` `translateX(-184px)` dan aturan duplikat `@media (min-width: 900px)` sehingga `.side` (`width: var(--sidew)`, `260px ↔ 72px`) dan `.app` (`padding-left: var(--sidew)`) bergerak serempak dalam `280ms cubic-bezier(0.2, 0, 0, 1)` dengan `will-change: width` / `padding-left` serta transisi label `opacity 180ms ease, transform 220ms cubic-bezier(0.2, 0, 0, 1)`.
+
   * **Adaptive GPU Blur & 60 FPS Native Scroll (`css/app.css`)**: Menambahkan `-webkit-overflow-scrolling: touch` pada `html, body, .main`, menjaga `backdrop-filter: blur(10px)` pada `.top` dan `blur(8px)` pada `#mobile-nav-scrim` untuk perangkat Tier 2–4, serta menonaktifkan blur berat secara otomatis khusus pada `html[data-device-tier="1"]` (menggunakan gradien 7-stop `color-mix` pekat) sementara `#mobDrawerOv` tetap ter-blur di semua Tier.
+
   * **Tablet Sidebar-Open Body Reflow (`css/app.css`)**: Mengaktifkan kembali aturan `html:not([data-collapsed="1"])` untuk `768–1024px` agar `.set-shell` beralih ke tab horizontal (`768–960px`) dan grid `.g2`/`.g3`/`.inv-meta` turun ke `1fr` (`768–860px`) saat sidebar mendorong `.app`.
+
   * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.15`.
+
+* **`v2.9.16` (Strict Zero-Regression: Curtain Slide Sidebar `260px ↔ 68px` Tanpa Penghancuran DOM)**:
+
+  * **Toggle Sidebar Tanpa `render()` (`smart-log-v2.html`)**: Handler `[data-a="toggleCollapse"]` memperbarui `S.sideCollapsed` + `S.cfg.collapsed`, menulis atribut `data-collapsed` (`1`/`0`) langsung pada `<html>` tanpa memanggil `render()`, dan menyimpan state secara senyap (`320ms` debounce) sehingga transisi CSS `.side` dan `.app` tidak pernah terputus.
+
+  * **Curtain Slide `260px ↔ 68px` (`css/app.css`)**: Menetapkan `--sidebar-expanded: 260px; --sidebar-collapsed: 68px;`, mengunci lebar anak `.side .logo`, `.side .lbl`, dan `.side .ni` pada `236px` (tanpa fade `opacity: 0` yang lambat) agar `overflow-x: hidden` memotong label seperti tirai bergeser (*curtain clip*) selama `260ms cubic-bezier(0.2, 0, 0, 1)` serempak dengan `padding-left: var(--sidew)` pada `.app`.
+
+  * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.16` (dan `./css/app.css?v=2.9.16` di `smart-log-v2.html`).
+
+  * **Adaptive 64×64 Favicon Auto-Fit & Auto-Contrast Global (`smart-log-v2.html` & `sortir/index.html`)**: Saat *Ikon Tab Browser* memakai `Logo Kustom / Invoice`, logo berdimensi bebas (lebar/tinggi/kotak) otomatis di-*contain-fit* ke kanvas `64×64` ber-*padding* `7px` dengan sudut membulat (`radius 14px`), *high-quality resampling*, dan deteksi luminansi piksel otomatis (latar `#18181f` untuk logo terang, `#f8fafc` untuk logo gelap).
+
+* **`v2.9.17` (Audit & Hardening Mode Client — Keamanan Data, UI/UX & Konsistensi Lintas Tema)**:
+
+  * **Invoice Mode Client *Read-Only* (`smart-log-v2.html` `renderInvoice`)**: Mengganti editor tagihan yang dapat diubah Client dengan ringkasan tagihan resmi (*read-only*), rekening pembayaran studio, tombol **Ekspor JPEG/PDF**, serta **Konfirmasi Bayar (WA)** (`contactStudioWa`).
+
+  * **Isolasi Kalender & Hapus Tombol Mati (`smart-log-v2.html` `renderSchedule`)**: Mengunci `S.tasks` dan `S.jobs` (`Draft`) agar tidak tampil di Mode Client (`!isGuest()`), menyamarkan judul/nama klien lain menjadi `Terisi / Booked` saat mode Client umum tanpa `?pid=`, menyembunyikan filter `Tenggat Tugas`, dan menghapus tombol mati `+ Buat Jadwal`.
+
+  * **Kontras `.btn.dark` & Header Mobile 1 Baris (`css/app.css`, `smart-log-v2.html`)**: Menambahkan `[data-theme="dark"] .btn.dark` untuk kontras tombol Katalog di Dark Mode (tetap mempertahankan `.hero-bento .btn.dark`), menghapus duplikasi pil `Portal Client` saat mode preview Owner, merapikan `.cl-nav-bar` mobile 1 baris (`<= 520px`), serta menyelaraskan teks `renderHelp()` dan target `#clientSopCard` pada `scrollClientSop`.
+
+* **`v2.9.18` (Borderless Client Portfolio Showcase & Horizontal Stacked Deck Flow 60 FPS)**:
+
+  * **Desain *Borderless* & Ritme Terbuka (`css/app.css`)**: Menghapus latar kotak, border luar `.cl-gallery-sec`, dan border kartu `.cl-slide`; menambahkan bayangan lantai adaptif `.cl-deck-shadow` serta *edge fade mask* pada `.cl-gal-pills` mobile.
+
+  * **Horizontal Stacked Deck Tanpa `render()` (`smart-log-v2.html`)**: Menambahkan `computeClSlideStyle()` dan `syncClientDeck()` yang memperbarui `translate3d`, `rotateY`, `scale`, `opacity`, dan `filter` langsung di DOM (`440ms cubic-bezier(.22,1,.36,1)`), lengkap dengan *real-time pointer/touch drag scrub*, *hover peek* desktop, *horizontal trackpad wheel*, tombol panah keyboard, titik indikator `.cl-gal-dot`, auto-filter kategori Katalog saat kartu aktif diklik, serta penjaga `[data-anim="none"]` & `prefers-reduced-motion`.
+
+  * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.19` (dan `./css/app.css?v=2.9.18` di `smart-log-v2.html`).
+* **`v2.9.19` (Hardening Link Bio Global & Pre-WhatsApp Booking Workflow)**:
+
+  * **Zero-Token & Read-Only Storage pada Link Bio Global (`smart-log-v2.html`)**: Menghapus `&tok=` (`appToken`) dari `copyClientLink` dan menambahkan tombol **Salin Link Bio Global** (`?role=client&gas=...`) di `Pengaturan → Portal Client & Galeri` (lengkap dengan peringatan jika `WhatsApp Studio` kosong). Saat `IS_PUBLIC_BIO_MODE` aktif, `save()` dikunci agar tidak menulis ke `localStorage` (`STORE_KEY`/`AUTH_KEY`), parameter `?tok=` diabaikan, dan `?gas=` hanya disimpan di memori sesi.
+
+  * **Pemisahan Konteks Bio Global (`isBioGlobal()`) vs Magic Link (`?pid=...`)**: Pengunjung Bio Global tanpa `pid` melihat etalase bersih (Portofolio, Katalog, Jadwal Ketersediaan, Konsultasi WA, Bantuan) tanpa dummy Invoice atau `Menunggu Google Drive`, sedangkan Magic Link klien (`?pid=...&key=...`) tetap menampilkan Progres 1–4, SOP Pilih Foto/Drive, dan Invoice *read-only*, serta Owner tetap bebas bolak-balik mode.
+
+  * **Mini-Form Booking Terstruktur Pra-WhatsApp (`openWaBookModal`)**: Klik paket di Katalog atau tanggal di Jadwal membuka modal ringkas opsional (*Nama*, *Paket*, *Tanggal*, *Catatan/Lokasi*) yang langsung menyusun pesan WhatsApp terstruktur ke `WhatsApp Studio` tanpa membuka akses tulis database.
+
+  * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.19` (dan `./css/app.css?v=2.9.19` di `smart-log-v2.html`).

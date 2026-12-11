@@ -13,7 +13,7 @@
 <link rel="manifest" id="appManifest" href="./manifest.json">
 <title>Smart Log &amp; Studio Suite V2</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<link rel="stylesheet" href="./css/app.css?v=2.9.15">
+<link rel="stylesheet" href="./css/app.css?v=2.9.19">
 <style>
 html[data-device-tier="4"] .main{max-width:1680px}
 html[data-input-mode="touch"] .desktop-kbd{display:none!important}
@@ -1039,6 +1039,10 @@ function saveCalcSim() {
 }
 function save(syncReason='') {
   try {
+    if (IS_PUBLIC_BIO_MODE) {
+      try { sessionStorage.setItem('sl_bio_ui', JSON.stringify({ theme: S.theme, lang: S.lang })); } catch (_) {}
+      return;
+    }
     S.inv = INV;
     if (syncReason) S._localUpdatedAt = Date.now();
     safeStorageSet(AUTH_KEY, { ownerPin: S.ownerPin || '', appToken: (S.cfg && S.cfg.appToken) || '' });
@@ -1051,6 +1055,7 @@ function save(syncReason='') {
 }
 let IS_PUBLIC_BIO_MODE = false;
 const isGuest = () => S.roleMode === 'client' || S.roleMode === 'guest';
+const isBioGlobal = () => IS_PUBLIC_BIO_MODE && !ACTIVE_PID && !ACTIVE_CLIENT_ID;
 function getStudioWaUrl(msgText) {
   let digits = String((S.vendor && S.vendor.wa) || '').replace(/[^0-9]/g, '');
   if (digits.startsWith('0')) digits = '62' + digits.slice(1);
@@ -1463,8 +1468,40 @@ function applyTabBranding() {
     let favHref = blankGif;
     if (tIcon === 'cam') favHref = svgCam;
     else if (tIcon === 'initials') favHref = svgIni;
-    else if (tIcon === 'logo') favHref = logoSrc || svgCam;
+    else if (tIcon === 'logo') favHref = (window._favIconKey === logoSrc && window._favIconPng) ? window._favIconPng : (logoSrc || svgCam);
     const fav = $('#appFavicon'); if (fav && fav.getAttribute('href') !== favHref) fav.setAttribute('href', favHref);
+    if (tIcon === 'logo' && logoSrc && window._favIconKey !== logoSrc) {
+      window._favIconKey = logoSrc;
+      const fim = new Image();
+      fim.onload = () => {
+        try {
+          const smp = document.createElement('canvas'); smp.width = 16; smp.height = 16;
+          const sctx = smp.getContext('2d'); sctx.drawImage(fim, 0, 0, 16, 16);
+          const px = sctx.getImageData(0, 0, 16, 16).data;
+          let lumSum = 0, opq = 0;
+          for (let i = 0; i < px.length; i += 4) {
+            if (px[i + 3] > 32) { lumSum += (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]); opq++; }
+          }
+          const avgLum = opq ? (lumSum / opq) : 200;
+          const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+          const ctx = cv.getContext('2d');
+          ctx.save();
+          if (typeof ctx.roundRect === 'function') { ctx.beginPath(); ctx.roundRect(2, 2, 60, 60, 14); ctx.clip(); }
+          ctx.fillStyle = avgLum < 105 ? '#f8fafc' : '#18181f';
+          ctx.fillRect(0, 0, 64, 64);
+          const pad = 7, box = 64 - pad * 2;
+          const sc = Math.min(box / Math.max(1, fim.width), box / Math.max(1, fim.height));
+          const dw = Math.max(1, Math.round(fim.width * sc)), dh = Math.max(1, Math.round(fim.height * sc));
+          ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(fim, Math.round((64 - dw) / 2), Math.round((64 - dh) / 2), dw, dh);
+          ctx.restore();
+          const favPng = cv.toDataURL('image/png');
+          window._favIconPng = favPng;
+          const fEl = $('#appFavicon'); if (fEl && (S.cfg.tabIcon || 'none') === 'logo') fEl.setAttribute('href', favPng);
+        } catch (_) {}
+      };
+      fim.src = logoSrc;
+    }
     const rawIconSrc = tIcon === 'cam' ? svgCam : tIcon === 'initials' ? svgIni : (logoSrc || svgCam);
     const setPwaManifest = (iconPngUrl) => {
       const ti = $('#appTouchIcon'); if (ti && ti.getAttribute('href') !== iconPngUrl) ti.setAttribute('href', iconPngUrl);
@@ -1610,12 +1647,13 @@ function renderMobDrawer() {
   const { s2, s3, s4 } = getMobTabSlots();
   const tabHas = new Set(['home', s2&&s2[0], s3&&s3[0], s4&&s4[0]].filter(Boolean));
 
+  const bioGlob = isBioGlobal();
   const rows = gMode ? [
     (!tabHas.has('catalog') && isFeatOn('showCatalog')) ? item('catalog','tag',L('Paket & Harga','Packages')) : '',
-    (!tabHas.has('inv') && isFeatOn('showInv')) ? item('inv','file','Invoice') : '',
+    (!bioGlob && !tabHas.has('inv') && isFeatOn('showInv')) ? item('inv','file','Invoice') : '',
     (!tabHas.has('sched') && isFeatOn('showSched')) ? item('sched','cal',L('Jadwal','Schedule')) : '',
-    `<button type="button" class="ni" data-a="scrollClientSop">${ic('cam',17)}<span style="flex:1">${L('Pilih Foto & Revisi','Photo Selection')}</span></button>`,
-    isFeatOn('showHelp') ? item('help','help',L('Panduan Klien','Client Guide')) : '',
+    !bioGlob ? `<button type="button" class="ni" data-a="scrollClientSop">${ic('cam',17)}<span style="flex:1">${L('Pilih Foto & Revisi','Photo Selection')}</span></button>` : '',
+    (!tabHas.has('help') && isFeatOn('showHelp')) ? item('help','help',L('Panduan Klien','Client Guide')) : '',
     `<button type="button" class="ni" data-a="contactStudioWa">${ic('msg',17)}<span style="flex:1">${L('Hubungi Studio','Contact Studio')}</span></button>`
   ].filter(Boolean).join('') : [
     (!tabHas.has('catalog') && isFeatOn('showCatalog')) ? item('catalog','tag',t('navCatalog')) : '',
@@ -1688,7 +1726,14 @@ function getMobTabSlots() {
       s4: isFeatOn('showInv') ? ['inv','file','Invoice'] : (isFeatOn('showSched') ? ['sched','cal',L('Jadwal','Schedule')] : null)
     };
   }
-  const cc = getClientCtrl();
+  const cc = getClientCtrl(), bioGlob = isBioGlobal();
+  if (bioGlob) {
+    return {
+      s2: isFeatOn('showCatalog') ? ['catalog','tag',L('Katalog','Catalog')] : null,
+      s3: isFeatOn('showSched') ? ['sched','cal',L('Jadwal','Schedule')] : null,
+      s4: isFeatOn('showHelp') ? ['help','help',L('Bantuan','Help')] : null
+    };
+  }
   return {
     s2: isFeatOn('showCatalog') ? ['catalog','tag',L('Katalog','Catalog')] : null,
     s3: (cc.showBilling && isFeatOn('showInv')) ? ['inv','file','Invoice'] : (isFeatOn('showSched') ? ['sched','cal',L('Jadwal','Schedule')] : null),
@@ -1723,15 +1768,15 @@ function renderTop() {
     const cc = getClientCtrl();
     const navBtn = (v, lbl) => `<button type="button" class="${V===v?'on':''}" data-a="go" data-v="${v}">${lbl}</button>`;
     $('#top').innerHTML = `<div class="cl-nav-bar" style="width:100%">
-      <div class="cl-brand">${renderBrandLogo(20)}<span class="role-pill client" style="font-size:10.5px">${L('Portal Client','Client Portal')}</span></div>
+      <div class="cl-brand">${renderBrandLogo(20)}${IS_PUBLIC_BIO_MODE ? `<span class="role-pill client" style="font-size:10.5px">${L('Portal Client','Client Portal')}</span>` : ''}</div>
       <nav class="cl-nav-pills" aria-label="Client navigation">
         ${navBtn('home', L('Beranda','Home'))}
         ${isFeatOn('showCatalog') ? navBtn('catalog', L('Paket & Harga','Packages')) : ''}
         ${isFeatOn('showSched') ? navBtn('sched', L('Jadwal','Schedule')) : ''}
-        ${(cc.showBilling && isFeatOn('showInv')) ? navBtn('inv', 'Invoice') : ''}
+        ${(!isBioGlobal() && cc.showBilling && isFeatOn('showInv')) ? navBtn('inv', 'Invoice') : ''}
         ${(cc.showConcierge && isFeatOn('showHelp')) ? navBtn('help', L('Bantuan','Help')) : ''}
       </nav>
-      <div style="display:flex;align-items:center;gap:6px">
+      <div class="cl-actions" style="display:flex;align-items:center;gap:6px">
         ${IS_PUBLIC_BIO_MODE ? '' : `<button type="button" class="role-pill client" data-a="openRoleModal" title="${L('Ganti Mode Akses','Switch Access Mode')}">${ic('lock',12)} ${L('Mode Client','Client')}</button>`}
         <button type="button" class="ib" data-a="toggleLang" style="font-size:11px;font-weight:800">${S.lang.toUpperCase()}</button>
         <button type="button" class="ib" data-a="toggleTheme" aria-label="Theme">${ic(document.documentElement.dataset.theme==='dark'?'sun':'moon',16)}</button>
@@ -1879,30 +1924,76 @@ function buildFocusDeckHtml() {
 }
 function patchFocusDeck() { const el=$('#focusDeck'); if(el) el.innerHTML = buildFocusDeckHtml(); }
 
+function getClientPortfolioList() {
+  const items = Array.isArray(S.portfolio) && S.portfolio.length ? S.portfolio : [];
+  return CL_CAR_CAT === 'ALL' ? items : items.filter(x => (x.category || 'Lainnya') === CL_CAR_CAT);
+}
+function computeClSlideStyle(i, activePos, n, hoverIdx = -1) {
+  let off = i - activePos;
+  if (n > 2) {
+    while (off > n / 2) off -= n;
+    while (off < -n / 2) off += n;
+  }
+  const abs = Math.abs(off);
+  const vis = abs <= 2.6;
+  const isMobile = typeof window !== 'undefined' && window.innerWidth <= 520;
+  const stepX = isMobile ? 64 : 114;
+  const sign = off === 0 ? 0 : (off > 0 ? 1 : -1);
+  const tx = sign * (abs * stepX - Math.min(abs, 2.5) * abs * (isMobile ? 6 : 10));
+  const sc = Math.max(0.7, 1 - abs * 0.115);
+  const rotY = Math.max(-14, Math.min(14, -off * 4.5));
+  const ty = (hoverIdx === i && abs > 0.25) ? -10 : 0;
+  const op = !vis ? 0 : Math.max(0, 1 - abs * 0.26);
+  const br = Math.max(0.68, 1 - abs * 0.14);
+  const z = Math.round(30 - abs * 6);
+  const active = abs < 0.35 ? '1' : '0';
+  return {
+    transform: `translate(-50%,-50%) translate3d(${tx.toFixed(1)}px,${ty}px,0) rotateY(${rotY.toFixed(2)}deg) scale(${sc.toFixed(3)})`,
+    opacity: op.toFixed(3),
+    filter: `brightness(${br.toFixed(2)})`,
+    zIndex: z,
+    pointerEvents: vis ? 'auto' : 'none',
+    active
+  };
+}
+function syncClientDeck(dragDeltaPx = 0, hoverIdx = -1) {
+  const stage = $('#clStage');
+  if (!stage) return;
+  const list = getClientPortfolioList();
+  const n = list.length;
+  if (!n) return;
+  if (CL_CAR_IDX >= n) CL_CAR_IDX = 0;
+  if (CL_CAR_IDX < 0) CL_CAR_IDX = n - 1;
+  const dragStep = (typeof window !== 'undefined' && window.innerWidth <= 520) ? 140 : 180;
+  const activePos = CL_CAR_IDX - (dragDeltaPx / dragStep);
+  const slides = stage.querySelectorAll('.cl-slide');
+  slides.forEach((el, i) => {
+    const st = computeClSlideStyle(i, activePos, n, hoverIdx);
+    el.style.transform = st.transform;
+    el.style.opacity = st.opacity;
+    el.style.filter = st.filter;
+    el.style.zIndex = String(st.zIndex);
+    el.style.pointerEvents = st.pointerEvents;
+    el.setAttribute('data-active', st.active);
+  });
+  const countEl = $('#clGalCount');
+  if (countEl) countEl.textContent = `${CL_CAR_IDX + 1} / ${n}`;
+  document.querySelectorAll('.cl-gal-dot').forEach((d, idx) => d.classList.toggle('on', idx === CL_CAR_IDX));
+}
 function renderClientCarousel() {
   const items = Array.isArray(S.portfolio) && S.portfolio.length ? S.portfolio : [];
   const cats = ['ALL', ...new Set(items.map(x => x.category || 'Lainnya'))];
   if (!cats.includes(CL_CAR_CAT)) CL_CAR_CAT = 'ALL';
-  const list = CL_CAR_CAT === 'ALL' ? items : items.filter(x => (x.category || 'Lainnya') === CL_CAR_CAT);
+  const list = getClientPortfolioList();
   if (!list.length) return '';
   if (CL_CAR_IDX >= list.length) CL_CAR_IDX = 0;
   if (CL_CAR_IDX < 0) CL_CAR_IDX = list.length - 1;
   const n = list.length;
 
   const cardsHtml = list.map((it, i) => {
-    let off = i - CL_CAR_IDX;
-    if (n > 2) {
-      if (off > n / 2) off -= n;
-      if (off < -n / 2) off += n;
-    }
-    const abs = Math.abs(off);
-    const vis = abs <= 2;
-    const tx = off * 145;
-    const sc = off === 0 ? 1 : abs === 1 ? 0.85 : 0.72;
-    const op = !vis ? 0 : off === 0 ? 1 : abs === 1 ? 0.86 : 0.55;
-    const z = 10 - abs;
+    const st = computeClSlideStyle(i, CL_CAR_IDX, n, -1);
     const bgStyle = it.img ? `background-image:url('${esc(it.img)}')` : `background:${it.grad || 'linear-gradient(135deg,#3b1d5e,#6a47e0)'}`;
-    return `<div class="cl-slide" data-a="clSlideTo" data-v="${i}" style="transform:translate(-50%,-50%) translateX(${tx}px) scale(${sc});opacity:${op};z-index:${z};pointer-events:${vis?'auto':'none'}">
+    return `<div class="cl-slide" data-a="clSlideTo" data-v="${i}" data-active="${st.active}" style="transform:${st.transform};opacity:${st.opacity};filter:${st.filter};z-index:${st.zIndex};pointer-events:${st.pointerEvents}">
       <div class="cl-slide-bg" style="${bgStyle}"></div>
       <div class="cl-slide-ov"></div>
       <div class="cl-slide-body">
@@ -1917,16 +2008,17 @@ function renderClientCarousel() {
     <div class="cl-gal-eyebrow">${L('GALERI & PORTOFOLIO STUDIO','STUDIO VISUAL DIARY')}</div>
     <h3 class="cl-gal-title">${L('Inspirasi Karya & Pilihan Layanan','Explore Our Visual Portfolio')}</h3>
     <p class="cl-gal-sub">${L('Geser kartu di bawah untuk melihat gaya visual tiap kategori sebelum memilih paket acaramu.','Swipe through our curated work across categories before picking your package.')}</p>
-    <div class="pills" style="justify-content:center;margin:0 0 6px">
+    <div class="pills cl-gal-pills">
       ${cats.map(ct=>`<button type="button" class="pill ${CL_CAR_CAT===ct?'on':''}" data-a="clCarCat" data-v="${esc(ct)}">${ct==='ALL'?L('Semua','All'):esc(ct)}</button>`).join('')}
       ${isFeatOn('showCatalog')?`<button type="button" class="pill" data-a="go" data-v="catalog">${L('Lihat Semua Paket →','View All Packages →')}</button>`:''}
     </div>
-    <div class="cl-stage" id="clStage">${cardsHtml}</div>
-    <div class="cl-gal-nav">
+    <div class="cl-stage" id="clStage" tabindex="0" aria-label="${L('Galeri Portofolio Interaktif','Interactive Portfolio Deck')}"><div class="cl-deck-shadow" aria-hidden="true"></div>${cardsHtml}</div>
+    ${n > 1 ? `<div class="cl-gal-nav">
       <button type="button" class="cl-gal-btn" data-a="clCarStep" data-v="-1" aria-label="${L('Sebelumnya','Previous')}">&larr;</button>
-      <span class="mu" style="font-size:12px;font-weight:700">${CL_CAR_IDX + 1} / ${n}</span>
+      <div class="cl-gal-dots">${list.map((_,i)=>`<button type="button" class="cl-gal-dot ${i===CL_CAR_IDX?'on':''}" data-a="clSlideTo" data-v="${i}" aria-label="${L('Kartu','Slide')} ${i+1}"></button>`).join('')}</div>
+      <span id="clGalCount" class="mu" style="font-size:12px;font-weight:700;min-width:34px">${CL_CAR_IDX + 1} / ${n}</span>
       <button type="button" class="cl-gal-btn" data-a="clCarStep" data-v="1" aria-label="${L('Berikutnya','Next')}">&rarr;</button>
-    </div>
+    </div>` : `<div class="mu" style="font-size:12px;margin-top:4px">${L('Ketuk kartu untuk melihat paket kategori ini →','Tap card to view packages in this category →')}</div>`}
   </section>`;
 }
 
@@ -2292,7 +2384,7 @@ function renderHome() {
         sopInteractive = `<div class="pv ${sopSt.bizKeep >= (sopSt.keepMax - 2) ? 'wn' : ''}" style="margin:8px 0 0;font-size:12px">${sopSt.bizKeep >= (sopSt.keepMax - 2) ? '⚠️' : '💾'} ${L(`Hasil final selesai. Sisa masa simpan Google Drive: ${remKeep} hari kerja (dari ${sopSt.keepMax} HK). Segera unduh & backup file Anda.`,`Finalized. Google Drive retention left: ${remKeep} of ${sopSt.keepMax} business days. Please download & backup.`)}</div>`;
       }
       dlBlock = `<div style="margin-top:8px"><span class="bdg ${sopSt.badgeCls}" style="font-size:11px">${esc(sopSt.badgeText)}</span></div>${printBadge}${driveBtn}`;
-      var sopWorkspaceCard = sopInteractive ? `<section class="cl-card" style="margin-bottom:20px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><h3 style="margin:0;font-size:16px">${L('Aksi & Progres Proyek Anda','Your Project Actions & Progress')}</h3><span class="bdg ${sopSt.badgeCls}">${esc(sopSt.badgeText)}</span></div>${sopInteractive}</section>` : '';
+      var sopWorkspaceCard = sopInteractive ? `<section id="clientSopCard" class="cl-card" style="margin-bottom:20px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><h3 style="margin:0;font-size:16px">${L('Aksi & Progres Proyek Anda','Your Project Actions & Progress')}</h3><span class="bdg ${sopSt.badgeCls}">${esc(sopSt.badgeText)}</span></div>${sopInteractive}</section>` : '';
     } else if (dlUrl) {
       dlBlock = `<button type="button" class="btn sm" style="margin-top:10px;width:100%;user-select:none" data-a="openClientDrive" data-v="${esc(actBk?actBk.id:'')}" oncontextmenu="return false">${ic('dl',14)} ${L('Unduh Hasil Akhir (Google Drive)','Download Final Files')}</button>`;
     } else {
@@ -2315,20 +2407,26 @@ function renderHome() {
             <p class="cl-hero-sub">${L('Pantau tahapan sesi pemotretan, jelajahi portofolio karya, cek jadwal, hingga unduh invoice dan hasil akhir dalam satu tempat yang tenang dan jelas.','Track your session milestones, explore curated portfolio work, verify schedules, and access invoices or final galleries effortlessly.')}</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
               ${isFeatOn('showCatalog')?`<button type="button" class="btn sm" style="background:#fff;color:#111" data-a="go" data-v="catalog">${ic('tag',14)} ${L('Pilih Paket Layanan','Browse Packages')}</button>`:''}
-              ${(cc.showBilling && isFeatOn('showInv'))?`<button type="button" class="btn sm" style="background:rgba(255,255,255,.18);color:#fff" data-a="go" data-v="inv">${ic('file',14)} ${L('Lihat Invoice','View Invoice')}</button>`:''}
+              ${(!isBioGlobal() && cc.showBilling && isFeatOn('showInv'))?`<button type="button" class="btn sm" style="background:rgba(255,255,255,.18);color:#fff" data-a="go" data-v="inv">${ic('file',14)} ${L('Lihat Invoice','View Invoice')}</button>`:''}
+              ${isBioGlobal()?`<button type="button" class="btn sm" style="background:rgba(255,255,255,.18);color:#fff" data-a="bookSchedWa" data-v="${esc(localDateStr())}">${ic('cal',14)} ${L('Ajukan Booking (WA)','Request Booking (WA)')}</button>`:''}
               ${(cc.showConcierge && isFeatOn('showHelp'))?`<button type="button" class="btn sm" style="background:rgba(255,255,255,.12);color:#fff" data-a="go" data-v="help">${ic('help',14)} ${L('Panduan Klien','Client Guide')}</button>`:''}
             </div>
           </div>
-          <div class="cl-glass">
+          ${isBioGlobal() ? `<div class="cl-glass">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.7px;opacity:.8;margin-bottom:6px">${L('Konsultasi & Reservasi','Consultation & Booking')}</div>
+            <div style="font-size:16px;font-weight:800;margin-bottom:4px">${esc(v.name)}</div>
+            <div style="font-size:12.5px;opacity:.9;line-height:1.5">${esc(v.addr||'')}${v.ig?` · ${esc(v.ig)}`:''}</div>
+            <button type="button" class="btn sm" style="margin-top:12px;width:100%;background:#fff;color:#111" data-a="bookSchedWa" data-v="${esc(localDateStr())}">${ic('msg',14)} ${L('Tanya Jadwal & Booking (WA)','Check Date & Book (WA)')}</button>
+          </div>` : `<div class="cl-glass">
             <div style="font-size:11px;text-transform:uppercase;letter-spacing:.7px;opacity:.8;margin-bottom:6px">${L('Ringkasan Sesi Anda','Your Session Snapshot')}</div>
             ${clTabs}<div style="font-size:16px;font-weight:800;margin-bottom:4px">${actBk ? esc(actBk.title) : L('Belum Ada Sesi Terjadwal','No Upcoming Session')}</div>
             <div style="font-size:12.5px;opacity:.9">${actBk ? `${fmtInvDate(actBk.date)} · ${actBk.time||'09:00'} · ${esc(tStatus(actBk.status))}` : L('Pilih paket di Katalog untuk mulai menjadwalkan sesi.','Select a package in Catalog to book your session.')}</div>
             ${dlBlock}
-          </div>
+          </div>`}
         </div>
       </section>
 
-      ${cc.showProgress ? `<section class="cl-stepper">
+      ${(!isBioGlobal() && cc.showProgress) ? `<section class="cl-stepper">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
           <div><h3 style="margin:0;font-size:16px">${L('Progres Pengerjaan Layanan','Service Progress Tracker')}</h3><small class="mu">${L('Diperbarui langsung oleh tim studio sesuai status pengerjaan Anda.','Updated directly by the studio team.')}</small></div>
           <span class="bdg s-ok">${L('Tahap','Stage')} ${stage} / 4</span>
@@ -2352,7 +2450,7 @@ function renderHome() {
           </div>
           ${nextBks.length ? nextBks.map(b=>`<div class="srow"><div><b>${esc(b.title)}</b><br><small class="mu">${fmtInvDate(b.date)} · ${b.time||'09:00'}${b.loc?' · '+esc(b.loc):''}</small></div><span class="bdg ${b.status==='Selesai'||b.status==='Dibayar'?'s-ok':'s-wn'}">${esc(tStatus(b.status))}</span></div>`).join('') : `<p class="mu" style="margin:6px 0">${L('Belum ada jadwal tercatat.','No bookings yet.')}</p>`}
         </div>
-        ${cc.showBilling ? `<div class="cl-card">
+        ${(!isBioGlobal() && cc.showBilling) ? `<div class="cl-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
             <h3 style="margin:0;font-size:16px">${L('Tagihan & Pembayaran Resmi','Billing & Official Payment')}</h3>
             ${isFeatOn('showInv')?`<button type="button" class="btn sm" data-a="go" data-v="inv">${L('Buka Invoice','Open Invoice')}</button>`:''}
@@ -2816,9 +2914,10 @@ function renderSchedule() {
   const firstDay = new Date(yr, mo, 1).getDay(), daysInMonth = new Date(yr, mo + 1, 0).getDate(), todayStr = localDateStr();
   const evList = [];
   const visBookings = isClient() ? (ACTIVE_PID ? S.bookings.filter(b => b.id === ACTIVE_PID && (!b.accessKey || b.accessKey === ACTIVE_KEY)) : (ACTIVE_CLIENT_ID ? S.bookings.filter(b => String(b.client||'').toLowerCase().includes(ACTIVE_CLIENT_ID.toLowerCase()) || String(b.title||'').toLowerCase().includes(ACTIVE_CLIENT_ID.toLowerCase())) : S.bookings)) : S.bookings;
-  if (SCHED_FILTER.bookings) visBookings.forEach(b => evList.push({ id:b.id, kind:'booking', title:b.title, date:b.date, time:b.time||'09:00', sub:b.client, loc:b.loc||'' }));
-  if (SCHED_FILTER.tasks) S.tasks.filter(tk=>!tk.done&&tk.due).forEach(tk => evList.push({ id:tk.id, kind:'task', title:L('Tugas: ','Task: ')+tk.title, date:tk.due, time:'17:00', sub:tk.jobTitle, loc:'' }));
-  if (SCHED_FILTER.drafts) S.jobs.filter(j=>j.status==='Draft'&&j.eventDate).forEach(j => evList.push({ id:j.id, kind:'draft', title:'Draft: '+j.title, date:j.eventDate, time:'10:00', sub:j.client, loc:'' }));
+  const maskClientCal = isClient() && !ACTIVE_PID && !ACTIVE_CLIENT_ID;
+  if (SCHED_FILTER.bookings) visBookings.forEach(b => evList.push({ id:b.id, kind:'booking', title:maskClientCal ? L('Terisi / Booked','Booked Slot') : b.title, date:b.date, time:b.time||'09:00', sub:maskClientCal ? L('Sesi Terjadwal','Scheduled Session') : b.client, loc:maskClientCal ? '' : (b.loc||'') }));
+  if (!isGuest() && SCHED_FILTER.tasks) S.tasks.filter(tk=>!tk.done&&tk.due).forEach(tk => evList.push({ id:tk.id, kind:'task', title:L('Tugas: ','Task: ')+tk.title, date:tk.due, time:'17:00', sub:tk.jobTitle, loc:'' }));
+  if (!isGuest() && SCHED_FILTER.drafts) S.jobs.filter(j=>j.status==='Draft'&&j.eventDate).forEach(j => evList.push({ id:j.id, kind:'draft', title:'Draft: '+j.title, date:j.eventDate, time:'10:00', sub:j.client, loc:'' }));
   evList.sort((a, b) => String(a.date||'').localeCompare(String(b.date||'')) || String(a.time||'').localeCompare(String(b.time||'')));
   evList.sort((a,b) => (String(a.date||'')+'T'+String(a.time||'00:00')).localeCompare(String(b.date||'')+'T'+String(b.time||'00:00')));
   const evDates = new Set(evList.map(e=>e.date)), mcCells = [];
@@ -2852,7 +2951,7 @@ function renderSchedule() {
   }
   const sortedBookings = S.bookings.slice().sort((a,b) => (String(a.date||'')+'T'+String(a.time||'09:00')).localeCompare(String(b.date||'')+'T'+String(b.time||'09:00')));
   return `<div class="guide-box">${L('<b>Jadwal & Booking Terintegrasi:</b> Pilih tanggal di kalender mini untuk memantau jadwal Harian/Mingguan/Bulanan, filter Booking & Tenggat Tugas, lalu sinkronkan ke Google Calendar.','<b>Integrated Schedule & Booking:</b> Pick a date on the mini calendar to inspect Daily/Weekly/Monthly slots and sync to Google Calendar.')}</div>
-    <div class="sched-shell"><div class="sched-side"><div class="card mini-cal" style="margin:0"><div class="mc-head"><span>${selD.toLocaleString(S.lang==='en'?'en-US':'id-ID',{month:'long',year:'numeric'})}</span><div style="display:flex;gap:4px"><button type="button" class="ib" style="width:28px;height:28px" data-a="shiftSched" data-v="prevMo" aria-label="${L('Bulan sebelumnya','Previous month')}">&lsaquo;</button><button type="button" class="ib" style="width:28px;height:28px" data-a="shiftSched" data-v="nextMo" aria-label="${L('Bulan berikutnya','Next month')}">&rsaquo;</button></div></div><div class="mc-grid">${dayNames.map(d=>`<div class="mc-hd">${d.slice(0,1)}</div>`).join('')}${mcCells.join('')}</div></div><div class="sched-rem"><small>${L('Pengingat Jadwal Terdekat','Next Schedule Reminder')}</small><b>${remEv?esc(remEv.title):L('Belum ada agenda','No upcoming events')}</b><div style="font-size:12px;opacity:.9">${remEv?`${esc(remEv.date)} · ${esc(remEv.time)} · ${esc(remEv.sub)}`:L('Tambahkan booking di form bawah.','Add a booking below.')}</div></div><div class="card" style="margin:0"><h3 style="font-size:14px">${L('Filter Kalender','Calendar Filters')}</h3><label class="srow" style="margin:0;padding:6px 0"><span>${L('Booking & Liputan','Bookings')}</span><input type="checkbox" data-sflt="bookings" ${SCHED_FILTER.bookings?'checked':''} style="width:18px;min-height:18px;margin:0"></label><label class="srow" style="margin:0;padding:6px 0"><span>${L('Tenggat Tugas','Task Deadlines')}</span><input type="checkbox" data-sflt="tasks" ${SCHED_FILTER.tasks?'checked':''} style="width:18px;min-height:18px;margin:0"></label>${isGuest()?'':`<label class="srow" style="margin:0;padding:6px 0"><span>${L('Job Status Draft','Draft Jobs')}</span><input type="checkbox" data-sflt="drafts" ${SCHED_FILTER.drafts?'checked':''} style="width:18px;min-height:18px;margin:0"></label>`}</div></div><div class="card" style="margin:0"><div class="sched-main-head"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="ib" style="width:32px;height:32px" data-a="shiftSched" data-v="${mainPrevVal}">&lsaquo;</button><b>${SCHED_VIEW==='monthly'?selD.toLocaleDateString(S.lang==='en'?'en-US':'id-ID',{month:'long',year:'numeric'}):selD.toLocaleDateString(S.lang==='en'?'en-US':'id-ID',{day:'numeric',month:'long',year:'numeric'})}</b><button type="button" class="ib" style="width:32px;height:32px" data-a="shiftSched" data-v="${mainNextVal}">&rsaquo;</button><button type="button" class="btn sm ghost" data-a="pickSchedDate" data-v="${todayStr}">${L('Hari Ini','Today')}</button></div><div class="sched-ctrl-row"><div class="pills" style="margin:0"><button type="button" class="pill ${SCHED_VIEW==='daily'?'on':''}" data-a="schedView" data-v="daily">${L('Harian','Daily')}</button><button type="button" class="pill ${SCHED_VIEW==='weekly'?'on':''}" data-a="schedView" data-v="weekly">${L('Mingguan','Weekly')}</button><button type="button" class="pill ${SCHED_VIEW==='monthly'?'on':''}" data-a="schedView" data-v="monthly">${L('Bulanan','Monthly')}</button></div><button type="button" class="btn sm sched-add-btn" data-a="focusBookForm">${ic('plus',14)} ${L('Buat Jadwal','Create Event')}</button></div></div>${mainCalHtml}</div></div>
+    <div class="sched-shell"><div class="sched-side"><div class="card mini-cal" style="margin:0"><div class="mc-head"><span>${selD.toLocaleString(S.lang==='en'?'en-US':'id-ID',{month:'long',year:'numeric'})}</span><div style="display:flex;gap:4px"><button type="button" class="ib" style="width:28px;height:28px" data-a="shiftSched" data-v="prevMo" aria-label="${L('Bulan sebelumnya','Previous month')}">&lsaquo;</button><button type="button" class="ib" style="width:28px;height:28px" data-a="shiftSched" data-v="nextMo" aria-label="${L('Bulan berikutnya','Next month')}">&rsaquo;</button></div></div><div class="mc-grid">${dayNames.map(d=>`<div class="mc-hd">${d.slice(0,1)}</div>`).join('')}${mcCells.join('')}</div></div><div class="sched-rem"><small>${L('Pengingat Jadwal Terdekat','Next Schedule Reminder')}</small><b>${remEv?esc(remEv.title):L('Belum ada agenda','No upcoming events')}</b><div style="font-size:12px;opacity:.9">${remEv?`${esc(remEv.date)} · ${esc(remEv.time)} · ${esc(remEv.sub)}`:(isClient()?L('Pilih tanggal untuk mengajukan booking.','Select a date to request a booking.'):L('Tambahkan booking di form bawah.','Add a booking below.'))}</div></div><div class="card" style="margin:0"><h3 style="font-size:14px">${L('Filter Kalender','Calendar Filters')}</h3><label class="srow" style="margin:0;padding:6px 0"><span>${L('Booking & Liputan','Bookings')}</span><input type="checkbox" data-sflt="bookings" ${SCHED_FILTER.bookings?'checked':''} style="width:18px;min-height:18px;margin:0"></label>${isGuest()?'':`<label class="srow" style="margin:0;padding:6px 0"><span>${L('Tenggat Tugas','Task Deadlines')}</span><input type="checkbox" data-sflt="tasks" ${SCHED_FILTER.tasks?'checked':''} style="width:18px;min-height:18px;margin:0"></label><label class="srow" style="margin:0;padding:6px 0"><span>${L('Job Status Draft','Draft Jobs')}</span><input type="checkbox" data-sflt="drafts" ${SCHED_FILTER.drafts?'checked':''} style="width:18px;min-height:18px;margin:0"></label>`}</div></div><div class="card" style="margin:0"><div class="sched-main-head"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="ib" style="width:32px;height:32px" data-a="shiftSched" data-v="${mainPrevVal}">&lsaquo;</button><b>${SCHED_VIEW==='monthly'?selD.toLocaleDateString(S.lang==='en'?'en-US':'id-ID',{month:'long',year:'numeric'}):selD.toLocaleDateString(S.lang==='en'?'en-US':'id-ID',{day:'numeric',month:'long',year:'numeric'})}</b><button type="button" class="ib" style="width:32px;height:32px" data-a="shiftSched" data-v="${mainNextVal}">&rsaquo;</button><button type="button" class="btn sm ghost" data-a="pickSchedDate" data-v="${todayStr}">${L('Hari Ini','Today')}</button></div><div class="sched-ctrl-row"><div class="pills" style="margin:0"><button type="button" class="pill ${SCHED_VIEW==='daily'?'on':''}" data-a="schedView" data-v="daily">${L('Harian','Daily')}</button><button type="button" class="pill ${SCHED_VIEW==='weekly'?'on':''}" data-a="schedView" data-v="weekly">${L('Mingguan','Weekly')}</button><button type="button" class="pill ${SCHED_VIEW==='monthly'?'on':''}" data-a="schedView" data-v="monthly">${L('Bulanan','Monthly')}</button></div>${isClient()?'':`<button type="button" class="btn sm sched-add-btn" data-a="focusBookForm">${ic('plus',14)} ${L('Buat Jadwal','Create Event')}</button>`}</div></div>${mainCalHtml}</div></div>
     ${(()=>{if (isClient()) { return `<div class="cols"><div class="card"><h3>${L('Booking Jadwal Studio','Book Studio Schedule')}</h3><p class="mu" style="font-size:13px;margin:0 0 12px">${L('Tanggal pada kalender di atas yang bertanda terisi sudah dipesan. Silakan ajukan tanggal pilihan Anda melalui WhatsApp resmi studio.','Dates marked booked above are reserved. Send your preferred date via official Studio WhatsApp.')}</p><button type="button" class="btn sm" style="width:100%;justify-content:center" data-a="bookSchedWa" data-v="${esc(SCHED_DATE)}">${L('Ajukan Booking Tanggal','Request Date via WhatsApp')} (${esc(SCHED_DATE)})</button></div><div class="card"><h3>${L('Ketersediaan Jadwal','Schedule Availability')} (${sortedBookings.length})</h3>${sortedBookings.length ? `<ul style="padding:0;margin:0">${sortedBookings.map(b=>`<li class="sched-item"><div class="sched-item-top"><div class="rb" style="min-width:0"><b>${esc(b.date)}</b><small style="display:block;margin-top:2px">${esc(b.time||L('Sesi Terjadwal','Scheduled Session'))}</small></div><span class="bdg s-${b.status==='DP Masuk'?'wn':'mu'}" style="font-size:10.5px">${esc(tStatus(b.status||'Booked'))}</span></div></li>`).join('')}</ul>` : `<p class="mu">${L('Semua tanggal terdekat masih tersedia untuk booking.','Upcoming dates are currently open for booking.')}</p>`}</div></div>`; } const eb = EDIT_BOOKING_ID ? S.bookings.find(x=>x.id===EDIT_BOOKING_ID) : null; return `<div class="cols"><form class="card" id="bookForm"><h3>${eb?L('Edit Jadwal / Booking','Edit Schedule / Booking'):L('Tambah Jadwal / Booking','Add Schedule / Booking')}</h3><label>${L('Nama Acara','Event Title')}<input id="bf_title" name="title" required value="${esc(eb?eb.title:'')}" placeholder="${L('Contoh: Akad Nikah Rina & Adi','e.g. Wedding Rina & Adi')}"></label><div class="g2"><label>${L('Klien','Client')}<input name="client" value="${esc(eb?eb.client:'')}" placeholder="${L('Contoh: Kak Rina','e.g. Client Name')}"></label><label>${L('Lokasi','Location')}<input name="loc" value="${esc(eb?eb.loc:'')}" placeholder="${L('Contoh: Gedung Graha Kudus','e.g. Studio / Venue')}"></label></div><div class="g3"><label>${L('Tanggal','Date')}<input name="date" type="date" required value="${esc(eb?eb.date:SCHED_DATE)}"></label><label>${L('Jam','Time')}<input name="time" type="time" value="${esc(eb?eb.time:'09:00')}"></label><label>Status<select name="status">${['Booked','DP Masuk','Selesai','Batal'].map(st=>`<option ${(eb?eb.status:'Booked')===st?'selected':''}>${st}</option>`).join('')}</select></label></div><div class="${eb?'mob-btn-2':''}" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button type="submit" class="btn sm" style="flex:1;justify-content:center">${ic(eb?'check':'plus',14)} ${eb?L('Simpan Perubahan','Save Changes'):L('Simpan Jadwal','Save Schedule')}</button>${eb?`<button type="button" class="btn sm ghost" data-a="cancelEditBooking">${L('Batal Edit','Cancel')}</button>`:''}</div></form><div class="card"><h3>${L('Agenda & Google Calendar','Agenda & Google Calendar')} (${sortedBookings.length})</h3><p class="mu" style="font-size:12px;margin:-4px 0 10px">${L('Jadwal tidak masuk otomatis ke Google Calendar — klik tombol + Google Cal atau Sync GCal untuk konfirmasi manual.','Events are not auto-added to Google Calendar — click + Google Cal or Sync GCal to confirm manually.')}</p>${sortedBookings.length ? `<ul style="padding:0;margin:0">${sortedBookings.map(b=>{const dt=b.date.replace(/-/g,'')+'T'+(b.time||'09:00').replace(':','')+'00';const gcal=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(b.title)}&dates=${dt}/${dt}&details=${encodeURIComponent('Klien: '+b.client)}&location=${encodeURIComponent(b.loc||'')}`;return `<li class="sched-item"><div class="sched-item-top"><div class="rb" style="min-width:0"><b>${esc(b.title)}</b>${b.delegated?` <span class="bdg s-wn" style="font-size:10px">${L('Delegasi','Delegated')}</span>`:''}<small style="display:block;margin-top:2px">${esc(b.date)} · ${esc(b.time||'09:00')} · ${esc(b.client)}${b.loc&&b.loc!=='-'?' · '+esc(b.loc):''}</small></div><div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"><span class="bdg s-${b.status==='Selesai'?'ok':b.status==='Batal'?'er':b.status==='DP Masuk'?'wn':'mu'}" style="font-size:10.5px">${esc(b.status||'Booked')}</span>${b.gcalSynced?`<span class="bdg s-ok" style="font-size:10.5px">✓ GCal</span>`:''}</div></div><div class="sched-acts"><div class="sched-acts-gcal"><a class="btn sm ghost" href="${gcal}" target="_blank" rel="noopener noreferrer">+ Google Cal</a>${(!isGuest()&&S.cfg.gasUrl)?`<button type="button" class="btn sm ghost" data-a="confirmGcalPush" data-v="${b.id}">${b.gcalSynced?L('Kirim Ulang GCal','Resend GCal'):L('Sync GCal','Sync GCal')}</button>`:''}</div><div class="sched-acts-sub"><button type="button" class="btn sm ghost" data-a="editBooking" data-v="${b.id}">${L('Edit','Edit')}</button><button type="button" class="btn sm ghost" data-a="dlIcs" data-v="${b.id}">.ics</button><button type="button" class="ib" style="width:34px;height:34px;flex:none" data-a="delBooking" data-v="${b.id}" aria-label="${L('Hapus','Delete')}">${ic('trash',14)}</button></div></div></li>`;}).join('')}</ul>` : emptyState('cal', L('Belum Ada Agenda Booking','No Scheduled Bookings'), L('Tambahkan jadwal liputan di formulir sebelah kiri untuk memantau bentrok & Google Calendar.','Add a booking on the left form to track conflicts & Google Calendar.'), 'focusBookForm', '', L('Buat Jadwal Pertama','Create First Schedule'))}</div></div>`;})()}`;
 }
 function taskDiffDays(due) {
@@ -2945,6 +3044,34 @@ function buildInvPreviewHtml() {
 function patchInvPreview() { const w = $('#invPreviewWrap'); if (w) w.innerHTML = buildInvPreviewHtml(); }
 
 function renderInvoice() {
+  if (isClient()) {
+    const tot = calcInvTotals(), v = S.vendor;
+    return `
+      <div class="guide-box">${L('<b>Invoice Resmi Studio:</b> Periksa rincian tagihan Anda di bawah, lalu unduh salinan JPEG/PDF atau konfirmasi pembayaran melalui WhatsApp resmi studio.','<b>Official Studio Invoice:</b> Review your billing details below, then download a JPEG/PDF copy or confirm payment via official Studio WhatsApp.')}</div>
+      <div class="cols">
+        <div class="card">
+          <h3>${L('Ringkasan Tagihan & Pembayaran','Billing & Payment Summary')}</h3>
+          <div class="pv" style="margin:0 0 12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+              <b>No. ${esc(INV.no)}</b>
+              <span class="bdg ${tot.due<=0?'s-ok':'s-wn'}">${tot.due<=0?L('Lunas','Paid'):L('Menunggu Pembayaran','Balance Due')}</span>
+            </div>
+            <div style="font-size:20px;font-weight:800;margin:4px 0">${rp(tot.due)}</div>
+            <small class="mu">${L('Klien','Client')}: <b>${esc(INV.clientName||'-')}</b> · ${L('Jatuh Tempo','Due Date')}: ${esc(fmtInvDate(INV.due))}</small>
+          </div>
+          <div style="margin-bottom:14px">
+            <small class="mu" style="display:block;font-weight:700;margin-bottom:4px">${L('Rekening Pembayaran Resmi','Official Payment Account')}</small>
+            <div class="pv" style="margin:0;white-space:pre-line;font-size:13px">${esc(v.bank||'-')}</div>
+          </div>
+          <div class="mob-btn-2" style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn sm" data-a="exportInvJpg">${ic('dl',15)} ${L('Ekspor JPEG','Export JPEG')}</button>
+            <button type="button" class="btn sm ghost" data-a="exportInvPdf">${ic('file',15)} ${L('Ekspor PDF','Export PDF')}</button>
+            <button type="button" class="btn sm ghost" style="flex:1" data-a="contactStudioWa">${ic('msg',15)} ${L('Konfirmasi Bayar (WA)','Confirm Payment (WA)')}</button>
+          </div>
+        </div>
+        <div id="invPreviewWrap">${buildInvPreviewHtml()}</div>
+      </div>`;
+  }
   return `
     <div class="guide-box">${L('<b>Editor Invoice (JPEG & PDF):</b> Isi data klien & item tagihan (atau tarik dari job tercatat), lalu ekspor ke JPEG atau PDF.','<b>Invoice Builder (JPEG & PDF):</b> Fill client & billing items (or pull from a logged job), then export to JPEG or PDF.')}</div>
     <div class="cols">
@@ -3602,9 +3729,9 @@ function renderHelp() {
   if (isClient()) {
     return `<div class="help-wrap"><div class="guide-box">${L('<b>Pusat Bantuan Portal Klien:</b> Panduan singkat memilih paket, mengecek jadwal tersedia, dan mengunduh invoice resmi.','<b>Client Portal Help Center:</b> Quick guide to browse packages, check schedules, and download official invoices.')}</div>
       <div class="card"><h3>${L('Panduan Klien','Client Guide')}</h3>
-        <div class="srow"><div><b>1. ${L('Pilih Paket Sesuai Acara','Choose Event Package')}</b><small class="mu">${L('Filter kategori (Wedding, Lamaran, Wisuda), baca fasilitas paket, lalu klik "Pilih Paket → Buat Invoice".','Filter categories, review deliverables, and click "Select → Create Invoice".')}</small></div><button type="button" class="btn sm ghost" data-a="go" data-v="catalog">${L('Lihat Paket','Browse Packages')}</button></div>
+        <div class="srow"><div><b>1. ${L('Pilih Paket Sesuai Acara','Choose Event Package')}</b><small class="mu">${L('Filter kategori (Wedding, Lamaran, Wisuda), baca fasilitas paket, lalu klik "Booking / Tanya Paket (WhatsApp)".','Filter categories, review deliverables, and click "Book / Ask Package (WhatsApp)".')}</small></div><button type="button" class="btn sm ghost" data-a="go" data-v="catalog">${L('Lihat Paket','Browse Packages')}</button></div>
         <div class="srow"><div><b>2. ${L('Cek Ketersediaan Jadwal','Check Schedule Availability')}</b><small class="mu">${L('Lihat agenda acara yang sudah terjadwal pada kalender studio.','Inspect booked studio dates on the schedule calendar.')}</small></div><button type="button" class="btn sm ghost" data-a="go" data-v="sched">${L('Cek Jadwal','Check Schedule')}</button></div>
-        <div class="srow"><div><b>3. ${L('Unduh Invoice Resmi (JPEG / PDF)','Download Official Invoice (JPEG / PDF)')}</b><small class="mu">${L('Lihat rincian tagihan, rekening pembayaran resmi, lalu unduh salinan JPEG atau PDF.','Review billing details, official bank account, and export JPEG or PDF.')}</small></div><button type="button" class="btn sm ghost" data-a="go" data-v="inv">${L('Buka Invoice','Open Invoice')}</button></div>
+        ${isBioGlobal() ? '' : `<div class="srow"><div><b>3. ${L('Unduh Invoice Resmi (JPEG / PDF)','Download Official Invoice (JPEG / PDF)')}</b><small class="mu">${L('Lihat rincian tagihan, rekening pembayaran resmi, lalu unduh salinan JPEG atau PDF.','Review billing details, official bank account, and export JPEG or PDF.')}</small></div><button type="button" class="btn sm ghost" data-a="go" data-v="inv">${L('Buka Invoice','Open Invoice')}</button></div>`}
       </div></div>`;
   }
   const glKeys = Object.keys(GL_DATA).filter(k => !HELP_Q || (k + ' ' + glLabel(k) + ' ' + glText(k)).toLowerCase().includes(HELP_Q.toLowerCase()));
@@ -3731,7 +3858,7 @@ function renderSettings() {
               <label>${L('Kunci Akses Unduhan Hasil','Final Download Lock')}<select id="cc_lock"><option value="auto" ${curLock==='auto'?'selected':''}>${L('Otomatis (Buka Setelah Lunas)','Auto (Unlock When Paid)')}</option><option value="locked" ${curLock==='locked'?'selected':''}>${L('Kunci Paksa (Admin Lock)','Force Lock')}</option><option value="unlocked" ${curLock==='unlocked'?'selected':''}>${L('Buka Paksa (Unlocked)','Force Unlock')}</option></select></label>
               <label>${L('Link Hasil Akhir / Google Drive (https://)','Final Delivery / Google Drive URL')}<input type="url" id="cc_dlurl" value="${esc(curUrl)}" placeholder="https://drive.google.com/..."></label>
             </div>
-            ${selBk ? `<div class="srow" style="margin-bottom:8px"><span>${L('Status Pembayaran Klien Ini (Lunas)','Payment Settled for This Client')}</span><div style="display:flex;align-items:center;gap:8px"><button type="button" class="btn sm ghost" data-a="copyClientLink" data-v="${esc(selBk.id)}">${L('Salin Link Portal Klien','Copy Client Portal Link')}</button><label class="tg"><input type="checkbox" id="cc_bk_paid" ${curPaid?'checked':''}><i></i></label></div></div>` : ''}
+            ${selBk ? `<div class="srow" style="margin-bottom:8px"><span>${L('Status Pembayaran Klien Ini (Lunas)','Payment Settled for This Client')}</span><div style="display:flex;align-items:center;gap:8px"><button type="button" class="btn sm ghost" data-a="copyClientLink" data-v="${esc(selBk.id)}">${L('Salin Magic Link Klien','Copy Client Magic Link')}</button><label class="tg"><input type="checkbox" id="cc_bk_paid" ${curPaid?'checked':''}><i></i></label></div></div>` : `<div class="srow" style="margin-bottom:8px;flex-wrap:wrap;gap:8px"><div><span>${L('Link Bio Global (Instagram / TikTok)','Global Bio Link (Instagram / TikTok)')}</span><small class="mu" style="display:block;font-size:11.5px">${L('Tanpa tombol ganti mode & tanpa App Token.','No mode-switch button & no App Token exposed.')}</small>${!String(v.wa||'').replace(/[^0-9]/g,'') ? `<span class="bdg s-wn" style="margin-top:4px;display:inline-block">${L('⚠ WhatsApp Studio belum diisi di Profil','⚠ Studio WhatsApp is empty in Profile')}</span>` : ''}</div><button type="button" class="btn sm" data-a="copyBioLink">${ic('link',14)} ${L('Salin Link Bio Global','Copy Global Bio Link')}</button></div>`}
           `;
         })()}
         <div class="g2" style="margin-top:6px">
@@ -4177,6 +4304,25 @@ function updateInspectNetPreview() {
   const nj = hr > 0 ? net / hr : 0;
   box.innerHTML = `${L('Omzet','Income')}: <b>${rp(inc)}</b>${crewFee?` · Fee Tim: <b>${rp(crewFee)}</b>`:''} · ${L('Estimasi Laba Bersih','Live Net Profit')}: <b class="${net>=0?'ok':'bad'}">${rp(net)}</b> <span class="mu">(${rp(nj)}/${L('jam','hr')})</span>`;
 }
+function openWaBookModal(opts = {}) {
+  const m = $('#pinModal'); if (!m) return; m.hidden = false;
+  const pkgs = (S.katalogLayanan || []).filter(k => k.showPublic !== false).map(k => `${k.name} (${rp(k.publicPrice, false)})`);
+  m.innerHTML = `<div class="modal-card" style="width:min(94vw,430px)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+      <h3 style="margin:0">${ic('msg',17)} ${L('Ajukan Booking via WhatsApp','Request Booking via WhatsApp')}</h3>
+      <button type="button" class="ib" style="width:32px;height:32px" data-a="closePin" aria-label="${L('Tutup','Close')}">${ic('x',15)}</button>
+    </div>
+    <p class="mu" style="margin:0 0 12px;font-size:12.5px">${L('Isi detail singkat di bawah agar admin studio bisa langsung mengecek jadwal dan membalas lebih cepat.','Fill brief details below so the studio admin can check availability and reply faster.')}</p>
+    <label>${L('Nama Anda','Your Name')}<input id="wb_name" placeholder="${L('Contoh: Kak Rina','e.g. Rina')}"></label>
+    <label>${L('Paket / Layanan','Package / Service')}<input id="wb_pkg" list="wb_pkg_list" value="${esc(opts.pkg||'')}" placeholder="${L('Pilih atau ketik kebutuhan...','Pick or type service...')}">${pkgs.length?`<datalist id="wb_pkg_list">${pkgs.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`:''}</label>
+    <label>${L('Perkiraan Tanggal Acara','Preferred Date')}<input id="wb_date" type="date" value="${esc(opts.date||localDateStr())}"></label>
+    <label>${L('Lokasi / Catatan Singkat (Opsional)','Location / Brief Note (Optional)')}<input id="wb_note" placeholder="${L('Contoh: Gedung Graha Kudus, pagi','e.g. Studio / Venue, morning')}"></label>
+    <div class="mob-btn-2" style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button type="button" class="btn sm ghost" data-a="closePin">${L('Batal','Cancel')}</button>
+      <button type="button" class="btn sm" data-a="sendWaBookForm">${ic('msg',14)} ${L('Kirim ke WhatsApp','Send to WhatsApp')}</button>
+    </div>
+  </div>`;
+}
 function showRoleModal() {
   const m = $('#pinModal'); if (!m) return; m.hidden = false;
   m.innerHTML = `<div class="modal-card"><h3 style="margin:0 0 8px">${L('Pilih Mode Akses (RBAC)','Select Access Mode (RBAC)')}</h3><p class="mu" style="font-size:12.5px;margin:0 0 12px">${L('Simulasikan tampilan Client/Kru atau kembali ke Mode Owner. Cache tampilan dibersihkan otomatis saat berpindah mode.','Preview Client/Crew view or return to Owner Mode. UI state is cleared on switch.')}</p><div style="display:flex;flex-direction:column;gap:8px">
@@ -4457,6 +4603,7 @@ function render() {
   applyThemeTokens(); applyTabBranding();
   const OWNER_ONLY = new Set(['settings','sum','ai','calc','catat','log','notif']);
   if (isGuest() && OWNER_ONLY.has(V)) V = 'home';
+  if (isBioGlobal() && V === 'inv') V = 'home';
   if (isClient()) { const cc = getClientCtrl(); if (V === 'tasks') V = 'home'; if (V === 'inv' && !cc.showBilling) V = 'home'; if (V === 'help' && !cc.showConcierge) V = 'home'; }
   try { sessionStorage.setItem('sl_last_view', JSON.stringify({ V, CALC_TAB, SET_TAB, SET_MOB_OPEN })); } catch (e) {}
   renderSide(); renderTabbar(); renderTop();
@@ -4477,8 +4624,8 @@ document.addEventListener('click', e => {
     if (V === 'catat' && CATAT_DIRTY && v !== 'catat') { showConfirm(L('Draf Belum Disimpan','Unsaved Draft'), L('Isian Catat Job belum disimpan. Tetap pindah halaman?','Job entry is not saved yet. Leave page anyway?'), doGo); return; }
     doGo();
   }
-  else if (a === 'scrollClientSop') { const dr=$('#mobDrawer'), ov=$('#mobDrawerOv'); if(dr) dr.hidden=true; if(ov) ov.hidden=true; V='home'; render(); setTimeout(()=>{ const el=$('.cl-stepper')||$('.sop-card'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); }, 60); }
-  else if (a === 'contactStudioWa') { const dr=$('#mobDrawer'), ov=$('#mobDrawerOv'); if(dr) dr.hidden=true; if(ov) ov.hidden=true; const wa=String(S.vendor?.wa||'').replace(/[^0-9]/g,''); if(wa) window.open('https://wa.me/'+wa, '_blank'); else { V='help'; render(); } }
+  else if (a === 'scrollClientSop') { const dr=$('#mobDrawer'), ov=$('#mobDrawerOv'); if(dr) dr.hidden=true; if(ov) ov.hidden=true; V='home'; render(); setTimeout(()=>{ const el=$('#clientSopCard')||$('.cl-stepper'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); }, 60); }
+  else if (a === 'contactStudioWa') { const dr=$('#mobDrawer'), ov=$('#mobDrawerOv'); if(dr) dr.hidden=true; if(ov) ov.hidden=true; const wa=String(S.vendor?.wa||'').replace(/[^0-9]/g,''); const studio=(S.vendor&&S.vendor.name)||'Studio'; if(wa) window.open(getStudioWaUrl(L(`Halo ${studio}, saya ingin berkonsultasi atau konfirmasi terkait sesi/tagihan saya.`,`Hello ${studio}, I would like to inquire or confirm regarding my session/invoice.`)), '_blank', 'noopener'); else { V='help'; render(); } }
   else if (a === 'contactExpiredWa') {
     const waNum = String(S.vendor?.wa || '').replace(/[^0-9]/g, '');
     const msg = L(
@@ -4634,7 +4781,7 @@ document.addEventListener('click', e => {
   else if (a === 'addKf') { const nm=($('#newKfName').value||'').trim(); if(!nm)return; if(S.katalogFreelance.some(x=>x.name.toLowerCase()===nm.toLowerCase())) return pushStack(L('Nama Sudah Ada','Duplicate Name'),nm,'warn'); S.katalogFreelance.push({id:uid(),name:nm,attend:Math.max(0.5,+$('#newKfAttend')?.value||6),trip:1,wait:0.5,edit:0,gearOwn:'Tidak (alat vendor)',km:25,usual:parseRp($('#newKfUsual')?.value)||150000}); save('add_kf'); render(); }
   else if (a === 'addMod') { const nm=($('#newModName').value||'').trim(); if(!nm)return; if(S.modifiers.some(x=>x.name.toLowerCase()===nm.toLowerCase())) return pushStack(L('Nama Sudah Ada','Duplicate Name'),nm,'warn'); const tp=$('#newModType')?.value||'Rp', val=Math.max(0,+$('#newModVal')?.value||(tp==='%'?0.1:100000)); if(tp==='%'&&val>2) return pushStack(L('Nilai % Harus Desimal','% Must Be Decimal'),L('Contoh: 0.15 untuk 15%','Example: 0.15 for 15%'),'warn'); S.modifiers.push({id:uid(),name:nm,type:tp,val,internalCost:0}); save('add_mod'); render(); }
   else if (a === 'addTpl') { const nm=($('#newTplName').value||'').trim(); if(!nm)return; if(S.templates.some(x=>x.name.toLowerCase()===nm.toLowerCase())) return pushStack(L('Nama Sudah Ada','Duplicate Name'),nm,'warn'); const md=$('#newTplMode')?.value||'Mandiri'; S.templates.push({id:uid(),name:nm,mode:md,svc:getSvcsForMode(md)[0]||'',estHours:6,estCost:100000,income:parseRp($('#newTplInc')?.value)||750000}); save('add_tpl'); render(); }
-  else if (a === 'toggleCollapse') { window._slUserToggledCollapse = true; const curCol = document.documentElement.dataset.collapsed === '1'; S.cfg.collapsed = curCol ? '' : '1'; document.documentElement.dataset.collapsed = S.cfg.collapsed; const chk = document.querySelector('[data-cfg-chk="collapsed"]'); if(chk) chk.checked = S.cfg.collapsed==='1'; clearTimeout(window._colSaveTmr); window._colSaveTmr = setTimeout(() => save(), 320); }
+  else if (a === 'toggleCollapse') { window._slUserToggledCollapse = true; const nextCol = document.documentElement.getAttribute('data-collapsed') !== '1'; S.sideCollapsed = nextCol; S.cfg.collapsed = nextCol ? '1' : ''; document.documentElement.setAttribute('data-collapsed', nextCol ? '1' : '0'); const chk = document.querySelector('[data-cfg-chk="collapsed"]'); if(chk) chk.checked = nextCol; clearTimeout(window._colSaveTmr); window._colSaveTmr = setTimeout(() => save(), 320); }
   else if (a === 'calcTab') { SUB_ANIM = true; CALC_TAB = v; render(); }
   else if (a === 'setTab') { SUB_ANIM = true; SET_TAB = v; SET_MOB_OPEN = true; render(); }
   else if (a === 'setBack') { SET_MOB_OPEN = false; render(); }
@@ -4648,14 +4795,28 @@ document.addEventListener('click', e => {
   else if (a === 'togglePrivacy') { S.privacyMode = !S.privacyMode; S._localUpdatedAt = Date.now(); save(); render(); if (S.cfg.anim !== 'none') { document.querySelectorAll('[data-a="togglePrivacy"]').forEach(b => { b.classList.remove('priv-pop'); void b.offsetWidth; b.classList.add('priv-pop'); setTimeout(() => b.classList.remove('priv-pop'), 360); }); } }
   else if (a === 'bookPackageWa') {
     const parts = String(v || '').split(':'); const price = Number(parts.pop() || 0); const pkgName = parts.join(':');
-    const studio = (S.vendor && S.vendor.name) || 'Studio';
-    const msg = L(`Halo ${studio}, saya tertarik dengan paket *${pkgName}* (${rp(price, false)}). Apakah jadwal masih tersedia?`, `Hello ${studio}, I'm interested in the *${pkgName}* package (${rp(price, false)}). Is the schedule available?`);
-    window.open(getStudioWaUrl(msg), '_blank', 'noopener');
+    openWaBookModal({ pkg: `${pkgName} (${rp(price, false)})`, date: SCHED_DATE || localDateStr() });
   }
   else if (a === 'bookSchedWa') {
+    openWaBookModal({ pkg: '', date: v || localDateStr() });
+  }
+  else if (a === 'sendWaBookForm') {
+    const waDigits = String((S.vendor && S.vendor.wa) || '').replace(/[^0-9]/g, '');
+    if (!waDigits) { pushStack(L('Nomor WA Studio Belum Diatur','Studio WhatsApp Not Set'), L('Silakan hubungi studio melalui Instagram atau email pada halaman Bantuan.','Please contact the studio via Instagram or email on the Help page.'), 'wn'); return; }
     const studio = (S.vendor && S.vendor.name) || 'Studio';
-    const msg = L(`Halo ${studio}, saya ingin menanyakan ketersediaan jadwal & booking untuk tanggal *${v || localDateStr()}*.`, `Hello ${studio}, I'd like to check schedule availability & book for *${v || localDateStr()}*.`);
-    window.open(getStudioWaUrl(msg), '_blank', 'noopener');
+    const nm = ($('#wb_name')?.value || '').trim();
+    const pk = ($('#wb_pkg')?.value || '').trim();
+    const dt = ($('#wb_date')?.value || '').trim();
+    const nt = ($('#wb_note')?.value || '').trim();
+    const lines = [
+      L(`Halo ${studio}, saya ingin menanyakan ketersediaan jadwal & booking:`, `Hello ${studio}, I would like to inquire about availability & booking:`),
+      nm ? `• ${L('Nama','Name')}: ${nm}` : '',
+      pk ? `• ${L('Paket','Package')}: *${pk}*` : '',
+      dt ? `• ${L('Tanggal Acara','Event Date')}: *${dt}*` : '',
+      nt ? `• ${L('Catatan/Lokasi','Notes/Location')}: ${nt}` : ''
+    ].filter(Boolean).join('\n');
+    $('#pinModal').hidden = true;
+    window.open(getStudioWaUrl(lines), '_blank', 'noopener');
   }
   else if (a === 'openRoleModal') { if (IS_PUBLIC_BIO_MODE) return; showRoleModal(); }
   else if (a === 'switchRole') {
@@ -4706,9 +4867,29 @@ document.addEventListener('click', e => {
   else if (a === 'clearOwnerPin') { S.ownerPin = ''; S.ownerPinHash = ''; save('profile_update'); render(); pushStack(L('PIN Dihapus','PIN Cleared'),'','ok'); }
   else if (a === 'clearLogo') { S.vendor.logoImg = ''; save('profile_update'); render(); pushStack(L('Logo Invoice Dihapus','Invoice Logo Removed'),'','ok'); }
   else if (a === 'clearBrandLogo') { S.cfg.brandLogo = ''; save('profile_update'); render(); pushStack(L('Logo Sidebar Dihapus','Sidebar Logo Removed'),'','ok'); }
-  else if (a === 'clCarCat') { CL_CAR_CAT = v; CL_CAR_IDX = 0; render(); }
-  else if (a === 'clCarStep') { const items = (S.portfolio||[]).filter(x => CL_CAR_CAT==='ALL'||(x.category||'Lainnya')===CL_CAR_CAT); if(items.length){ CL_CAR_IDX = (CL_CAR_IDX + (+v) + items.length) % items.length; render(); } }
-  else if (a === 'clSlideTo') { const ti = +v; if(ti === CL_CAR_IDX){ if(isFeatOn('showCatalog')){ CAT_FILTER='ALL'; V='catalog'; render(); } } else { CL_CAR_IDX = ti; render(); } }
+  else if (a === 'clCarCat') {
+    CL_CAR_CAT = v; CL_CAR_IDX = 0;
+    const sec = document.querySelector('.cl-gallery-sec');
+    if (sec) { sec.outerHTML = renderClientCarousel(); } else { render(); }
+  }
+  else if (a === 'clCarStep') {
+    const items = getClientPortfolioList();
+    if (items.length > 1) { CL_CAR_IDX = (CL_CAR_IDX + (+v) + items.length) % items.length; syncClientDeck(); }
+  }
+  else if (a === 'clSlideTo') {
+    if (window.__clDeckJustDragged) return;
+    const ti = +v;
+    const items = getClientPortfolioList();
+    if (ti === CL_CAR_IDX) {
+      if (isFeatOn('showCatalog')) {
+        const activeIt = items[CL_CAR_IDX];
+        CAT_FILTER = (activeIt && activeIt.category) ? normCat(activeIt.category) : 'ALL';
+        V = 'catalog'; render();
+      }
+    } else if (ti >= 0 && ti < items.length) {
+      CL_CAR_IDX = ti; syncClientDeck();
+    }
+  }
   else if (a === 'addPortfolio') {
     const ttl = ($('#pf_title')?.value||'').trim(), cat = normCat($('#pf_cat')?.value), img = ($('#pf_img')?.value||'').trim();
     if (!ttl) { pushStack(L('Judul Wajib Diisi','Title Required'),'','warn'); return; }
@@ -5258,13 +5439,18 @@ ${tag}` : tag;
   else if (a === 'copyClientLink') {
     const base = (location.origin && location.origin !== 'null') ? (location.origin + location.pathname) : 'https://hellokhafproject-blip.github.io/smart-log/';
     const b = S.bookings.find(x => x.id === v || x.client === v || x.title === v);
-    const qGas = S.cfg.gasUrl ? `&gas=${encodeURIComponent(S.cfg.gasUrl)}` : ''; const qTok = S.cfg.appToken ? `&tok=${encodeURIComponent(S.cfg.appToken)}` : '';
+    const qGas = S.cfg.gasUrl ? `&gas=${encodeURIComponent(S.cfg.gasUrl)}` : '';
     if (b) {
       if (!b.accessKey) { b.accessKey = genAccessKey(); save('client_key'); }
-      copyTextSafe(`${base}?role=client&pid=${encodeURIComponent(b.id)}&key=${encodeURIComponent(b.accessKey)}${qGas}${qTok}`, L('Magic Link Klien Disalin','Client Magic Link Copied'));
+      copyTextSafe(`${base}?role=client&pid=${encodeURIComponent(b.id)}&key=${encodeURIComponent(b.accessKey)}${qGas}`, L('Magic Link Klien Disalin (Tanpa Token Admin)','Client Magic Link Copied (Token-Free)'));
     } else {
-      copyTextSafe(`${base}?role=client&client=${encodeURIComponent(v||'')}${qGas}${qTok}`, L('Link Portal Klien Disalin','Client Portal Link Copied'));
+      copyTextSafe(`${base}?role=client&client=${encodeURIComponent(v||'')}${qGas}`, L('Link Portal Klien Disalin','Client Portal Link Copied'));
     }
+  }
+  else if (a === 'copyBioLink') {
+    const base = (location.origin && location.origin !== 'null') ? (location.origin + location.pathname) : 'https://hellokhafproject-blip.github.io/smart-log/';
+    const qGas = S.cfg.gasUrl ? `&gas=${encodeURIComponent(S.cfg.gasUrl)}` : '';
+    copyTextSafe(`${base}?role=client${qGas}`, L('Link Bio Global Disalin (Aman untuk Publik)','Global Bio Link Copied (Public-Safe)'));
   }
   else if (a === 'copyPairUrl') {
     const base = (location.origin && location.origin !== 'null') ? (location.origin + location.pathname) : 'https://hellokhafproject-blip.github.io/smart-log/';
@@ -5895,6 +6081,10 @@ try {
       IS_PUBLIC_BIO_MODE = true;
       S.jobs = []; S.logs = []; S.tasks = []; S.invoices = []; S.gearOwned = []; S.overhead = []; S.trash = []; S.ownerPin = ''; S.ownerPinHash = '';
       if (S.cfg) { S.cfg.appToken = ''; S.cfg.geminiKey = ''; }
+      try {
+        const bui = JSON.parse(sessionStorage.getItem('sl_bio_ui') || 'null');
+        if (bui) { if (bui.theme) S.theme = bui.theme; if (bui.lang) S.lang = bui.lang; }
+      } catch (_) {}
     }
   } else if (!isClient()) {
     sessionStorage.setItem('sl_owner_authed', '1');
@@ -5902,8 +6092,8 @@ try {
   if (vParam) V = vParam;
   else { try { const lv = JSON.parse(sessionStorage.getItem('sl_last_view') || 'null'); if (lv && lv.V) { V = lv.V; if (lv.CALC_TAB) CALC_TAB = lv.CALC_TAB; if (lv.SET_TAB) SET_TAB = lv.SET_TAB; if (typeof lv.SET_MOB_OPEN === 'boolean') SET_MOB_OPEN = lv.SET_MOB_OPEN; } } catch (e) {} }
   const tParam = (usp.get('tok') || '').trim();
-  if (tParam) { S.cfg.appToken = tParam; save(); }
-  if (gParam) { S.cfg.gasUrl = gParam; save(rParam==='client' ? '' : 'pair_url'); }
+  if (tParam && !IS_PUBLIC_BIO_MODE) { S.cfg.appToken = tParam; save(); }
+  if (gParam) { S.cfg.gasUrl = gParam; if (!IS_PUBLIC_BIO_MODE) save(rParam==='client' ? '' : 'pair_url'); }
   // gasUrl configured privately by owner in Settings -> Data & Cloud (never hardcoded in public repo)
 } catch (e) {}
 if (!S.seeded && !S.jobs.length && !S.logs.length) seedInitialData();
@@ -5949,14 +6139,86 @@ window.addEventListener('touchend', e => {
   }
   SW_X0 = 0; SW_Y0 = 0; SW_TARGET = null;
 }, { passive:true });
-window.addEventListener('touchstart', e => { if (e.target && e.target.closest && e.target.closest('#clStage')) CL_SWIPE_X = e.touches[0].clientX; }, { passive:true });
-window.addEventListener('touchend', e => {
-  if (CL_SWIPE_X && V === 'home' && isClient()) {
-    const dx = e.changedTouches[0].clientX - CL_SWIPE_X;
-    if (Math.abs(dx) > 40) { const step = dx < 0 ? 1 : -1; const items = (S.portfolio||[]).filter(x => CL_CAR_CAT==='ALL'||(x.category||'Lainnya')===CL_CAR_CAT); if(items.length){ CL_CAR_IDX = (CL_CAR_IDX + step + items.length) % items.length; render(); } }
+let CL_DECK_DRAG = null, CL_WHEEL_LOCK = 0;
+window.addEventListener('pointerdown', e => {
+  const st = e.target && e.target.closest && e.target.closest('#clStage');
+  if (!st || V !== 'home' || !isClient()) return;
+  if (getClientPortfolioList().length <= 1) return;
+  CL_DECK_DRAG = { x0: e.clientX, y0: e.clientY, dx: 0, active: false };
+});
+window.addEventListener('pointermove', e => {
+  if (!CL_DECK_DRAG) {
+    const sl = e.target && e.target.closest && e.target.closest('#clStage .cl-slide');
+    if (sl && V === 'home' && isClient()) {
+      const hi = +sl.dataset.v;
+      if (hi !== window.__clHoverIdx) { window.__clHoverIdx = hi; syncClientDeck(0, hi); }
+    } else if (window.__clHoverIdx !== -1 && V === 'home' && isClient()) {
+      window.__clHoverIdx = -1; syncClientDeck(0, -1);
+    }
+    return;
   }
-  CL_SWIPE_X = 0;
-}, { passive:true });
+  const dx = e.clientX - CL_DECK_DRAG.x0, dy = e.clientY - CL_DECK_DRAG.y0;
+  if (!CL_DECK_DRAG.active) {
+    if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+      CL_DECK_DRAG.active = true;
+      const st = $('#clStage'); if (st) st.classList.add('is-dragging');
+    } else if (Math.abs(dy) > 12) { CL_DECK_DRAG = null; return; }
+  }
+  if (CL_DECK_DRAG.active) {
+    CL_DECK_DRAG.dx = dx;
+    syncClientDeck(dx, -1);
+  }
+});
+const finishClDrag = () => {
+  if (!CL_DECK_DRAG) return;
+  const st = $('#clStage'); if (st) st.classList.remove('is-dragging');
+  const { dx, active } = CL_DECK_DRAG;
+  CL_DECK_DRAG = null;
+  if (active) {
+    window.__clDeckJustDragged = true;
+    setTimeout(() => { window.__clDeckJustDragged = false; }, 120);
+    const list = getClientPortfolioList();
+    if (list.length > 1 && Math.abs(dx) > 36) {
+      const step = dx < 0 ? 1 : -1;
+      CL_CAR_IDX = (CL_CAR_IDX + step + list.length) % list.length;
+    }
+    syncClientDeck(0, -1);
+  }
+};
+window.addEventListener('pointerup', finishClDrag);
+window.addEventListener('pointercancel', finishClDrag);
+window.addEventListener('wheel', e => {
+  const st = e.target && e.target.closest && e.target.closest('#clStage');
+  if (!st || V !== 'home' || !isClient()) return;
+  const list = getClientPortfolioList();
+  if (list.length <= 1) return;
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 18) {
+    e.preventDefault();
+    const now = Date.now();
+    if (now - CL_WHEEL_LOCK < 260) return;
+    CL_WHEEL_LOCK = now;
+    CL_CAR_IDX = (CL_CAR_IDX + (e.deltaX > 0 ? 1 : -1) + list.length) % list.length;
+    syncClientDeck(0, -1);
+  }
+}, { passive: false });
+window.addEventListener('keydown', e => {
+  if (V !== 'home' || !isClient()) return;
+  const st = document.activeElement && document.activeElement.id === 'clStage';
+  if (!st) return;
+  const list = getClientPortfolioList();
+  if (list.length <= 1) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    CL_CAR_IDX = (CL_CAR_IDX + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length;
+    syncClientDeck(0, -1);
+  }
+});
+let CL_DECK_RESIZE_TMR = null;
+window.addEventListener('resize', () => {
+  if (V !== 'home' || !isClient() || !$('#clStage')) return;
+  clearTimeout(CL_DECK_RESIZE_TMR);
+  CL_DECK_RESIZE_TMR = setTimeout(() => { if (V === 'home' && isClient()) syncClientDeck(0, -1); }, 120);
+}, { passive: true });
 window.addEventListener('touchstart', e => { PTR_Y0 = window.scrollY === 0 ? e.touches[0].clientY : 0; }, { passive:true });
 window.addEventListener('touchend', e => {
   if (PTR_Y0 > 0 && window.scrollY === 0 && e.changedTouches[0].clientY - PTR_Y0 > 95 && S.cfg.gasUrl && navigator.onLine) {
