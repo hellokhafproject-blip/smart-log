@@ -1197,28 +1197,94 @@ input[type="time"]{
 }
 
 @media (min-width: 768px) {
-  .side-bg { display: none !important; }
-  .app { display: block !important; padding-left: var(--sidew) !important; padding-bottom: 0 !important; transition: padding-left 280ms cubic-bezier(0.2, 0, 0, 1) !important; overflow-x: hidden; }
+  /* 60fps Pure GPU Gemini-Style Sidebar (Zero width/padding-left layout thrash) */
+  .app { display: block !important; padding-left: 72px !important; padding-bottom: 0 !important; overflow-x: clip; }
   [data-role="client"] .app { padding-left: 0 !important; }
+  [data-role="client"] .side-bg { display: none !important; }
   .tabbar, .mob-only, #mobile-nav-scrim { display: none !important; }
   .desk-only { display: revert !important; }
-  .main { width: 100% !important; max-width: none !important; margin: 0 auto !important; padding: 0 clamp(18px, 2vw, 32px) 36px !important; transform: none !important; }
-  .side { display: flex !important; flex-direction: column; gap: 4px; position: fixed !important; left: 0; top: 0; bottom: 0; z-index: 110 !important; width: var(--sidew) !important; height: 100vh; height: 100dvh; padding: 18px 12px; background: var(--pn) !important; border-right: 1px solid var(--ln) !important; overflow-x: hidden; overflow-y: auto; transition: width 280ms cubic-bezier(0.2, 0, 0, 1) !important; }
+  .side-bg {
+    display: block !important;
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 256px;
+    background: var(--pn);
+    border-right: 1px solid var(--ln);
+    box-shadow: 12px 0 32px rgba(0,0,0,.22);
+    z-index: 109 !important;
+    pointer-events: none;
+    transform: translateX(0);
+    transition: transform 300ms cubic-bezier(0.2, 0, 0, 1), box-shadow 300ms ease;
+    will-change: transform;
+  }
+  [data-collapsed="1"] .side-bg {
+    transform: translateX(-184px);
+    box-shadow: none;
+  }
+  .side {
+    display: flex !important;
+    flex-direction: column;
+    gap: 4px;
+    position: fixed !important;
+    left: 0; top: 0; bottom: 0;
+    z-index: 110 !important;
+    width: 256px !important;
+    height: 100vh; height: 100dvh;
+    padding: 18px 12px;
+    background: transparent !important;
+    border-right: 0 !important;
+    overflow-x: hidden;
+    overflow-y: auto;
+    transition: width 0s linear 0s !important;
+  }
+  [data-collapsed="1"] .side {
+    width: 72px !important;
+    transition: width 0s linear 300ms !important;
+  }
+  .main {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 auto !important;
+    padding: 0 clamp(18px, 2vw, 32px) 36px !important;
+    transform: translateX(0);
+    transition: transform 300ms cubic-bezier(0.2, 0, 0, 1);
+    will-change: transform;
+  }
   .side .logo { display: flex; align-items: center; justify-content: flex-start; gap: 12px; margin: 0 0 14px; padding: 0; }
   .side-tog { flex: none; width: 48px; height: 40px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: flex-start; border: 0; background: transparent; color: var(--tx); border-radius: 12px; cursor: pointer; }
-  .side .ni { display: flex; align-items: center; position: relative; width: 100%; justify-content: flex-start; padding: 0 12px 0 0 !important; min-height: 44px; gap: 0 !important; border: 0; border-radius: 12px; color: var(--mu); font-weight: 600; font-size: 13.5px; white-space: nowrap; background: transparent !important; cursor: pointer; overflow: visible !important; }
+  .side .ni { display: flex; align-items: center; position: relative; width: 232px; justify-content: flex-start; padding: 0 12px 0 0 !important; min-height: 44px; gap: 0 !important; border: 0; border-radius: 12px; color: var(--mu); font-weight: 600; font-size: 13.5px; white-space: nowrap; background: transparent !important; cursor: pointer; overflow: visible !important; }
   .side .ni.on { color: var(--on); }
-  .side .ni::before { content: ''; position: absolute; inset: 0; border-radius: 12px; background: var(--pr); opacity: 0; z-index: -1; transition: opacity 100ms ease; }
+  .side .ni::before { content: ''; position: absolute; inset: 0; border-radius: 12px; background: var(--pr); opacity: 0; z-index: -1; transition: opacity 120ms ease; }
   .side .ni.on::before { opacity: 1; }
   .side .ni:not(.on):hover::before { background: var(--p2); opacity: 1; }
+  [data-collapsed="1"] .side .ni::before { clip-path: inset(0 184px 0 0 round 12px); }
   .side .ni > svg { width: 20px; height: 20px; padding: 0 14px; box-sizing: content-box !important; flex-shrink: 0; }
   .side .logo-brand { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; }
-  .side .ni > span:not(.dot), .side .lbl, .side .logo-brand { white-space: nowrap; transition: opacity 140ms ease-out, transform 180ms cubic-bezier(0.2, 0, 0, 1); }
+  .side .ni > span:not(.dot), .side .lbl, .side .logo-brand {
+    white-space: nowrap;
+    opacity: 1;
+    transform: translateX(0);
+    transition: opacity 200ms ease 50ms, transform 280ms cubic-bezier(0.2, 0, 0, 1) 30ms;
+  }
   .side .lbl { font-size: 11px; font-weight: 700; color: var(--mu); margin: 10px 0 4px; padding: 0 14px; text-transform: uppercase; letter-spacing: .06em; }
   [data-collapsed="1"] .side .logo-brand,
   [data-collapsed="1"] .side .lbl,
-  [data-collapsed="1"] .side .ni > span:not(.dot) { opacity: 0; transform: translateX(-6px); pointer-events: none; }
+  [data-collapsed="1"] .side .ni > span:not(.dot) {
+    opacity: 0;
+    transform: translateX(-10px);
+    pointer-events: none;
+    transition: opacity 110ms ease 0s, transform 160ms ease 0s;
+  }
   [data-collapsed="1"] .side .ni .dot { position: absolute; top: 4px; right: auto; left: 32px; min-width: 16px; height: 16px; font-size: 10px; }
+}
+@media (min-width: 1100px) {
+  .main {
+    width: calc(100% - 184px) !important;
+    transform: translateX(92px) !important;
+  }
+  [data-collapsed="1"] .main {
+    transform: translateX(0) !important;
+  }
 }
 
 @media (min-width: 768px) and (max-width: 960px) {
@@ -1267,9 +1333,11 @@ input[type="time"]{
 }
 
 @media (min-width: 1920px) {
-  .app { max-width: none !important; margin: 0 !important; padding-left: var(--sidew) !important; }
-  .main { max-width: 1680px !important; width: 100% !important; margin: 0 auto !important; transform: none !important; }
+  .app { max-width: none !important; margin: 0 !important; padding-left: 72px !important; }
+  .main { max-width: 1680px !important; width: calc(100% - 184px) !important; margin: 0 auto !important; transform: translateX(92px) !important; }
+  [data-collapsed="1"] .main { transform: translateX(0) !important; }
   [data-role="client"] .app { padding-left: 0 !important; }
+  [data-role="client"] .main { width: 100% !important; transform: none !important; }
 }
 
 /* ==================== v2.9.13–v2.9.14 Mobile Header Compaction, Blur Search Modal & Dynamic Island ==================== */
@@ -1532,4 +1600,51 @@ input[type="time"]{
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* ==================== v2.9.14 Tablet 2-Row Header (GPU Overlay Sidebar Keeps Body Full-Width) ==================== */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .top {
+    align-items: flex-start;
+    gap: 10px 14px;
+    padding: 14px 20px 12px;
+    margin: 0 -20px;
+  }
+  .top .ttl { flex: 1 1 0; min-width: 0; order: 1; }
+  .top-actions { display: contents !important; }
+  .top-status#topStatus {
+    order: 2;
+    flex: 0 1 auto;
+    align-self: flex-start;
+    margin-top: 2px;
+    flex-wrap: nowrap;
+  }
+  .top-ctrl-row {
+    order: 3;
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .top-ctrl-row .srch-wrap {
+    flex: 1 1 auto;
+    min-width: 160px;
+    max-width: 340px;
+    margin-right: auto;
+  }
+  .top-ctrl-row .srch { width: 100% !important; max-width: none !important; }
+  .top-ctrl-row .ib, .top-ctrl-row .lang-btn { flex: none; width: 38px; height: 38px; }
+}
+
+/* Pixel-aligned inline action button matching select/input height inside .g2 */
+.set-inline-btn {
+  width: 100%;
+  min-height: 44px !important;
+  height: 44px;
+  margin-top: 6px;
+  justify-content: center;
+  border-radius: 12px;
+  font-size: 13.5px !important;
+  padding: 0 14px !important;
 }

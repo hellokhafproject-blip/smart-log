@@ -22,12 +22,7 @@ html.sl-skip-launch #app-launch-screen{display:none!important}
 .top-status{min-width:0;flex-shrink:1;max-width:100%}
 .save-pill,.conn-pill{min-width:0;flex-shrink:1;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 @media(min-width:768px) and (max-width:960px){.top-status #saveBadge{display:none!important}}
-@media(min-width:768px) and (max-width:1024px){
-  .top-actions{flex:1 1 auto;min-width:0;justify-content:flex-end;gap:6px!important}
-  .top-ctrl-row{flex:1 1 auto;min-width:0;justify-content:flex-end;flex-wrap:nowrap}
-  .top-ctrl-row .srch-wrap{flex:1 1 120px;min-width:96px;max-width:210px}
-  .top-ctrl-row .ib{flex:none;width:38px;height:38px}
-}
+
 </style>
 <script>
 (function(){try{
@@ -3655,16 +3650,14 @@ function renderSettings() {
         </div>
         <div class="g2">
           <label>${L('Ikon Tab Browser (Favicon)','Browser Tab Icon (Favicon)')}<select data-cfg="tabIcon"><option value="none" ${(c.tabIcon||'none')==='none'?'selected':''}>${L('Tanpa Ikon (Teks Saja — Default)','Text Only (No Icon — Default)')}</option><option value="cam" ${c.tabIcon==='cam'?'selected':''}>${L('Ikon Kamera Studio','Studio Camera Icon')}</option><option value="initials" ${c.tabIcon==='initials'?'selected':''}>${L('Inisial Brand (2 Huruf)','Brand Initials Badge')}</option><option value="logo" ${c.tabIcon==='logo'?'selected':''}>${L('Logo Kustom / Invoice','Custom / Invoice Logo')}</option></select></label>
-          <div style="display:flex;align-items:flex-end;padding-bottom:2px">
-            <button type="button" class="btn sm ghost" style="width:100%;justify-content:center" data-a="setTab" data-v="theme">${ic('palette',14)} ${L('Atur Logo & Identitas Brand di Tampilan & Tema','Manage Brand Logo in Appearance')}</button>
-          </div>
+          <label>${L('Logo & Identitas Brand','Brand Logo & Identity')}<button type="button" class="btn ghost set-inline-btn" data-a="setTab" data-v="theme">${ic('palette',14)} ${L('Atur di Tampilan & Tema','Manage in Appearance')}</button></label>
         </div>
         <div class="g2">
           <label>${L('Nama Bisnis','Business Name')}<input data-vnd="name" value="${esc(v.name)}" placeholder="${L('Contoh: Kudus Studio Foto','e.g. Kudus Photo Studio')}"></label>
           <label>Email<input type="email" data-vnd="email" value="${esc(v.email)}" placeholder="${L('Contoh: halo@studio.id','e.g. hello@studio.id')}"></label>
           <label>Instagram<input data-vnd="ig" value="${esc(v.ig)}" placeholder="${L('Contoh: @kudusstudio.id','e.g. @kudusstudio.id')}"></label>
           <label>WhatsApp Studio<input data-vnd="wa" inputmode="tel" value="${esc(v.wa||'')}" placeholder="${L('Contoh: 6281234567890','e.g. 6281234567890')}"></label>
-          <label>${L('Alamat Studio','Studio Address')}<input data-vnd="addr" value="${esc(v.addr)}" placeholder="${L('Contoh: Kab. Kudus, Jawa Tengah','e.g. Kudus, Central Java')}"></label>
+          <label style="grid-column:1 / -1">${L('Alamat Studio','Studio Address')}<input data-vnd="addr" value="${esc(v.addr)}" placeholder="${L('Contoh: Kab. Kudus, Jawa Tengah','e.g. Kudus, Central Java')}"></label>
         </div>
         <label>${L('Rekening Bank / E-Wallet','Bank / E-Wallet')}<textarea data-vnd="bank" rows="3" style="min-height:80px;line-height:1.45" placeholder="${L('Contoh: BCA 1234567890 a.n. Studio','e.g. Bank Account / Payment Details')}">${esc(v.bank)}</textarea></label>
         <div class="g2" style="margin-top:10px">
