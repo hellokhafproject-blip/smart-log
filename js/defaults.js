@@ -137,7 +137,7 @@ function defaultState() {
       showHero:true, showKpi:true, showAgenda:true, showCalc:true, showCatalog:true, showCatat:true, showLog:true, showSched:true, showTasks:true, showInv:true, showAi:false, showSum:true, showNotif:true, showHelp:true,
       brandName:'Smart Log', brandIcon:'cam', brandLogo:'', brandPreset:'cam', brandRecDot:'#EF4444', launchTitle:'SMART LOG', launchSub:'by KHAF PROJECT', tabTitle:'', tabIcon:'none',
       clientCtrl:{ showProgress:true, showBilling:true, lockDownload:'auto', showPortfolio:true, showConcierge:true, sessionStage:2, deliveryUrl:'' }, heroIdx:0, heroColor:'', heroImg:'', heroOverlay:0.45, heroTitle:'', heroSub:'', tabStyle:'classic', moodboard:'studio-default', lastDarkMoodboard:'studio-default',
-      nOk:true, nSt:true, autoNotif:true, autoSave:true, daily:true, dailyHour:18, gasUrl:'', webhookUrl:'', geminiKey:'', geminiModel:'gemini-3.8-flash', geminiCustomModel:'', aiPersona:'tactical_copilot', hasBackendAiKey:false
+      nOk:true, nSt:true, autoNotif:true, autoSave:true, daily:true, dailyHour:18, gasUrl:'', webhookUrl:'', geminiKey:'', geminiModel:'gemini-3.8-flash', geminiCustomModel:'', aiPersona:'tactical_copilot', hasBackendAiKey:false, invPrefix:'KP-', invQuote:'', timeGuardOn:true, workStartHour:7, workEndHour:21, clientSessionDays:60, sopKeepDays:14, aiPromptSys:'', aiPromptExtra:''
     },
     gearOwned:[
       { id:'g1', name:'Mini PC Geekom IT13 (i7, 32GB)', cat:'Komputer', price:9900000, buyDate:'2024-03-08', lifeMo:48, resPct:0.15, photoPct:0.70, active:true },

@@ -922,11 +922,12 @@ let SELECTED_LOG_ID = null;
 let CHARTS = {};
 let AI_MSGS = [{ role:'bot', text:'Halo! Saya Smart Assistant berbasis data bisnis Anda. Tanyakan soal profit bulan ini, layanan paling cuan, invoice belum lunas, atau minta saya buatkan teks quotation & follow-up WhatsApp klien.' }];
 
-const kpFromDate = iso => { const [y,m,d] = (iso || localDateStr()).split('-'); return `KP-${d}${m}${y.slice(2)}`; };
+const kpFromDate = iso => { const [y,m,d] = (iso || localDateStr()).split('-'); const pfx = ((typeof S !== 'undefined' && S.cfg && S.cfg.invPrefix) ? String(S.cfg.invPrefix).trim() : 'KP-') || 'KP-'; return `${pfx}${d}${m}${y.slice(2)}`; };
 const fmtInvDate = iso => { if(!iso) return '-'; const dt = new Date(iso + 'T00:00:00'); return isNaN(dt) ? iso : dt.toLocaleDateString(S.lang==='en'?'en-US':'id-ID',{day:'2-digit',month:'short',year:'numeric'}); };
 function defaultInv() {
   const today = localDateStr(), due = localDateStr(new Date(Date.now()+86400000*3));
-  return { no:kpFromDate(today), date:today, due, clientName:'', clientWa:'', clientIg:'', clientAddr:'', discount:0, dp:0, items:[], quote:`Terima kasih atas kepercayaan Anda kepada ${S.vendor.name} untuk mengabadikan momen berharga ini. Salam hangat, Tim ${S.vendor.name}.` };
+  const customQ = (typeof S !== 'undefined' && S.cfg && S.cfg.invQuote) ? String(S.cfg.invQuote).trim() : '';
+  return { no:kpFromDate(today), date:today, due, clientName:'', clientWa:'', clientIg:'', clientAddr:'', discount:0, dp:0, items:[], quote: customQ || `Terima kasih atas kepercayaan Anda kepada ${S.vendor.name} untuk mengabadikan momen berharga ini. Salam hangat, Tim ${S.vendor.name}.` };
 }
 let INV = defaultInv();
 
@@ -3787,6 +3788,10 @@ function renderSettings() {
           <label style="grid-column:1 / -1">${L('Alamat Studio','Studio Address')}<input data-vnd="addr" value="${esc(v.addr)}" placeholder="${L('Contoh: Kab. Kudus, Jawa Tengah','e.g. Kudus, Central Java')}"></label>
         </div>
         <label>${L('Rekening Bank / E-Wallet','Bank / E-Wallet')}<textarea data-vnd="bank" rows="3" style="min-height:80px;line-height:1.45" placeholder="${L('Contoh: BCA 1234567890 a.n. Studio','e.g. Bank Account / Payment Details')}">${esc(v.bank)}</textarea></label>
+        <div class="g2" style="margin-top:8px">
+          <label>${L('Awalan Nomor Invoice','Invoice Number Prefix')}<input data-cfg="invPrefix" maxlength="12" value="${esc(c.invPrefix||'KP-')}" placeholder="KP-"></label>
+          <label>${L('Catatan Footer Default Invoice','Default Invoice Footer Note')}<input data-cfg="invQuote" value="${esc(c.invQuote||'')}" placeholder="${L('Kosongkan = teks ucapan studio otomatis','Empty = auto studio thank-you note')}"></label>
+        </div>
         <div class="g2" style="margin-top:10px">
           <label>${L('Teks Logo Invoice','Invoice Logo Text')} ${hp('logoText')}<textarea data-vnd="logoText" rows="2" placeholder="STUDIO">${esc(v.logoText)}</textarea></label>
           <div class="pv" style="margin:0;display:flex;flex-direction:column;justify-content:center;gap:6px">
@@ -3814,6 +3819,18 @@ function renderSettings() {
         <div class="srow">
           <span>${L('Bahasa (ID / EN)','Language (ID / EN)')}</span>
           <div class="pills" style="margin:0"><button type="button" class="pill ${S.lang==='id'?'on':''}" data-a="setLang" data-v="id">Indonesia</button><button type="button" class="pill ${S.lang==='en'?'on':''}" data-a="setLang" data-v="en">English</button></div>
+        </div>
+        <div class="srow" style="flex-wrap:wrap;gap:10px">
+          <div>
+            <span>${L('Jam Operasional Smart Assistant','Smart Assistant Business Hours')}</span>
+            <div class="mu" style="font-size:11px;margin-top:2px">${L('Pengingat etika waktu saat menyusun follow-up / quotation di luar jam kerja.','Time-etiquette reminder when drafting follow-ups outside working hours.')}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <input type="number" min="0" max="23" step="1" data-cfg="workStartHour" value="${Number.isFinite(+c.workStartHour)?+c.workStartHour:7}" style="width:68px;min-height:36px;margin:0;text-align:center" title="${L('Jam Mulai (0–23)','Start Hour (0–23)')}">
+            <span class="mu" style="font-size:12px">s/d</span>
+            <input type="number" min="0" max="23" step="1" data-cfg="workEndHour" value="${Number.isFinite(+c.workEndHour)?+c.workEndHour:21}" style="width:68px;min-height:36px;margin:0;text-align:center" title="${L('Jam Tutup (0–23)','End Hour (0–23)')}">
+            <label class="tg"><input type="checkbox" data-cfg-chk-bool="timeGuardOn" ${c.timeGuardOn!==false?'checked':''}><i></i></label>
+          </div>
         </div>
         <div class="srow" style="flex-wrap:wrap">
           <div>
@@ -3867,14 +3884,20 @@ function renderSettings() {
           <div class="srow"><span>${L('Tampilkan Tagihan & Invoice','Show Billing & Invoice')}</span><label class="tg"><input type="checkbox" data-cc-chk="showBilling" ${c.clientCtrl?.showBilling!==false?'checked':''}><i></i></label></div>
           <div class="srow"><span>${L('Tampilkan Bantuan Klien','Show Client Concierge')}</span><label class="tg"><input type="checkbox" data-cc-chk="showConcierge" ${c.clientCtrl?.showConcierge!==false?'checked':''}><i></i></label></div>
         </div>
+        <div class="g2" style="margin-top:8px">
+          <label>${L('Masa Berlaku Link Klien (Hari)','Client Link Expiry (Days)')}<input type="number" min="7" max="365" step="1" data-cfg="clientSessionDays" value="${Math.min(365,Math.max(7,+c.clientSessionDays||60))}" placeholder="60"></label>
+          <label>${L('Retensi Link Hasil SOP (Hari Kerja)','SOP Delivery Retention (Workdays)')}<input type="number" min="1" max="365" step="1" data-cfg="sopKeepDays" value="${Math.min(365,Math.max(1,+c.sopKeepDays||14))}" placeholder="14"></label>
+        </div>
+        <label style="margin-top:6px">${L('Judul Kecil Hero Portal Client (Opsional)','Client Portal Hero Eyebrow Title (Optional)')}<input data-cfg="heroTitle" value="${esc(c.heroTitle||'')}" placeholder="${L('Default: Smart Log Studio Suite','Default: Smart Log Studio Suite')}"></label>
       </div>
       ${renderSopAdminPanel(false)}
       <div class="card">
         <h3>${L('Galeri Portofolio Client (Carousel)','Client Portfolio Gallery (Carousel)')} (${(S.portfolio||[]).length})</h3>
-        ${(S.portfolio||[]).map((pf,pi)=>`<div class="srow"><div style="flex:1;min-width:180px"><b>${esc(pf.title)}</b> <span class="bdg s-mu" style="font-size:10.5px">${esc(pf.category)}</span><br><small class="mu">${esc(pf.caption||'')}</small></div><button type="button" class="ib" style="width:32px;height:32px" data-a="delPortfolio" data-v="${pi}" aria-label="${L('Hapus','Delete')}">${ic('trash',14)}</button></div>`).join('')}
+        ${(S.portfolio||[]).map((pf,pi)=>`<div class="srow" style="align-items:flex-start;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><input value="${esc(pf.title)}" data-pf="title:${pi}" style="margin:0;min-height:34px;font-weight:600;flex:1;min-width:140px" placeholder="${L('Judul','Title')}"><span class="bdg s-mu" style="font-size:10.5px">${esc(pf.category)}</span></div><input value="${esc(pf.caption||'')}" data-pf="caption:${pi}" style="margin:0;min-height:32px;font-size:12px" placeholder="${L('Deskripsi singkat / caption...','Short caption...')}"></div><div style="display:flex;gap:4px;align-items:center"><button type="button" class="ib" style="width:30px;height:30px" data-a="pfUp" data-v="${pi}" ${pi===0?'disabled':''} aria-label="${L('Geser Atas','Move Up')}">↑</button><button type="button" class="ib" style="width:30px;height:30px" data-a="pfDown" data-v="${pi}" ${pi===(S.portfolio||[]).length-1?'disabled':''} aria-label="${L('Geser Bawah','Move Down')}">↓</button><button type="button" class="ib" style="width:32px;height:32px" data-a="delPortfolio" data-v="${pi}" aria-label="${L('Hapus','Delete')}">${ic('trash',14)}</button></div></div>`).join('')}
         <div class="gear-add">
           <label>${L('Judul Karya','Work Title')}<input id="pf_title" placeholder="${L('Contoh: Prewed Pantai','e.g. Beach Prewed')}"></label>
           <label>${L('Kategori','Category')}<input id="pf_cat" list="mst_cat_list" placeholder="Wedding / Prewed"></label>
+          <label>${L('Caption Singkat (Opsional)','Short Caption (Optional)')}<input id="pf_cap" placeholder="${L('Cerita singkat sesi...','Short session note...')}"></label>
           <label>${L('URL Foto (Opsional)','Photo URL (Optional)')}<input type="url" id="pf_img" placeholder="https://..."></label>
           <button type="button" class="btn sm" data-a="addPortfolio">${ic('plus',14)} ${L('Tambah','Add')}</button>
         </div>
@@ -3982,7 +4005,12 @@ function renderSettings() {
           <label style="margin:0">${L('Jam Hadir','Attend Hrs')}<input id="newKfAttend" type="number" min="0.5" step="0.5" placeholder="6" style="margin:4px 0 0"></label>
           <label style="margin:0">${L('Tarif Umum (Rp)','Usual Rate')}<input id="newKfUsual" class="rp-inp" type="text" inputmode="numeric" placeholder="150.000" style="margin:4px 0 0"></label>
           <button type="button" class="btn" style="width:100%" data-a="addKf">${ic('plus',15)} ${L('Tambah Peran','Add Role')}</button>
-        </div></div>`;
+        </div></div>
+        ${(()=>{
+          const flEntries = Object.entries(S.freelancerRates||{}).filter(([,val])=>val && val.name && (!mq || val.name.toLowerCase().includes(mq)));
+          if (!flEntries.length) return '';
+          return `<div class="mst-add" style="margin-top:14px"><b style="font-size:13px;display:block;margin-bottom:4px">${L('Memori Tarif Deal Kru Eksternal','Saved External Crew Deal Rates')} (${flEntries.length})</b><p class="mu" style="font-size:11.5px;margin:0 0 8px">${L('Otomatis terisi dari Catat Job untuk autocomplete. Ubah atau hapus jika ada salah ketik.','Auto-recorded from Log Job for autocomplete. Edit or delete typos.')}</p>${flEntries.map(([fk,fv])=>`<div class="srow" style="gap:8px;flex-wrap:wrap"><div style="flex:1;min-width:150px"><b>${esc(fv.name)}</b> <small class="mu">${esc(fv.role||'')}</small></div><div style="display:flex;align-items:center;gap:6px"><div class="rp-box" style="width:140px"><span class="rp-pfx">Rp</span><input class="rp-inp" type="text" inputmode="numeric" data-flr="${esc(fk)}" value="${fmtNum(fv.fee||0)}" style="min-height:34px"></div><button type="button" class="ib" style="width:32px;height:32px" data-a="delFlRate" data-v="${esc(fk)}" aria-label="${L('Hapus','Delete')}">${ic('trash',14)}</button></div></div>`).join('')}</div>`;
+        })()}`;
     } else if (MASTER_TAB==='modifier') {
       const rows = S.modifiers.map((x,i)=>({x,i})).filter(({x})=>!mq||x.name.toLowerCase().includes(mq));
       mb = `<p class="mu" style="font-size:12.5px;margin:0 0 12px">${L('Tambahan harga (Add-on) di Kalkulator. <b>Penting:</b> Untuk jenis <b>%</b>, isi desimal (contoh: <code>0.10</code> = +10%, <code>0.35</code> = +35%). Untuk <b>Rp</b>, isi nominal penuh (contoh: <code>500000</code>).','Price add-ons in Calculator. <b>Note:</b> For <b>%</b>, enter decimal (<code>0.10</code> = +10%). For <b>Rp</b>, enter full amount.')}</p>
@@ -4197,6 +4225,7 @@ function renderSettings() {
             <button type="button" class="btn sm ghost" style="justify-content:center" data-a="clearSamples">${L('Mulai Nol','Start Fresh')}</button>
             <button type="button" class="btn sm danger" style="justify-content:center" data-a="resetAll">${L('Reset Data','Reset')}</button>
           </div>
+          ${c.gasUrl ? `<button type="button" class="btn sm ghost" style="width:100%;margin-top:8px;justify-content:center" data-a="runArchiveOldRecords">${L('Arsipkan Data Selesai > 1 Tahun ke Sheets','Archive Completed Data > 1 Year to Sheets')}</button>` : ''}
         </div>
         <div class="card" style="margin:0">
           <h3>${L('Konektor Cloud (Apps Script & Webhook)','Cloud Connectors (Apps Script & Webhook)')}</h3>
@@ -4240,6 +4269,17 @@ function renderSettings() {
           </div>
           ${c.geminiModel==='custom'?`<label>${L('Kode Model Custom','Custom Model ID')}<input data-cfg="geminiCustomModel" value="${esc(c.geminiCustomModel||'')}" placeholder="e.g. gemini-3.8-flash"></label>`:''}
           <button type="button" class="btn sm" style="margin-top:8px" data-a="saveAiConfig">${L('Simpan Konfigurasi AI ke Backend','Save AI Config to Backend')}</button>
+          <details style="margin-top:10px;border:1px solid var(--ln);border-radius:12px;padding:10px 12px">
+            <summary style="cursor:pointer;font-size:13px;font-weight:700">${L('Editor AI_System_Prompt (Google Sheets)','AI_System_Prompt Editor (Google Sheets)')}</summary>
+            <div style="margin-top:8px">
+              <label style="font-size:12px">${L('Instruksi Utama (System_Instruction)','System Instruction')}<textarea id="aiPromptSysInp" data-cfg="aiPromptSys" rows="3" placeholder="${L('Kosongkan atau muat dari Sheets...','Leave empty or load from Sheets...')}">${esc(c.aiPromptSys||'')}</textarea></label>
+              <label style="font-size:12px;margin-top:6px">${L('Catatan Tambahan (Catatan_Tambahan)','Additional Notes')}<textarea id="aiPromptExtraInp" data-cfg="aiPromptExtra" rows="2" placeholder="${L('Contoh: Selalu tawarkan opsi DP 30-50%...','e.g. Always offer 30-50% deposit...')}">${esc(c.aiPromptExtra||'')}</textarea></label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                <button type="button" class="btn sm ghost" data-a="loadPromptSheet">${L('Muat dari Sheets','Load from Sheets')}</button>
+                <button type="button" class="btn sm" data-a="savePromptSheet">${L('Simpan Prompt ke Sheets','Save Prompt to Sheets')}</button>
+              </div>
+            </div>
+          </details>
           <hr style="border:0;border-top:1px solid var(--ln);margin:14px 0">
           <h4 style="margin:0 0 6px;font-size:14px">${L('Instalasi Aplikasi (Mobile & Tablet)','App Installation (Mobile & Tablet)')}</h4>
           ${DEFERRED_INSTALL_PROMPT
@@ -4891,14 +4931,17 @@ document.addEventListener('click', e => {
     }
   }
   else if (a === 'addPortfolio') {
-    const ttl = ($('#pf_title')?.value||'').trim(), cat = normCat($('#pf_cat')?.value), img = ($('#pf_img')?.value||'').trim();
+    const ttl = ($('#pf_title')?.value||'').trim(), cat = normCat($('#pf_cat')?.value), cap = ($('#pf_cap')?.value||'').trim(), img = ($('#pf_img')?.value||'').trim();
     if (!ttl) { pushStack(L('Judul Wajib Diisi','Title Required'),'','warn'); return; }
     if (img && !Validate.url(img)) { pushStack(L('URL Foto Tidak Valid','Invalid Photo URL'),L('Gunakan https:// atau kosongkan.','Use https:// or leave empty.'),'er'); return; }
     S.portfolio = S.portfolio || [];
-    S.portfolio.push({ id:uid(), category:cat, title:ttl, caption:L('Portofolio pilihan studio.','Curated studio portfolio.'), img:img.replace(/["'()\\]/g,''), grad:'linear-gradient(135deg,#2b2d42,#6a47e0)' });
+    S.portfolio.push({ id:uid(), category:cat, title:ttl, caption:cap || L('Portofolio pilihan studio.','Curated studio portfolio.'), img:img.replace(/["'()\\]/g,''), grad:'linear-gradient(135deg,#2b2d42,#6a47e0)' });
     save('client_ctrl'); render(); pushStack(L('Portofolio Ditambahkan','Portfolio Added'), ttl, 'ok');
   }
+  else if (a === 'pfUp') { const i=+v; if(S.portfolio && i>0 && i<S.portfolio.length){ [S.portfolio[i-1],S.portfolio[i]]=[S.portfolio[i],S.portfolio[i-1]]; save('client_ctrl'); render(); } }
+  else if (a === 'pfDown') { const i=+v; if(S.portfolio && i>=0 && i<S.portfolio.length-1){ [S.portfolio[i],S.portfolio[i+1]]=[S.portfolio[i+1],S.portfolio[i]]; save('client_ctrl'); render(); } }
   else if (a === 'delPortfolio') { if(S.portfolio && S.portfolio[+v]){ S.portfolio.splice(+v,1); save('client_ctrl'); render(); } }
+  else if (a === 'delFlRate') { if(S.freelancerRates && S.freelancerRates[v]){ delete S.freelancerRates[v]; save('edit_fl_rate'); render(); pushStack(L('Histori Tarif Dihapus','Crew Rate Deleted'),'','info'); } }
   else if (a === 'saveProfileSync') {
     const pi = $('#ownerPinInp');
     if (pi) {
@@ -5227,6 +5270,54 @@ ${tag}` : tag;
     } else {
       pushStack(L('Konfigurasi AI Tersimpan Lokal','AI Config Saved Locally'), getActiveAiModel(), 'ok');
     }
+  }
+  else if (a === 'loadPromptSheet') {
+    const gasUrl = Validate.url(S.cfg.gasUrl);
+    if (!navigator.onLine) return showOfflineOverlay();
+    if (!gasUrl) return pushStack(L('URL Cloud Kosong','Cloud URL Empty'), L('Isi Apps Script URL terlebih dahulu.','Enter Apps Script URL first.'), 'warn');
+    setBtnBusy(btn, true, L('Memuat...','Loading...'));
+    const tok = S.cfg.appToken || '';
+    CloudAdapter.requestWithRetry(gasUrl, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({ action:'GET_PROMPT', role:S.roleMode, ownerPin:S.ownerPin, appToken:tok, token:tok }) })
+      .then(r=>r.json()).then(res=>{
+        if (res && res.ok) {
+          S.cfg.aiPromptSys = res.systemInstruction || '';
+          S.cfg.aiPromptExtra = res.extraNote || '';
+          save('ai_prompt_load'); render();
+          pushStack(L('Prompt Dimuat dari Sheets','Prompt Loaded from Sheets'),'','ok');
+        } else {
+          const msg = (res && (res.error || res.message)) || L('Gagal memuat prompt. Pastikan Code.gs sudah versi terbaru.','Failed to load prompt. Ensure Code.gs is updated.');
+          pushStack(L('Gagal Memuat Prompt','Prompt Load Failed'), msg, 'er');
+        }
+      }).catch(()=>pushStack(L('Gagal Terhubung ke Cloud','Cloud Connection Failed'),'','er')).finally(()=>setBtnBusy(btn,false));
+  }
+  else if (a === 'savePromptSheet') {
+    const gasUrl = Validate.url(S.cfg.gasUrl);
+    if (!navigator.onLine) return showOfflineOverlay();
+    if (!gasUrl) return pushStack(L('URL Cloud Kosong','Cloud URL Empty'), L('Isi Apps Script URL terlebih dahulu.','Enter Apps Script URL first.'), 'warn');
+    const sysVal = ($('#aiPromptSysInp')?.value ?? S.cfg.aiPromptSys ?? '').trim();
+    const extraVal = ($('#aiPromptExtraInp')?.value ?? S.cfg.aiPromptExtra ?? '').trim();
+    S.cfg.aiPromptSys = sysVal; S.cfg.aiPromptExtra = extraVal; save('ai_prompt_save');
+    setBtnBusy(btn, true, L('Menyimpan...','Saving...'));
+    const tok = S.cfg.appToken || '';
+    CloudAdapter.requestWithRetry(gasUrl, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({ action:'UPDATE_PROMPT', role:S.roleMode, ownerPin:S.ownerPin, appToken:tok, token:tok, systemInstruction:sysVal, extraNote:extraVal }) })
+      .then(r=>r.json()).then(res=>{
+        if (res && res.ok) pushStack(L('AI_System_Prompt Tersimpan','AI_System_Prompt Saved'), L('Berhasil diperbarui di Google Sheets.','Updated in Google Sheets.'), 'ok');
+        else pushStack(L('Gagal Menyimpan Prompt','Prompt Save Failed'), (res && (res.error || res.message)) || L('Pastikan Code.gs sudah di-deploy versi terbaru.','Ensure Code.gs is deployed to the latest version.'), 'er');
+      }).catch(()=>pushStack(L('Gagal Terhubung ke Cloud','Cloud Connection Failed'),'','er')).finally(()=>setBtnBusy(btn,false));
+  }
+  else if (a === 'runArchiveOldRecords') {
+    const gasUrl = Validate.url(S.cfg.gasUrl);
+    if (!navigator.onLine) return showOfflineOverlay();
+    if (!gasUrl) return pushStack(L('URL Cloud Kosong','Cloud URL Empty'),'','warn');
+    showConfirm(L('Arsipkan Data > 1 Tahun?','Archive Data > 1 Year?'), L('Log dan proyek selesai yang berumur lebih dari 365 hari di Google Sheets akan dipindahkan ke sheet Riwayat_Arsip.','Completed logs and projects older than 365 days in Google Sheets will be moved to Riwayat_Arsip.'), () => {
+      setBtnBusy(btn, true, L('Mengarsipkan...','Archiving...'));
+      const tok = S.cfg.appToken || '';
+      CloudAdapter.requestWithRetry(gasUrl, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({ action:'ARCHIVE_OLD_RECORDS', role:S.roleMode, ownerPin:S.ownerPin, appToken:tok, token:tok }) })
+        .then(r=>r.json()).then(res=>{
+          if (res && res.ok) pushStack(L('Arsip Tahunan Selesai','Annual Archive Complete'), `${res.totalArchived||0} ${L('rekaman dipindahkan ke','records moved to')} ${res.sheet||'Riwayat_Arsip'}`, 'ok');
+          else pushStack(L('Arsip Gagal','Archive Failed'), (res && (res.error || res.message)) || L('Pastikan Code.gs sudah di-deploy versi terbaru.','Ensure Code.gs is deployed to the latest version.'), 'er');
+        }).catch(()=>pushStack(L('Gagal Terhubung ke Cloud','Cloud Connection Failed'),'','er')).finally(()=>setBtnBusy(btn,false));
+    });
   }
   else if (a === 'askAi') { sendAiQuery(v); }
   else if (a === 'addInvItem') { INV.items.push({desc:'',qty:1,rate:0}); save('inv_edit'); render(); }
@@ -5687,7 +5778,9 @@ document.addEventListener('change', e => {
   else if (d.cfgChk) { S.cfg[d.cfgChk]=el.checked?'1':''; save('cfg_update'); render(); }
   else if (d.cfgChkBool) { S.cfg[d.cfgChkBool]=el.checked; save('cfg_update'); render(); }
   else if (d.brand) { const b = getBrand(); b[d.brand] = el.value; syncBrandMirrors(); syncLaunchScreenVisuals(); save('theme_update'); const pt = $('#brandPrevTitle'), ps = $('#brandPrevSub'); if (pt) pt.textContent = b.title || 'SMART LOG'; if (ps) ps.textContent = b.subtitle || 'by KHAF PROJECT'; }
-  else if (d.cfg) { let nv = el.type==='checkbox'?el.checked:(el.type==='number'&&el.value!==''?+el.value:el.value); if(d.cfg==='goalJobs') nv=Math.max(1,Math.round(+nv||1)); if(d.cfg==='heroImg'){ const raw=String(nv||'').trim(); if(raw&&!Validate.url(raw)){ pushStack(L('URL Gambar Tidak Valid','Invalid Image URL'),L('Gunakan URL diawali https:// atau http://','Use a URL starting with https:// or http://'),'er'); el.value=''; return; } nv=raw.replace(/["'()\\]/g,''); } S.cfg[d.cfg]=nv; save('cfg_update'); render(); }
+  else if (d.pf) { const [k,i]=d.pf.split(':'); if(S.portfolio && S.portfolio[+i]){ S.portfolio[+i][k]=el.value; save('client_ctrl'); } }
+  else if (d.flr) { if(S.freelancerRates && S.freelancerRates[d.flr]){ S.freelancerRates[d.flr].fee=Math.max(0,parseRp(el.value)); S.freelancerRates[d.flr].updatedAt=Date.now(); save('edit_fl_rate'); } }
+  else if (d.cfg) { let nv = el.type==='checkbox'?el.checked:(el.type==='number'&&el.value!==''?+el.value:el.value); if(d.cfg==='goalJobs') nv=Math.max(1,Math.round(+nv||1)); if(d.cfg==='workStartHour'||d.cfg==='workEndHour') nv=Math.min(23,Math.max(0,Math.round(+nv||0))); if(d.cfg==='clientSessionDays') nv=Math.min(365,Math.max(7,Math.round(+nv||60))); if(d.cfg==='sopKeepDays') nv=Math.min(365,Math.max(1,Math.round(+nv||14))); if(d.cfg==='invPrefix') nv=String(nv||'').trim().slice(0,12)||'KP-'; if(d.cfg==='heroImg'){ const raw=String(nv||'').trim(); if(raw&&!Validate.url(raw)){ pushStack(L('URL Gambar Tidak Valid','Invalid Image URL'),L('Gunakan URL diawali https:// atau http://','Use a URL starting with https:// or http://'),'er'); el.value=''; return; } nv=raw.replace(/["'()\\]/g,''); } S.cfg[d.cfg]=nv; save('cfg_update'); render(); }
   else if (d.tier) { S.cfg.tiers[d.tier]=+el.value||0; save('edit_tier'); render(); }
   else if (d.mkl) { const [k,i]=d.mkl.split(':'); const oldN=S.katalogLayanan[+i].name; S.katalogLayanan[+i][k]=k==='category'?normCat(el.value):(k==='name'||k==='deliverables'||k==='diff')?el.value.trim():Math.max(0,+el.value||0); if(k==='name'&&oldN!==el.value.trim()){ S.templates.forEach(tp=>{if(tp.svc===oldN)tp.svc=el.value.trim();}); if(C_JOB.svc===oldN)C_JOB.svc=el.value.trim(); } save('edit_kl'); if(V==='settings')render(); }
   else if (d.mklChk) { const [k,i]=d.mklChk.split(':'); S.katalogLayanan[+i][k]=el.checked; save('edit_kl_chk'); if(V==='settings')render(); }

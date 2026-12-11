@@ -72,11 +72,17 @@
     const q = String(qText || '').toLowerCase();
     const isEn = S.lang === 'en';
     const curHr = new Date().getHours();
+    const cfg = (S && S.cfg) || {};
+    const guardOn = cfg.timeGuardOn !== false;
+    const sHr = Number.isFinite(+cfg.workStartHour) ? Math.min(23, Math.max(0, Math.round(+cfg.workStartHour))) : 7;
+    const eHr = Number.isFinite(+cfg.workEndHour) ? Math.min(23, Math.max(0, Math.round(+cfg.workEndHour))) : 21;
+    const isQuiet = guardOn && (sHr < eHr ? (curHr < sHr || curHr >= eHr) : (curHr < sHr && curHr >= eHr));
+    const hrsLbl = `${String(sHr).padStart(2, '0')}:00–${String(eHr).padStart(2, '0')}:00`;
     const timeGuard =
-      !isEn && (curHr < 7 || curHr >= 21)
-        ? `\n\nCatatan Etika Waktu (${String(curHr).padStart(2, '0')}:00): Saat ini di luar jam kerja etis (07:00–21:00). Sebaiknya jadwalkan pengiriman pesan ini besok pagi pukul 08:00–09:00 agar tetap profesional.`
-        : isEn && (curHr < 7 || curHr >= 21)
-          ? `\n\nTime Etiquette Note (${String(curHr).padStart(2, '0')}:00): Outside standard hours (07:00–21:00). Schedule sending for tomorrow morning 08:00–09:00.`
+      !isEn && isQuiet
+        ? `\n\nCatatan Etika Waktu (${String(curHr).padStart(2, '0')}:00): Saat ini di luar jam kerja etis (${hrsLbl}). Sebaiknya jadwalkan pengiriman pesan ini saat jam operasional agar tetap profesional.`
+        : isEn && isQuiet
+          ? `\n\nTime Etiquette Note (${String(curHr).padStart(2, '0')}:00): Outside standard hours (${hrsLbl}). Schedule sending during business hours.`
           : '';
 
     const now = new Date();
