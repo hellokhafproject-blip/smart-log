@@ -1149,14 +1149,14 @@ input[type="time"]{
 }
 
 @media (min-width: 768px) {
-  /* Velvety Semi-Fade Sidebar Choreography (260px <-> 68px, 420ms) */
+  /* Velvety Zero-Shift Sidebar Choreography (260px <-> 68px, 480ms) */
   .side-bg { display: none !important; }
   .app {
     display: block !important;
     padding-left: var(--sidew) !important;
     padding-bottom: 0 !important;
     overflow-x: clip;
-    transition: padding-left 420ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+    transition: padding-left 480ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
   html.side-animating .app { will-change: padding-left; }
   html.side-animating .side { will-change: width; }
@@ -1180,7 +1180,7 @@ input[type="time"]{
     overflow-x: hidden !important;
     overflow-y: auto;
     contain: layout style;
-    transition: width 420ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+    transition: width 480ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
   .main {
     width: 100% !important;
@@ -1244,42 +1244,58 @@ input[type="time"]{
   .side .ni > svg { width: 20px; height: 20px; padding: 0 12px; box-sizing: content-box !important; flex-shrink: 0; }
   .side .logo-brand {
     display: flex; align-items: center; gap: 10px; min-width: 0; white-space: nowrap;
-    opacity: 1; transform: translateX(0);
-    transition: opacity 300ms cubic-bezier(0.16, 1, 0.3, 1) 110ms, transform 320ms cubic-bezier(0.16, 1, 0.3, 1) 110ms;
+    opacity: 1;
+    transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1) 140ms;
   }
   .side .ni > span:not(.dot) {
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 12px;
-    opacity: 1; transform: translateX(0);
-    transition: opacity 300ms cubic-bezier(0.16, 1, 0.3, 1) 110ms, transform 320ms cubic-bezier(0.16, 1, 0.3, 1) 110ms;
+    opacity: 1;
+    transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1) 140ms;
   }
   .side .lbl {
+    position: relative;
     width: 100%;
     min-width: 0;
+    height: 20px;
+    line-height: 20px;
     white-space: nowrap;
     overflow: hidden;
     font-size: 11px;
     font-weight: 700;
     color: var(--mu);
-    max-height: 28px;
     margin: 10px 0 4px;
     padding: 0 12px;
     text-transform: uppercase;
     letter-spacing: .06em;
     opacity: 1;
-    transition: opacity 280ms ease 120ms, max-height 380ms cubic-bezier(0.16, 1, 0.3, 1), margin 380ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: opacity 280ms ease 140ms, color 240ms ease 140ms;
+  }
+  .side .lbl::after {
+    content: '';
+    position: absolute;
+    left: 12px; top: 50%;
+    width: 20px; height: 1px;
+    background: var(--ln);
+    opacity: 0;
+    transition: opacity 240ms ease;
+    pointer-events: none;
   }
   [data-collapsed="1"] .side .ni .dot { position: absolute; top: 4px; right: auto; left: 28px; min-width: 16px; height: 16px; font-size: 10px; }
   [data-collapsed="1"] .side .logo-brand {
-    opacity: 0; transform: translateX(-8px); pointer-events: none;
-    transition: opacity 220ms cubic-bezier(0.4, 0, 0.2, 1), transform 260ms cubic-bezier(0.4, 0, 0.2, 1);
+    opacity: 0; pointer-events: none;
+    transition: opacity 240ms cubic-bezier(0.4, 0, 0.2, 1);
   }
   [data-collapsed="1"] .side .ni > span:not(.dot) {
-    opacity: 0; transform: translateX(-8px); pointer-events: none;
-    transition: opacity 220ms cubic-bezier(0.4, 0, 0.2, 1), transform 260ms cubic-bezier(0.4, 0, 0.2, 1);
+    opacity: 0; pointer-events: none;
+    transition: opacity 240ms cubic-bezier(0.4, 0, 0.2, 1);
   }
   [data-collapsed="1"] .side .lbl {
-    opacity: 0; max-height: 0; margin: 2px 0; padding: 0 12px; pointer-events: none;
-    transition: opacity 200ms ease, max-height 360ms cubic-bezier(0.16, 1, 0.3, 1), margin 360ms cubic-bezier(0.16, 1, 0.3, 1);
+    color: transparent; pointer-events: none;
+    transition: color 200ms ease;
+  }
+  [data-collapsed="1"] .side .lbl::after {
+    opacity: 0.7;
+    transition: opacity 280ms ease 160ms;
   }
 }
 [data-anim="none"] .app,

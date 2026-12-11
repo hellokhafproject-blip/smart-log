@@ -13,7 +13,7 @@
 <link rel="manifest" id="appManifest" href="./manifest.json">
 <title>Smart Log &amp; Studio Suite V2</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<link rel="stylesheet" href="./css/app.css?v=2.9.23">
+<link rel="stylesheet" href="./css/app.css?v=2.9.24">
 <style>
 html[data-device-tier="4"] .main{max-width:1680px}
 html[data-input-mode="touch"] .desktop-kbd{display:none!important}
@@ -4822,7 +4822,7 @@ document.addEventListener('click', e => {
   else if (a === 'addKf') { const nm=($('#newKfName').value||'').trim(); if(!nm)return; if(S.katalogFreelance.some(x=>x.name.toLowerCase()===nm.toLowerCase())) return pushStack(L('Nama Sudah Ada','Duplicate Name'),nm,'warn'); S.katalogFreelance.push({id:uid(),name:nm,attend:Math.max(0.5,+$('#newKfAttend')?.value||6),trip:1,wait:0.5,edit:0,gearOwn:'Tidak (alat vendor)',km:25,usual:parseRp($('#newKfUsual')?.value)||150000}); save('add_kf'); render(); }
   else if (a === 'addMod') { const nm=($('#newModName').value||'').trim(); if(!nm)return; if(S.modifiers.some(x=>x.name.toLowerCase()===nm.toLowerCase())) return pushStack(L('Nama Sudah Ada','Duplicate Name'),nm,'warn'); const tp=$('#newModType')?.value||'Rp', val=Math.max(0,+$('#newModVal')?.value||(tp==='%'?0.1:100000)); if(tp==='%'&&val>2) return pushStack(L('Nilai % Harus Desimal','% Must Be Decimal'),L('Contoh: 0.15 untuk 15%','Example: 0.15 for 15%'),'warn'); S.modifiers.push({id:uid(),name:nm,type:tp,val,internalCost:0}); save('add_mod'); render(); }
   else if (a === 'addTpl') { const nm=($('#newTplName').value||'').trim(); if(!nm)return; if(S.templates.some(x=>x.name.toLowerCase()===nm.toLowerCase())) return pushStack(L('Nama Sudah Ada','Duplicate Name'),nm,'warn'); const md=$('#newTplMode')?.value||'Mandiri'; S.templates.push({id:uid(),name:nm,mode:md,svc:getSvcsForMode(md)[0]||'',estHours:6,estCost:100000,income:parseRp($('#newTplInc')?.value)||750000}); save('add_tpl'); render(); }
-  else if (a === 'toggleCollapse') { window._slUserToggledCollapse = true; const R = document.documentElement; R.classList.add('side-animating'); clearTimeout(window._colAnimTmr); window._colAnimTmr = setTimeout(() => R.classList.remove('side-animating'), 460); const nextCol = R.getAttribute('data-collapsed') !== '1'; S.sideCollapsed = nextCol; S.cfg.collapsed = nextCol ? '1' : ''; R.setAttribute('data-collapsed', nextCol ? '1' : '0'); const chk = document.querySelector('[data-cfg-chk="collapsed"]'); if(chk) chk.checked = nextCol; clearTimeout(window._colSaveTmr); window._colSaveTmr = setTimeout(() => save(), 480); }
+  else if (a === 'toggleCollapse') { window._slUserToggledCollapse = true; const R = document.documentElement; R.classList.add('side-animating'); clearTimeout(window._colAnimTmr); window._colAnimTmr = setTimeout(() => R.classList.remove('side-animating'), 520); const nextCol = R.getAttribute('data-collapsed') !== '1'; S.sideCollapsed = nextCol; S.cfg.collapsed = nextCol ? '1' : ''; R.setAttribute('data-collapsed', nextCol ? '1' : '0'); const chk = document.querySelector('[data-cfg-chk="collapsed"]'); if(chk) chk.checked = nextCol; clearTimeout(window._colSaveTmr); window._colSaveTmr = setTimeout(() => save(), 540); }
   else if (a === 'calcTab') { SUB_ANIM = true; CALC_TAB = v; render(); }
   else if (a === 'setTab') { SUB_ANIM = true; SET_TAB = v; SET_MOB_OPEN = true; render(); }
   else if (a === 'setBack') { SET_MOB_OPEN = false; render(); }
