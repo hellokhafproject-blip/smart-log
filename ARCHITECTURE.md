@@ -1,6 +1,6 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.9.19`
+* **App Version**: `2.9.20`
 
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 
@@ -12,21 +12,21 @@
 
 | File | Role | Size | 
 | ----- | ----- | ----- | 
-| `index.html` (`smart-log-v2.html`) | Core SPA shell: 13 rute UI, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel`, Privacy Mode, PIN 30s Cooldown, Isolasi `?role=client`, Self-Check 6 Lapisan, `domPageSize` pagination, `canvasExportScale`, PWA standalone splash bypass, LWW `conflictsSkipped` + riwayat `S.notifs`, monitor kuota `localStorage` (`>70%`), dynamic `beforeunload`, Quick Overtime & Kasbon Kru | 6,217 lines (\~873.5 KB) | 
-| `css/app.css` | Stylesheet utama SPA (5 tema + `--nav-shadow`, Mini-Rail Sidebar, Dedicated Tablet `768–1199px`, Universal Tactile `:active`, Frosted Topbar, 144px 7-Stop Mobile Scrim + Micro-Blur, 4-Style Ambient Navbar Shadow, Push Sidebar Tablet `768–1199px`, Menu `More` 1-Kolom + Blur, Modal & Glassmorphism) | 1,675 lines (\~112.1 KB) | 
+| `index.html` (`smart-log-v2.html`) | Core SPA shell: 13 rute UI, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel`, Privacy Mode, PIN 30s Cooldown, Isolasi `?role=client`, Self-Check 6 Lapisan, `domPageSize` pagination, `canvasExportScale`, PWA standalone splash bypass, LWW `conflictsSkipped` + riwayat `S.notifs`, monitor kuota `localStorage` (`>70%`), dynamic `beforeunload`, Quick Overtime & Kasbon Kru | 6,329 lines (\~886.6 KB) | 
+| `css/app.css` | Stylesheet utama SPA (5 tema + `--nav-shadow`, Mini-Rail Sidebar, Dedicated Tablet `768–1199px`, Universal Tactile `:active`, Frosted Topbar, 144px 7-Stop Mobile Scrim + Micro-Blur, 4-Style Ambient Navbar Shadow, Push Sidebar Tablet `768–1199px`, Menu `More` 1-Kolom + Blur, Modal & Glassmorphism) | 1,690 lines (\~113.1 KB) | 
 | `manifest.json` | Static PWA manifest (`#121216`, `display: "standalone"`, `assets/icon-192.png`, `assets/icon-512.png`, 3 app shortcuts) | 42 lines (\~991 B) | 
 | `assets/icon-192.png` & `assets/icon-512.png` | Physical PNG PWA icons (KHAF studio camera logo with 20% safe padding on `#121216`) | 26.1 KB & 118.4 KB | 
 | `404.html` | GitHub Pages fallback for unknown subpaths (resolusi path dinamis, auto-theme, SVG plug) | 145 lines (\~9.3 KB) | 
 | `offline.html` | Service Worker fallback for offline refresh / shortcut launch (`tryReconnect()` + `?offline=1`) | 180 lines (\~10.7 KB) | 
-| `sw.js` | Network-First navigation, CSS & JS subresource SW (`smartlog-offline-v2.9.19` incl. `./css/app.css` & all `./js/*.js`; **must remain at root** on GitHub Pages due to SW scope rules) | 86 lines (\~3.5 KB) | 
+| `sw.js` | Network-First navigation, CSS & JS subresource SW (`smartlog-offline-v2.9.20` incl. `./css/app.css` & all `./js/*.js`; **must remain at root** on GitHub Pages due to SW scope rules) | 85 lines (\~3.6 KB) | 
 | `js/device-profiler.js` | Global Adaptive Runtime Engine: 4-Tier Device Profiler (`Tier 1–4`) & `data-device-tier` / `data-input-mode` (\`touch | hybrid | 
 | `js/store.js` | Modular ES Reactive Store: `safeStorageGet/Set`, auto-recovery, `AppState` (5 themes + ID/EN + `privacyMode`), `BroadcastChannel` | 205 lines (\~6.5 KB) | 
 | `js/sync-engine.js` | Modular ES Delta Sync: Outbox `CloudQueue`, 800ms pref debounce, `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, LWW `conflictsSkipped` cleanup + auto-pull toast (`detail.conflictsSkipped`), `runDiagnosticAutoFix` | 380 lines (\~12.3 KB) | 
 | `js/calc-engine.js` | Modular Calculation Engine (`SmartLogCalc`): `calcGearDepr`, `getSetupMetrics`, `computeMandiri`, `computeFreelance`, `computeVolume` | 298 lines (\~10.7 KB) | 
 | `js/defaults.js` | Kamus `I18N` (ID/EN), `UMK_REGIONS`, `GL_DATA`/`GL_LABELS`, `STD_CATS`, dan `defaultState()` (`SmartLogDefaults`) | 211 lines (\~19.1 KB) | 
 | `js/canvas-export.js` | Generator Canvas & PDF untuk Pricelist & Invoice (`SmartLogCanvas`) | 206 lines (\~11.1 KB) | 
-| `js/ai-assistant.js` | Modular AI Telemetry & Offline Composer (`SmartLogAI`): `buildAiLiveContext`, `answerAssistantRichLocal` | 189 lines (\~11.8 KB) | 
-| `Code.gs.txt` | GAS RDBMS backend (12 tables incl. `Sync_Meta`, `Log_Sortir_Foto` & `Archive_History`), fast `PING`, `public_portal` (incl. 60-day expiry guard), `CacheService` 600s, `LockService` (`15000ms`), `sanitizeCellText_`, LWW per-Record Conflict Guard (`upsertRowByPk_`, `batchSyncSheet_`, `DELTA_PUSH`), `archiveOldRecords()` | 1,483 lines (\~69.1 KB) | 
+| `js/ai-assistant.js` | Modular AI Telemetry & Offline Composer (`SmartLogAI`): `buildAiLiveContext`, `answerAssistantRichLocal` | 195 lines (\~12.6 KB) | 
+| `Code.gs.txt` | GAS RDBMS backend (12 tables incl. `Sync_Meta`, `Log_Sortir_Foto` & `Archive_History`), fast `PING`, `public_portal` (incl. 60-day expiry guard), `CacheService` 600s, `LockService` (`15000ms`), `sanitizeCellText_`, LWW per-Record Conflict Guard (`upsertRowByPk_`, `batchSyncSheet_`, `DELTA_PUSH`), `archiveOldRecords()` | 1,522 lines (\~73.2 KB) | 
 | `sortir/index.html` | **Sortir Foto Cerdas** SPA with inlined 4"–4K + Tablet `768–1199px` CSS, `../js/device-profiler.js`, Tactile `:active`, Loader `%` + ETA + Cancel + `#batterySaverBadge`, `#btnClockSync` + `#clockSyncModal`, Sensitivity Panel, Zoom & Face-Cycling bar (`Wajah 1/N (Tab)`), `#zoomDetectBadge`, `.face-reticle`, `touch-action: manipulation`, Adaptive Portrait/Landscape Compare Grid | 1,489 lines (\~61.1 KB) | 
 | `sortir/js/file-adapter.js` | Hybrid File Engine (`showDirectoryPicker` + `<input webkitdirectory>`), anti-collision `_2`, non-destructive `.xmp` merge, streaming ZIP, `.bat`/`.command` | 718 lines (\~24.7 KB) | 
 | `sortir/js/raw-extractor.js` | Pure `DataView` binary EXIF (`DateTimeOriginal`, `Orientation`, `Model`), embedded JPEG preview extractor, `normalizeCameraModelName()`, `applyCameraClockOffsets()`, `applyExifOrientationTransform()`, `getAdaptiveDeviceProfile()`, `getDeviceMaxPreviewDim()` (`1280`–`3200px`), & `buildCappedPreviewBlobUrl()` (fisik `ctx.rotate` EXIF `2–8`) | 703 lines (\~25.1 KB) | 
@@ -574,3 +574,110 @@
   * **Mini-Form Booking Terstruktur Pra-WhatsApp (`openWaBookModal`)**: Klik paket di Katalog atau tanggal di Jadwal membuka modal ringkas opsional (*Nama*, *Paket*, *Tanggal*, *Catatan/Lokasi*) yang langsung menyusun pesan WhatsApp terstruktur ke `WhatsApp Studio` tanpa membuka akses tulis database.
 
   * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.19` (dan `./css/app.css?v=2.9.19` di `smart-log-v2.html`).
+* **`v2.9.20` (Kelengkapan Kendali Pengaturan Tahap 1–2 & Audit Perbaikan Bug Lintas Layer)**:
+
+  * **Tahap 1 (Frontend-Only)**: Penambahan `invPrefix` & `invQuote` default Invoice dan pengaturan Jam Operasional Smart Assistant (`workStartHour`, `workEndHour`, `timeGuardOn`) di tab *Profil Bisnis*; penambahan editor `heroTitle` Portal Client, edit inline `title`/`caption`, serta geser urutan (`↑`/`↓`) slide portofolio di tab *Portal Client & Galeri*; serta panel kelola memori tarif deal kru eksternal (`S.freelancerRates`) di tab *Master Data → Freelance*.
+
+  * **Tahap 2 (Frontend + `Code.gs.txt`)**: Penambahan input `clientSessionDays` (7–365 hari, default `60`) & `sopKeepDays` (1–365 hari kerja, default `14`) yang tersimpan ke `ScriptProperties` saat `sync_push`; penambahan endpoint `GET_PROMPT` & `UPDATE_PROMPT` + UI editor `AI_System_Prompt`; serta endpoint `ARCHIVE_OLD_RECORDS` + tombol konfirmasi arsip > 1 tahun di tab *Kelola Data & Cloud*.
+
+  * **Perbaikan 5 Bug Audit Mendalam**: Perbaikan pemotongan teks & pil aktif sidebar saat `[data-collapsed="1"]` di `css/app.css`; perbaikan `z-index` `.modal` (`100 → 180`) dan tooltip sidebar (`90 → 140`) agar tidak tertutup `.side` (`110`); penyamaan margin negatif `.top` dengan padding `.main`; penambahan guard `if (!IS_PUBLIC_BIO_MODE)` di seluruh `localStorage.setItem` `CloudAdapter` & `saveCalcSim()`; serta pembaruan cache `?v=2.9.20` & `smartlog-offline-v2.9.20`.
+
+---
+
+## 12. Matriks Alur Reaksi UI/UX & Rantai Sebab-Akibat Lintas Fitur (`Klik A → Reaksi B → Dampak C`)
+
+Bagian ini memetakan secara menyeluruh bagaimana **setiap aksi pengguna (`A`)** memicu **reaksi sistem/UI (`B`)** dan **dampak berantai pada fitur/penyimpanan/backend lain (`C`)**, sehingga perubahan di satu modul selalu terprediksi dan bebas regresi.
+
+### 12.1 Booting, Autentikasi, Isolasi Role & Siklus URL
+
+| Aksi / Pemicu (`A`) | Reaksi Langsung UI/Sistem (`B`) | Sebab & Dampak Berantai (`C`) |
+| :--- | :--- | :--- |
+| Buka URL tanpa parameter (`index.html`) | Memuat `S` dari `localStorage` (`STORE_KEY`), menjalankan `applyThemeTokens()`, `BootPull` (jika `gasUrl` ada), lalu merender `V = S.cfg.defaultLanding`. | Karena mode default `owner`, seluruh 13 rute sidebar, `CloudAdapter` auto-sync, dan editor penuh aktif. |
+| Buka **Link Bio Global** (`?role=client&gas=...`) | `IS_PUBLIC_BIO_MODE = true`, `isBioGlobal() = true`. Parameter `?tok=` diabaikan; `?gas=` hanya disimpan di memori sesi. | Karena pengunjung publik tidak boleh menimpa data perangkat/mencuri token: `save()`, `CloudAdapter`, dan `saveCalcSim()` **diblokir** menulis ke `localStorage`; UI menyembunyikan tombol ganti mode, Invoice, dan Stepper SOP. |
+| Buka **Magic Link Personal** (`?pid=...&key=...&gas=...`) | Memanggil `public_portal` (`doGet`) di `Code.gs.txt` dengan `sessionId`; memvalidasi `accessKey` dan batas kedaluwarsa `CLIENT_SESSION_DAYS` (default `60` hari). | Jika valid & belum kedaluwarsa → Portal Client menampilkan progres 1–4 proyek tersebut, panel SOP pilih foto/Drive, dan Invoice *read-only*. Jika melewati `CLIENT_SESSION_DAYS` → mengembalikan `sessionExpired: true` (`expired_60d`) dan mengunci unduhan. |
+| Owner klik **Beralih ke Mode Client** | Jika `IS_PUBLIC_BIO_MODE` false → `S.roleMode = 'client'`, `render()`, `data-role="client"` diterapkan pada `<html>`. | Sidebar disembunyikan, padding-left `.app` di-reset ke `0`, dan seluruh data HPP/profit/kasbon tidak dirender ke DOM demi privasi saat perangkat ditunjukkan ke klien. |
+| Client/Owner klik **Kembali ke Mode Owner** | Jika `S.ownerPin` / `S.ownerPinHash` aktif → membuka `#pinModal`. | Salah PIN 3× berturut-turut → memicu **Brute-Force Cooldown 30 detik** (`pinLockUntil`), menonaktifkan input PIN sementara hingga timer habis. |
+
+### 12.2 Navigasi Global, Sidebar, Topbar, Search & Tema/Motion
+
+| Aksi / Pemicu (`A`) | Reaksi Langsung UI/Sistem (`B`) | Sebab & Dampak Berantai (`C`) |
+| :--- | :--- | :--- |
+| Klik tombol **Collapse Sidebar** (`data-a="toggleCollapse"`) | Mengubah `html[data-collapsed="1"/"0"]` **tanpa memanggil `render()`**; menyimpan state dengan *debounce* `320ms`. | Karena tidak memicu `render()` ulang DOM, transisi CSS *Curtain Slide* (`260ms`) berjalan mulus 60 FPS. Saat `1`, `.lbl`, `.logo-brand`, dan teks `.ni` tersembunyi bersih dan `.ni` menyusut ke `44×44px` agar tidak terpotong. |
+| Ketik di **Quick Search** (`#quickSearch`) | Menampilkan popover `.srch-pop` (`z-index: 120`) dengan hasil lintas `jobs`, `bookings`, `tasks`, dan `katalogLayanan`. | Klik hasil langsung mengubah `V` ke modul terkait dan menyorot item; di HP, tombol kaca pembesar membuka modal pencarian ber-backdrop blur (`Tier 2–4`). |
+| Klik **Privacy Mode** (ikon mata) | Toggle `S.privacyMode`, membungkus angka finansial (`rp()`) dengan blur/masking. | Melindungi omzet/laba bersih dari intipan layar saat studio sedang ramai tanpa mengubah data asli di `S`. |
+| Ubah **Tema / Moodboard / Aksen** (`SET_TAB === 'theme'`) | `applyThemeTokens()` menghitung luminansi YIQ warna aksen (`--pr`) dan menentukan `--on` (`#0F172A` vs `#FFFFFF`) serta `--accent-text-safe`. | Menjaga kontras WCAG AA di seluruh tombol, badge, dan kartu pada 5 tema sekaligus menyinkronkan warna status bar PWA (`<meta name="theme-color">`). |
+| Ubah **Mode Animasi → Off** (`S.cfg.anim = 'none'`) | Menulis `data-anim="none"` pada `<html>`. | Mematikan transisi & animasi pada `.app`, `.side`, `.modal-card`, `.cl-slide`, `.cl-deck-shadow`, dan `.tile` agar perangkat lambat atau pengguna sensitif gerak tetap responsif seketika. |
+| Ubah **Gaya Tab Bar HP** (`classic` / `pill` / `floating` / `fab`) | `getMobTabSlots()` menyusun 4–5 slot tab bawah; pada `isBioGlobal()` slot Invoice otomatis diganti agar tidak ada tab ganda. | Perubahan langsung memengaruhi layout `.tabbar` mobile dan posisi `.notif-stack` agar toast tidak menabrak tombol bawah. |
+
+### 12.3 Dashboard (`home`) & Audit Bisnis (`notif`)
+
+| Aksi / Pemicu (`A`) | Reaksi Langsung UI/Sistem (`B`) | Sebab & Dampak Berantai (`C`) |
+| :--- | :--- | :--- |
+| Filter periode (`Bulan Ini` / `Kuartal` / `Tahun` / `Semua`) | Menghitung ulang KPI (`Omzet`, `Laba/Jam`, `Job Tercatat`, `Di Bawah Target`) dan progress ring `Monthly Goals`. | Nilai target membandingkan `netMo` terhadap `S.cfg.umk` (Living Goal) dan `S.cfg.goalRevenue` / `S.cfg.goalJobs`. |
+| Klik filter di **Studio SOP & Production Queue** | Menyaring antrean proyek berdasarkan fase (`Overdue >30h`, `Editing`, `Confirm/Rev`, `Dormant`, `Ready to Delete`). | Membantu Owner mendeteksi proyek yang melewati SLA hari kerja (`bizDaysBetween_`) sebelum link Drive otomatis kedaluwarsa. |
+| Klik **Tinjau Audit & SOP** / ikon Lonceng | Membuka `V = 'notif'` (atau panel audit) berisi peringatan job rugi/overrun, invoice jatuh tempo, dan log `S.notifs` (termasuk `conflictsSkipped` LWW). | Setiap aksi penyelesaian (lunasi invoice, tutup task, selesaikan SOP) otomatis membersihkan item peringatan terkait pada render berikutnya. |
+
+### 12.4 Alur Inti Bisnis: Kalkulator (`calc`) → Katalog (`catalog`) → Catat Job (`catat`) → Log (`log`) → Laporan (`sum`)
+
+| Aksi / Pemicu (`A`) | Reaksi Langsung UI/Sistem (`B`) | Sebab & Dampak Berantai (`C`) |
+| :--- | :--- | :--- |
+| Ubah input di **Kalkulator (`Mandiri`/`Freelance`/`Volume`)** | `calc-engine.js` menghitung HPP (`upah + overhead/jam + direct cost + kontingensi`), 5 Tier Margin (`Harga ÷ (1 - margin - pajak - feePayment)`), dan `Cek Pasar`. | Hasil tidak mengubah database utama sampai user menekan **Kirim ke Catat Job** (`sendCalcToCatat`) atau **Simpan ke Katalog**. |
+| Klik **Kirim ke Catat Job** (`sendCalcToCatat`) | Mengisi `S.draft` dengan mode, layanan, estimasi jam (`estHours`), estimasi biaya (`estCost`), dan harga deal (`income`), lalu pindah ke `V = 'catat'`. | Memberikan pembanding otomatis **Estimasi vs Aktual** saat job selesai nanti untuk mendeteksi *overrun* jam atau biaya. |
+| Klik **Template Cepat** di `Catat Job` (`useTplCatat`) | Mengisi form `Catat Job` sesuai preset `S.templates` dan menyaring dropdown layanan berdasarkan Mode template. | Mempercepat input job rutin sekaligus menjaga konsistensi pencatatan jam & kategori. |
+| Isi nama kru di **Catat Job** (`#jf_crew_name`) | Mencocokkan nama (case-insensitive) ke `S.freelancerRates`; jika cocok, mengisi otomatis `#jf_crew_fee` (`dataset.autoFilled = '1'`). | Saat job disimpan, `S.freelancerRates[nama]` diperbarui dengan tarif deal terbaru; dapat dikoreksi/dihapus kapan saja di `Pengaturan → Master Data → Freelance`. |
+| Simpan **Catat Job** (`Status: Selesai` atau `Draft`) | Menambah entri ke `S.jobs` + `S.logs` (via `reconcileLogsAndJobs()`), memicu `save('log_job')` & `CloudAdapter.enqueue()`. | Jika status `Draft`/belum lunas → otomatis muncul di daftar tagihan **Buat Invoice** dan peringatan **Audit**. Jika `Lunas/Selesai` → langsung menambah omzet & laba bersih di **Dashboard** dan **Laporan & Analitik**. |
+| Hapus Job / Log (`delJob`) | Memindahkan item ke `S.trash` dan mencatat ID ke `_deletedIds` (maks. 100 terakhir). | Saat `mergeStatesById` atau `DELTA_PUSH` berjalan di multi-perangkat, `_deletedIds` mencegah item yang sudah dihapus muncul kembali (*zombie record*) dari perangkat lain. |
+
+### 12.5 Jadwal (`sched`) → Task (`tasks`) → SOP 5-Fase → Invoice (`inv`) → Portal Client
+
+| Aksi / Pemicu (`A`) | Reaksi Langsung UI/Sistem (`B`) | Sebab & Dampak Berantai (`C`) |
+| :--- | :--- | :--- |
+| Klik paket di **Katalog** atau tanggal di **Jadwal** pada **Mode Bio Global** | Membuka modal mini-form `#pinModal` (`openWaBookModal`) berisi Nama, Paket, Tanggal, dan Catatan. | Klik **Kirim ke WhatsApp** menyusun pesan terstruktur ke nomor `S.vendor.wa` (jika kosong, muncul peringatan aman tanpa crash). Tidak ada penulisan ke database. |
+| Klik **Simpan Jadwal** (Owner) + opsional **Kirim ke Google Calendar** | Menambah entri ke `S.bookings` (dengan `accessKey` unik), dan bila dipicu mengirim `create_gcal_event` ke `Code.gs.txt`. | Jadwal otomatis tampil di Agenda Dashboard, Kalender Jadwal, dan dropdown **Target Pengaturan** di `Portal Client & Galeri`. |
+| Owner isi **Link Drive Seleksi** & atur **Kuota SOP** di `Portal Client` | Mengatur `waktu_link_diserahkan`, `kuota_min`, `kuota_max`, `kuota_addon_edit`, `tipe_alur`, lalu `sync_push`. | Klien di Magic Link melihat daftar foto yang harus dipilih beserta validasi kuota real-time. |
+| Klien submit pilihan foto / add-on / revisi / setujui final di **Magic Link** | Mengirim `sop_client_action` ke `Code.gs.txt` (`LockService`). Backend memvalidasi `accessKey`, kuota, dan batas 2 hari kerja revisi. | Mengubah `status_sop` (`EDITING` / `REVISION_WORK` / `FINAL_COMPLETED`), memperbarui tabel `Projects` via `upsertRowByPk_()`, dan mengembalikan state SOP tersanitasi. |
+| Owner klik **Status Lunas** (`cc_bk_paid`) atau `lockDownload = 'auto'` | Mengubah `bk.paid = true`; saat `filterStateByRole()` / `public_portal` membaca ulang, `allowUrl` menjadi `true`. | Link unduhan hasil akhir (`dlUrl` / `link_gdrive_utama`) otomatis terbuka di Portal Client, hingga melewati batas `sopKeepDays` (default `14` hari kerja) lalu otomatis disembunyikan/diarsipkan. |
+| Klik **Buat Invoice** dari Job / Booking / Manual → **Ekspor JPEG / PDF** | `canvas-export.js` merender kop studio (`S.vendor.logoImg` atau `logoText`), nomor (`invPrefix + DDMMYY`), item, diskon, DP, rekening, dan `invQuote`. | Nominal Invoice dapat disinkronkan balik ke Job (`inv_sync_amount`); di Mode Client, seluruh input dikunci *read-only* dan hanya menyediakan Ekspor + Konfirmasi Bayar WA. |
+| Klik / Geser **Carousel Portofolio 3D** di Portal Client | `syncClientDeck()` memperbarui `translate3d`, `rotateY`, `scale`, dan `.cl-deck-shadow` secara langsung tanpa `render()`. | Klik kartu paling depan (`offset === 0`) otomatis menyaring **Katalog Paket** ke kategori karya tersebut (`CAT_FILTER`) dan membuka `V = 'catalog'`. |
+
+### 12.6 Smart Assistant (`ai`) & Sinkronisasi Prompt Backend
+
+| Aksi / Pemicu (`A`) | Reaksi Langsung UI/Sistem (`B`) | Sebab & Dampak Berantai (`C`) |
+| :--- | :--- | :--- |
+| Kirim pertanyaan di **Smart Assistant** (`sendAi`) | `buildAiLiveContext()` merangkum telemetri studio aktual; jika `gasUrl` aktif & online → kirim `ASK_ASSISTANT`/`ai_chat` ke `Code.gs.txt`. | `Code.gs.txt` menggabungkan `System_Instruction` + `Catatan_Tambahan` dari sheet `AI_System_Prompt` dengan aturan ketat `MODE CLIENT` (dilarang bocor HPP/profit) atau `MODE OWNER`. Jika API Key kosong/gagal → otomatis jatuh ke `answerAssistantRichLocal()` (offline FAQ + `timeGuardOn` jam operasional `workStartHour`–`workEndHour`). |
+| Klik **Terapkan ke Catatan Invoice / Daftar Tugas** di balasan AI | Menyalin ringkasan teks AI ke `INV.notes` atau membuat task baru di `S.tasks`. | Mempercepat alur draf penawaran & tindak lanjut tanpa salin-tempel manual. |
+
+### 12.7 Pengaturan Owner (7 Tab) & Mesin Sinkronisasi Cloud (`CloudAdapter` ↔ `Code.gs.txt`)
+
+| Aksi / Pemicu (`A`) | Reaksi Langsung UI/Sistem (`B`) | Sebab & Dampak Berantai (`C`) |
+| :--- | :--- | :--- |
+| Ubah **Profil, Harga, Alat, Overhead, atau Master Data** | `save(reason)` memperbarui `_localUpdatedAt`, `localStorage`, dan memanggil `CloudAdapter.enqueue()`. | Perubahan di tab *Harga* / *Alat* / *Overhead* langsung memengaruhi perhitungan `getSetupMetrics()` di *Kalkulator*, *Katalog* (HPP & Margin live), dan *Target Laba/Jam* di *Dashboard*. |
+| Ubah **Masa Berlaku Link Klien** (`clientSessionDays`) atau **Retensi SOP** (`sopKeepDays`) | Tersimpan di `S.cfg`, lalu saat `sync_push` dikirim ke `Code.gs.txt`, nilai disimpan ke `ScriptProperties` (`CLIENT_SESSION_DAYS`, `SOP_KEEP_DAYS`). | `handlePublicPortal_()` membaca `CLIENT_SESSION_DAYS` secara O(1) dan `sanitizeSopForClient_()`/`archiveExpiredProjects_()` memakai `SOP_KEEP_DAYS` tanpa perlu edit kode manual. |
+| Klik **Muat / Simpan `AI_System_Prompt`** (`loadPromptSheet` / `savePromptSheet`) | Mengirim `GET_PROMPT` / `UPDATE_PROMPT` (`ownerActions` + `LockService`) ke `Code.gs.txt`. | Memperbarui sel `B2:B3` sheet `AI_System_Prompt` sehingga perilaku CS & analis AI langsung berubah untuk Owner maupun Client. |
+| Klik **Arsipkan Data > 1 Tahun** (`runArchiveOldRecords`) | Menampilkan dialog konfirmasi `showConfirm`; jika disetujui → memanggil `ARCHIVE_OLD_RECORDS` (`archiveOldRecords()`). | Memindahkan baris `Logs` dan `Projects_Archive` selesai yang berumur `> 365` hari ke `Riwayat_Arsip` agar Google Sheets tetap ringan di bawah batas sel. |
+| Klik **Jalankan Self-Check** (`runSelfCheck`) | Menguji 7 lapisan (Browser, Storage, Cache, Sync, `deep_self_check` RDBMS/LockService/RBAC/Gemini di `Code.gs.txt`) dan mencatat ke `S.diagLogs`. | Jika ditemukan header sheet rusak atau rate-limit macet, tombol **Auto-Fix** (`auto_heal`) memperbaiki skema `SCHEMA_SPECS` & cache secara otomatis. |
+| Terjadi konflik timestamp saat `sync_push` (`srvMs > baseMs + 3000`) | Server menolak overwrite mentah (`status: 'conflict'`), lalu `CloudAdapter` menarik state server dan menjalankan `mergeStatesById(loc, srv)` (LWW + proteksi `_deletedIds`). | Mencegah data dari perangkat A menimpa perubahan terbaru dari perangkat B secara diam-diam. |
+
+### 12.8 Modul `/sortir/` (Sortir Foto Cerdas)
+
+| Aksi / Pemicu (`A`) | Reaksi Langsung UI/Sistem (`B`) | Sebab & Dampak Berantai (`C`) |
+| :--- | :--- | :--- |
+| Klik **Pilih Folder** (`file-adapter.js`) | Membaca file JPEG/RAW via `showDirectoryPicker` (atau `webkitdirectory`), mengekstrak EXIF (`DateTimeOriginal`, `Orientation`, `Model`) di `raw-extractor.js`. | Jika jumlah RAW `> 1.500` pada perangkat `Tier 1–2`, muncul peringatan pengamanan memori sebelum analisis dijalankan. |
+| Jalankan **Analisis AI** (`worker-pool.js` + `culling-worker.js`) | Membagi tugas ke `2–8` Web Worker sesuai `Tier` perangkat (`detectBatteryThermalGuard` otomatis menurunkan worker jika baterai `<= 20%`). | Menghitung skor ketajaman wajah (`Batas Tajam Wajah Min`), pencahayaan wajah, kedipan mata MediaPipe (`EAR >= 0.18`), dan pengelompokan burst `dHash`, lalu menyimpan sesi ke IndexedDB (`SmartLogSortirDB`). |
+| Geser **Slider Sensitivitas** (`#rngMinSharp`, `#rngMinBright`, `#rngMaxBright`, `#chkRequireEyes`) | Mengevaluasi ulang status lolos/gagal seluruh foto secara **real-time 0ms** di memori tanpa mengulang inference Web Worker. | Langsung memperbarui badge filter dan tombol **Pilih Semua yang Lolos AI**. |
+| Klik **Bandingkan (2–4 Slot)** / **Sync Jam Kamera** | Menampilkan grid komparasi adaptif + reticle wajah (`Tab` siklus antar wajah); `Clock Sync` menyamakan selisih jam antar bodi kamera berdasarkan EXIF `Model`. | Urutan kronologis multi-kamera menjadi akurat saat burst grouping dan ekspor ke klien. |
+| Klik **Ekspor (ZIP / XMP / Copy Folder / Script `.bat`/`.command`)** + **Kirim Log ke Sheets** | Menulis metadata rating `.xmp` non-destruktif atau menyalin file terpilih dengan proteksi anti-tabrakan nama `_2`; opsional mengirim `simpan_log_sortir_foto` ke `Code.gs.txt`. | Tercatat di tabel `Log_Sortir_Foto` Google Sheets sebagai riwayat produktivitas sortir studio. |
+### 12.9 Aksi Mikro, Utilitas Lintas Modul, Sampah, Backup & Branding (Kelengkapan Penuh)
+
+| Aksi / Pemicu (`A`) | Reaksi Langsung UI/Sistem (`B`) | Sebab & Dampak Berantai (`C`) |
+| :--- | :--- | :--- |
+| Klik **Overtime / Kasbon Kru** (`toggleQuickAdjust` → `applyQuickAdjust`) | Membuka input cepat di baris Job (`Riwayat Log`) untuk menambah jam lembur atau kasbon kru. | Menghitung ulang `hours`, `cost`, dan `net` job terkait secara langsung, memperbarui KPI Laba/Jam di Dashboard & Laporan, lalu memicu `save('quick_adjust')`. |
+| Klik panah **Spotlight Dashboard** (`spotPrev` / `spotNext`) | Menggeser indeks kartu status prioritas (*Belum Lunas*, *Task Jatuh Tempo*, atau *All Caught Up!*) tanpa memuat ulang halaman. | Memudahkan Owner meninjau item mendesak satu per satu tanpa memenuhi layar Dashboard. |
+| Klik **Inspeksi / Paginasi Log** (`selLog`, `openLogInspect`, `saveActual`, `logPage`, `logLoadMore`) | Menampilkan rincian Estimasi vs Aktual dan membatasi render DOM sesuai `domPageSize` (`S.cfg.domPageSize`). | Mencegah DOM membengkak pada riwayat ratusan job (`Tier 1–2`); `saveActual` memperbarui angka aktual & memicu audit *overrun* baru. |
+| Klik aksi **Katalog Paket** (`useCatalogInCalc`, `useCatalogInCatat`, `useCatalogInInv`, `cloneCatPkg`, `toggleCatPub`, `toggleCatFeat`, `exportCatalogJpg/Pdf`) | Menyalin parameter paket ke *Kalkulator*, *Catat Job*, atau *Invoice*, menduplikasi paket, mengubah visibilitas publik (`showPublic`), menyematkan unggulan (`featuredMode`), atau merender brosur katalog via `canvas-export.js`. | `showPublic = false` langsung menyembunyikan paket dari Mode Client & tabel `Packages` publik; `useCatalogIn*` menjaga konsistensi harga deal tanpa ketik ulang. |
+| Klik **Jadwal & Kalender** (`schedView`, `shiftSched`, `pickSchedDate`, `dlIcs`, `editBooking`, `cancelEditBooking`, `delBooking`) | Mengganti tampilan Daftar/Kalender, menggeser bulan, memilih tanggal, atau mengunduh berkas `.ics` (*iCalendar*). | Berkas `.ics` dapat langsung diimpor ke Apple/Google/Outlook Calendar lokal; `delBooking` membersihkan slot tanggal pada kalender & Portal Client. |
+| Klik **Task Manager** (`fillTaskTpl`, `quickDoneTask`, `clearDoneTasks`, `taskFilter`, `editTask`, `cancelEditTask`, `delTask`) | Mengisi cepat dari template SOP, mencentang tugas selesai, atau membersihkan tugas selesai massal. | Tugas terbuka berstatus jatuh tempo otomatis muncul di **Agenda Dashboard** & **Business Audit**; saat dicentang selesai, badge notifikasi di sidebar & tabbar langsung berkurang. |
+| Klik **Arsip & Sinkronisasi Invoice** (`jobToInv`, `syncJobToInvoice`, `saveInvArchive`, `loadInvArchive`, `delInvArchive`, `newInv`, `addInvItem`, `delInvItem`) | Mengonversi job menjadi draf Invoice (`INV`), menyimpan/memuat arsip `S.invoices`, atau menyinkronkan balik nominal akhir Invoice ke Job asal. | Menjamin omzet tercatat di `S.jobs` dan `S.logs` selalu sama persis dengan total tagihan yang dikirim ke klien. |
+| Klik **SOP Admin Cepat** (`sopConfirmLink`, `sopConfirmTeamLink`, `sopConfirmEdit`, `sopConfirmFinal`, `sopReactivate`, `sopCopyPhotos`, `sopFilter`) | Mencatat stempel waktu SOP (`waktu_link_diserahkan`, `waktu_edit_diunggah`, `waktu_final_selesai`), mengaktifkan kembali proyek arsip, atau menyalin daftar nama foto pilihan klien. | Daftar nama foto (`sopCopyPhotos`) bisa langsung ditempel ke kotak pencarian `/sortir/` atau Finder/Explorer untuk seleksi cepat. |
+| Klik **Sampah, Backup & Reset** (`restoreTrash`, `emptyTrash`, `purgeTrash`, `downloadJsonFile`, `exportCsvLog`, `exportExcel`, `exportData`, `importJson`, `clearSamples`, `resetAll`, `forceClearCache`) | Mengembalikan/menghapus permanen item di `S.trash`, mengunduh cadangan `.JSON`/`.CSV`/`.XLS`, mengimpor JSON tervalidasi `Validate.schema()`, atau menghapus cache Service Worker & `localStorage`. | `emptyTrash`/`purgeTrash` menurunkan pemakaian kuota `localStorage` (`>70%`); `resetAll` menjaga `gasUrl`, `appToken`, dan `ownerPin` tetap utuh agar koneksi cloud tidak putus. |
+| Klik **Branding, Favicon, Alat & Bantuan** (`downloadPwaIcons`, `setBrandPreset`, `setBrandDot`, `clearBrandCustomLogo`, `resetAppearance`, `resetBrandIdentity`, `enableGearFund`, `bumpUmk`, `confirmDelGear`, `confirmDelOverhead`, `toggleIsland`, `tip`, `retryConnCheck`, `copyPairUrl`, `copyGasCode`, `installPwaApp`) | Mengekspor ikon PNG `512px` & `192px`, memperbarui favicon adaptif `64×64`, mengaktifkan cadangan dana alat di overhead, menguji koneksi cloud, menyalin Link Pairing/Code.gs, memicu prompt instalasi PWA, atau membuka popover Glosarium (`tip`) & Dynamic Island (`toggleIsland`). | Menjaga seluruh identitas visual, aset PWA, metrik HPP, dan dokumentasi glosarium tetap sinkron lintas perangkat tanpa edit kode manual. |

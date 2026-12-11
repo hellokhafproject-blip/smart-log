@@ -13,7 +13,7 @@
 <link rel="manifest" id="appManifest" href="./manifest.json">
 <title>Smart Log &amp; Studio Suite V2</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<link rel="stylesheet" href="./css/app.css?v=2.9.19">
+<link rel="stylesheet" href="./css/app.css?v=2.9.20">
 <style>
 html[data-device-tier="4"] .main{max-width:1680px}
 html[data-input-mode="touch"] .desktop-kbd{display:none!important}
@@ -496,7 +496,7 @@ const CloudAdapter = {
           if (S.roleMode === 'owner') {
             S = this.mergeStatesById(S, st);
             if (srvTs) { LAST_CLOUD_TS = srvTs; S._lastCloudTs = srvTs; }
-            try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); localStorage.setItem(SL_CACHE50_KEY, JSON.stringify((S.jobs||[]).slice(0, 50))); } catch(e){}
+            if (!IS_PUBLIC_BIO_MODE) { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); localStorage.setItem(SL_CACHE50_KEY, JSON.stringify((S.jobs||[]).slice(0, 50))); } catch(e){} }
             render();
             await this.flush();
           }
@@ -507,7 +507,7 @@ const CloudAdapter = {
           if (curTok) S.cfg.appToken = curTok;
           if (typeof reconcileLogsAndJobs === 'function') reconcileLogsAndJobs(S);
           if (srvTs) { LAST_CLOUD_TS = srvTs; S._lastCloudTs = srvTs; }
-          try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); localStorage.setItem(SL_CACHE50_KEY, JSON.stringify((S.jobs||[]).slice(0, 50))); } catch(e){}
+          if (!IS_PUBLIC_BIO_MODE) { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); localStorage.setItem(SL_CACHE50_KEY, JSON.stringify((S.jobs||[]).slice(0, 50))); } catch(e){} }
           render();
         }
       }
@@ -572,7 +572,7 @@ const CloudAdapter = {
                 }
                 LAST_CLOUD_TS = incJson.serverUpdatedAt ? Number(incJson.serverUpdatedAt) : Date.now();
                 S._lastCloudTs = LAST_CLOUD_TS;
-                try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch(_) {}
+                if (!IS_PUBLIC_BIO_MODE) { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch(_) {} }
                 render();
               } else {
                 await this.bootPull(false);
@@ -628,7 +628,7 @@ const CloudAdapter = {
       }
       CONN_STATE='online';
     } catch (e) { CONN_STATE=navigator.onLine?'online':'offline'; logDiag('er','CloudSync','Sync deferred offline'); }
-    finally { this.busy=false; this._flushPromise=null; try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(ex){} updateConnBadge(); updateBeforeUnloadGuard(); }
+    finally { this.busy=false; this._flushPromise=null; if (!IS_PUBLIC_BIO_MODE) { try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(ex){} } updateConnBadge(); updateBeforeUnloadGuard(); }
     })();
     return this._flushPromise;
   }
@@ -1036,6 +1036,7 @@ function updateSaveBadge(saving=false) {
   syncMobileIslandState(saving);
 }
 function saveCalcSim() {
+  if (IS_PUBLIC_BIO_MODE) return;
   try { localStorage.setItem(CALC_SIM_KEY, JSON.stringify({ C_JOB, C_FREE, C_VOL })); } catch (e) {}
 }
 function save(syncReason='') {
