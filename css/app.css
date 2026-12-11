@@ -1160,6 +1160,7 @@ input[type="time"]{
   html.side-animating .app { will-change: padding-left; }
   html.side-animating .side { will-change: width; }
   html.side-animating .ni[title]:hover::after { display: none !important; }
+  html.side-animating .top { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   [data-role="client"] .app { padding-left: 0 !important; }
   .tabbar, .mob-only, #mobile-nav-scrim { display: none !important; }
   .desk-only { display: revert !important; }
@@ -1182,7 +1183,7 @@ input[type="time"]{
   }
   .main {
     width: 100% !important;
-    max-width: none !important;
+    max-width: 1440px !important;
     margin: 0 auto !important;
     padding: 0 clamp(18px, 2vw, 32px) 36px !important;
     transform: none !important;
@@ -1682,17 +1683,17 @@ html[data-device-tier="1"] #topStatus.top-status {
   .main { -webkit-overflow-scrolling: touch; }
 }
 @media (min-width: 768px) and (max-width: 1024px) {
-  html:not([data-collapsed="1"]) .stats {
+  .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 12px !important;
   }
 }
 @media (min-width: 768px) and (max-width: 960px) {
-  html:not([data-collapsed="1"]) .set-shell {
+  .set-shell {
     grid-template-columns: 1fr !important;
     gap: 12px;
   }
-  html:not([data-collapsed="1"]) .set-nav {
+  .set-nav {
     flex-direction: row !important;
     position: static !important;
     overflow-x: auto !important;
@@ -1700,7 +1701,7 @@ html[data-device-tier="1"] #topStatus.top-status {
     gap: 6px;
     padding-bottom: 4px;
   }
-  html:not([data-collapsed="1"]) .set-nav button {
+  .set-nav button {
     flex: 0 0 auto;
     white-space: nowrap;
     width: auto;
@@ -1708,12 +1709,7 @@ html[data-device-tier="1"] #topStatus.top-status {
   }
 }
 @media (min-width: 768px) and (max-width: 860px) {
-  html:not([data-collapsed="1"]) .g2,
-  html:not([data-collapsed="1"]) .g3,
-  html:not([data-collapsed="1"]) .cols-eq,
-  html:not([data-collapsed="1"]) .cols-stretch,
-  html:not([data-collapsed="1"]) .inv-meta,
-  html:not([data-collapsed="1"]) .cat-grid {
+  .g2, .g3, .cols-eq, .cols-stretch, .inv-meta, .cat-grid {
     grid-template-columns: 1fr !important;
   }
 }
