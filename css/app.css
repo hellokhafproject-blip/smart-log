@@ -494,11 +494,12 @@ table.dt tr:hover td{background:var(--p2)}
 .ai-sc{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:var(--p2);border:1px solid var(--ln);cursor:pointer;text-align:left;width:100%}
 .ai-sc:hover{border-color:var(--pr)}
 .ai-sc b,.ai-sc small{display:block}
-@keyframes mobPopIn{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
-.mob-drawer-ov{position:fixed;inset:0;height:100dvh;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:122}
+@keyframes mobPopIn{from{opacity:0;transform:translateY(12px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes mobOvIn{from{opacity:0}to{opacity:1}}
+.mob-drawer-ov{position:fixed;inset:0;height:100dvh;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:122;animation:mobOvIn .26s cubic-bezier(.16,1,.3,1) both}
 .mob-drawer-layer{position:fixed;left:auto;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));width:min(88vw,290px);max-width:290px;z-index:165;pointer-events:none}
 [data-tabstyle="fab"] .mob-drawer-layer{bottom:calc(92px + env(safe-area-inset-bottom))}
-.mob-pop-wrap{position:relative;width:100%;pointer-events:auto;animation:mobPopIn .18s cubic-bezier(.22,1,.36,1) both;transform-origin:bottom right}
+.mob-pop-wrap{position:relative;width:100%;pointer-events:auto;animation:mobPopIn .28s cubic-bezier(.16,1,.3,1) both;transform-origin:bottom right}
 .mob-pop-caret{position:absolute;right:var(--caret-right,18px);bottom:-7px;width:16px;height:8px;pointer-events:none;z-index:3;display:block;overflow:visible}
 .tabbar button:focus{outline:none}
 .mob-drawer{width:100%;max-height:72dvh;background:var(--pn);border:1px solid var(--ln);border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.38);padding:10px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -1148,14 +1149,14 @@ input[type="time"]{
 }
 
 @media (min-width: 768px) {
-  /* Gemini-Grade Choreographed Sidebar (260px <-> 68px, 320ms) */
+  /* Velvety Semi-Fade Sidebar Choreography (260px <-> 68px, 420ms) */
   .side-bg { display: none !important; }
   .app {
     display: block !important;
     padding-left: var(--sidew) !important;
     padding-bottom: 0 !important;
     overflow-x: clip;
-    transition: padding-left 320ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    transition: padding-left 420ms cubic-bezier(0.16, 1, 0.3, 1) !important;
   }
   html.side-animating .app { will-change: padding-left; }
   html.side-animating .side { will-change: width; }
@@ -1179,7 +1180,7 @@ input[type="time"]{
     overflow-x: hidden !important;
     overflow-y: auto;
     contain: layout style;
-    transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    transition: width 420ms cubic-bezier(0.16, 1, 0.3, 1) !important;
   }
   .main {
     width: 100% !important;
@@ -1213,7 +1214,7 @@ input[type="time"]{
     border-radius: 12px;
     cursor: pointer;
   }
-  .side-tog svg { transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .side-tog svg { transition: transform 360ms cubic-bezier(0.16, 1, 0.3, 1); }
   .side-tog:hover { background: var(--p2); }
   [data-collapsed="1"] .side-tog svg { transform: rotate(180deg); }
   .side .ni {
@@ -1237,19 +1238,19 @@ input[type="time"]{
     overflow: hidden !important;
   }
   .side .ni.on { color: var(--on); }
-  .side .ni::before { content: ''; position: absolute; inset: 0; border-radius: 12px; background: var(--pr); opacity: 0; z-index: -1; transition: opacity 160ms ease; }
+  .side .ni::before { content: ''; position: absolute; inset: 0; border-radius: 12px; background: var(--pr); opacity: 0; z-index: -1; transition: opacity 240ms ease; }
   .side .ni.on::before { opacity: 1; }
   .side .ni:not(.on):hover::before { background: var(--p2); opacity: 1; }
   .side .ni > svg { width: 20px; height: 20px; padding: 0 12px; box-sizing: content-box !important; flex-shrink: 0; }
   .side .logo-brand {
     display: flex; align-items: center; gap: 10px; min-width: 0; white-space: nowrap;
     opacity: 1; transform: translateX(0);
-    transition: opacity 220ms cubic-bezier(0, 0, 0.2, 1) 80ms, transform 240ms cubic-bezier(0.22, 1, 0.36, 1) 70ms;
+    transition: opacity 300ms cubic-bezier(0.16, 1, 0.3, 1) 110ms, transform 320ms cubic-bezier(0.16, 1, 0.3, 1) 110ms;
   }
   .side .ni > span:not(.dot) {
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 12px;
     opacity: 1; transform: translateX(0);
-    transition: opacity 220ms cubic-bezier(0, 0, 0.2, 1) 80ms, transform 240ms cubic-bezier(0.22, 1, 0.36, 1) 70ms;
+    transition: opacity 300ms cubic-bezier(0.16, 1, 0.3, 1) 110ms, transform 320ms cubic-bezier(0.16, 1, 0.3, 1) 110ms;
   }
   .side .lbl {
     width: 100%;
@@ -1265,20 +1266,20 @@ input[type="time"]{
     text-transform: uppercase;
     letter-spacing: .06em;
     opacity: 1;
-    transition: opacity 200ms ease 90ms, max-height 280ms cubic-bezier(0.22, 1, 0.36, 1), margin 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 280ms ease 120ms, max-height 380ms cubic-bezier(0.16, 1, 0.3, 1), margin 380ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   [data-collapsed="1"] .side .ni .dot { position: absolute; top: 4px; right: auto; left: 28px; min-width: 16px; height: 16px; font-size: 10px; }
   [data-collapsed="1"] .side .logo-brand {
-    opacity: 0; transform: translateX(-6px); pointer-events: none;
-    transition: opacity 130ms cubic-bezier(0.4, 0, 1, 1), transform 160ms cubic-bezier(0.4, 0, 1, 1);
+    opacity: 0; transform: translateX(-8px); pointer-events: none;
+    transition: opacity 220ms cubic-bezier(0.4, 0, 0.2, 1), transform 260ms cubic-bezier(0.4, 0, 0.2, 1);
   }
   [data-collapsed="1"] .side .ni > span:not(.dot) {
-    opacity: 0; transform: translateX(-6px); pointer-events: none;
-    transition: opacity 130ms cubic-bezier(0.4, 0, 1, 1), transform 160ms cubic-bezier(0.4, 0, 1, 1);
+    opacity: 0; transform: translateX(-8px); pointer-events: none;
+    transition: opacity 220ms cubic-bezier(0.4, 0, 0.2, 1), transform 260ms cubic-bezier(0.4, 0, 0.2, 1);
   }
   [data-collapsed="1"] .side .lbl {
     opacity: 0; max-height: 0; margin: 2px 0; padding: 0 12px; pointer-events: none;
-    transition: opacity 120ms ease, max-height 260ms cubic-bezier(0.22, 1, 0.36, 1), margin 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 200ms ease, max-height 360ms cubic-bezier(0.16, 1, 0.3, 1), margin 360ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
 [data-anim="none"] .app,
