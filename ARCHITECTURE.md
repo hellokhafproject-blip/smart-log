@@ -1,6 +1,6 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.9.14`
+* **App Version**: `2.9.15`
 
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 
@@ -13,12 +13,12 @@
 | File | Role | Size | 
 | ----- | ----- | ----- | 
 | `index.html` (`smart-log-v2.html`) | Core SPA shell: 13 rute UI, 5-Phase SOP, `safeStorageGet/Set`, `BroadcastChannel`, Privacy Mode, PIN 30s Cooldown, Isolasi `?role=client`, Self-Check 6 Lapisan, `domPageSize` pagination, `canvasExportScale`, PWA standalone splash bypass, LWW `conflictsSkipped` + riwayat `S.notifs`, monitor kuota `localStorage` (`>70%`), dynamic `beforeunload`, Quick Overtime & Kasbon Kru | 5,974 lines (\~837.8 KB) | 
-| `css/app.css` | Stylesheet utama SPA (5 tema + `--nav-shadow`, Mini-Rail Sidebar, Dedicated Tablet `768–1199px`, Universal Tactile `:active`, Frosted Topbar, 144px 7-Stop Mobile Scrim + Micro-Blur, 4-Style Ambient Navbar Shadow, Push Sidebar Tablet `768–1199px`, Menu `More` 1-Kolom + Blur, Modal & Glassmorphism) | 1,661 lines (\~111.0 KB) | 
+| `css/app.css` | Stylesheet utama SPA (5 tema + `--nav-shadow`, Mini-Rail Sidebar, Dedicated Tablet `768–1199px`, Universal Tactile `:active`, Frosted Topbar, 144px 7-Stop Mobile Scrim + Micro-Blur, 4-Style Ambient Navbar Shadow, Push Sidebar Tablet `768–1199px`, Menu `More` 1-Kolom + Blur, Modal & Glassmorphism) | 1,628 lines (\~107.9 KB) | 
 | `manifest.json` | Static PWA manifest (`#121216`, `display: "standalone"`, `assets/icon-192.png`, `assets/icon-512.png`, 3 app shortcuts) | 42 lines (\~991 B) | 
 | `assets/icon-192.png` & `assets/icon-512.png` | Physical PNG PWA icons (KHAF studio camera logo with 20% safe padding on `#121216`) | 26.1 KB & 118.4 KB | 
 | `404.html` | GitHub Pages fallback for unknown subpaths (resolusi path dinamis, auto-theme, SVG plug) | 145 lines (\~9.3 KB) | 
 | `offline.html` | Service Worker fallback for offline refresh / shortcut launch (`tryReconnect()` + `?offline=1`) | 180 lines (\~10.7 KB) | 
-| `sw.js` | Network-First navigation, CSS & JS subresource SW (`smartlog-offline-v2.9.14` incl. `./css/app.css` & all `./js/*.js`; **must remain at root** on GitHub Pages due to SW scope rules) | 86 lines (\~3.5 KB) | 
+| `sw.js` | Network-First navigation, CSS & JS subresource SW (`smartlog-offline-v2.9.15` incl. `./css/app.css` & all `./js/*.js`; **must remain at root** on GitHub Pages due to SW scope rules) | 86 lines (\~3.5 KB) | 
 | `js/device-profiler.js` | Global Adaptive Runtime Engine: 4-Tier Device Profiler (`Tier 1–4`) & `data-device-tier` / `data-input-mode` (\`touch | hybrid | 
 | `js/store.js` | Modular ES Reactive Store: `safeStorageGet/Set`, auto-recovery, `AppState` (5 themes + ID/EN + `privacyMode`), `BroadcastChannel` | 205 lines (\~6.5 KB) | 
 | `js/sync-engine.js` | Modular ES Delta Sync: Outbox `CloudQueue`, 800ms pref debounce, `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, LWW `conflictsSkipped` cleanup + auto-pull toast (`detail.conflictsSkipped`), `runDiagnosticAutoFix` | 380 lines (\~12.3 KB) | 
@@ -529,3 +529,9 @@
   * **60fps Pure GPU Sidebar ala Gemini (`css/app.css`)**: Mengganti animasi layout `width`/`padding-left` (yang memicu *reflow* per-frame dan tampak patah) menjadi transisi GPU murni `transform: translateX()` pada `.side-bg` (`-184px ↔ 0`, `300ms cubic-bezier(0.2, 0, 0, 1)`) dan `.main` (Desktop `>= 1100px`), serta efek *fade-slide* label menu (`opacity` + `translateX(-10px)`). Di Tablet (`768–1099px`), sidebar melayang halus di atas konten berlatar bayangan lembut sehingga area body tetap penuh dan tidak menyempit/bergeser saat sidebar dibuka.
 
   * **Keselarasan Grid Identitas Bisnis (`smart-log-v2.html`, `css/app.css`)**: Menyelaraskan tombol *Manage Brand Logo* (`.set-inline-btn`, tinggi `44px` dengan label sejajar *Favicon*) dan melebarkan `Alamat Studio` menjadi `grid-column: 1 / -1` agar tidak menyisakan ruang kosong di sebelah kanan.
+
+* **`v2.9.15` (Sinkronisasi Total Push Sidebar `.side` + `.app`, Adaptive GPU Blur Tier 1–4 & Tablet Sidebar-Open Reflow)**:
+  * **Sinkronisasi `.side` & `.app` (`css/app.css`)**: Menghapus trik `.side-bg` `translateX(-184px)` dan aturan duplikat `@media (min-width: 900px)` sehingga `.side` (`width: var(--sidew)`, `260px ↔ 72px`) dan `.app` (`padding-left: var(--sidew)`) bergerak serempak dalam `280ms cubic-bezier(0.2, 0, 0, 1)` dengan `will-change: width` / `padding-left` serta transisi label `opacity 180ms ease, transform 220ms cubic-bezier(0.2, 0, 0, 1)`.
+  * **Adaptive GPU Blur & 60 FPS Native Scroll (`css/app.css`)**: Menambahkan `-webkit-overflow-scrolling: touch` pada `html, body, .main`, menjaga `backdrop-filter: blur(10px)` pada `.top` dan `blur(8px)` pada `#mobile-nav-scrim` untuk perangkat Tier 2–4, serta menonaktifkan blur berat secara otomatis khusus pada `html[data-device-tier="1"]` (menggunakan gradien 7-stop `color-mix` pekat) sementara `#mobDrawerOv` tetap ter-blur di semua Tier.
+  * **Tablet Sidebar-Open Body Reflow (`css/app.css`)**: Mengaktifkan kembali aturan `html:not([data-collapsed="1"])` untuk `768–1024px` agar `.set-shell` beralih ke tab horizontal (`768–960px`) dan grid `.g2`/`.g3`/`.inv-meta` turun ke `1fr` (`768–860px`) saat sidebar mendorong `.app`.
+  * **Service Worker (`sw.js`)**: Versi cache offline dinaikkan ke `smartlog-offline-v2.9.15`.
