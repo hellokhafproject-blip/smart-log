@@ -1,6 +1,6 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.9.28`
+* **App Version**: `2.9.31`
 
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 
@@ -18,10 +18,8 @@
 | `assets/icon-192.png` & `assets/icon-512.png` | Physical PNG PWA icons (KHAF studio camera logo with 20% safe padding on `#121216`) | 26.1 KB & 118.4 KB | 
 | `404.html` | GitHub Pages fallback for unknown subpaths (resolusi path dinamis, auto-theme, SVG plug) | 145 lines (\~9.3 KB) | 
 | `offline.html` | Service Worker fallback for offline refresh / shortcut launch (`tryReconnect()` + `?offline=1`) | 180 lines (\~10.7 KB) | 
-| `sw.js` | Network-First navigation, CSS & JS subresource SW (`smartlog-offline-v2.9.28` incl. `./css/app.css` & all `./js/*.js`; **must remain at root** on GitHub Pages due to SW scope rules) | 85 lines (\~3.6 KB) | 
+| `sw.js` | Network-First navigation, CSS & JS subresource SW (`smartlog-offline-v2.9.31` incl. `./css/app.css` & all `./js/*.js`; **must remain at root** on GitHub Pages due to SW scope rules) | 85 lines (\~3.6 KB) | 
 | `js/device-profiler.js` | Global Adaptive Runtime Engine: 4-Tier Device Profiler (`Tier 1–4`) & `data-device-tier` / `data-input-mode` (\`touch | hybrid | 
-| `js/store.js` | Modular ES Reactive Store: `safeStorageGet/Set`, auto-recovery, `AppState` (5 themes + ID/EN + `privacyMode`), `BroadcastChannel` | 205 lines (\~6.5 KB) | 
-| `js/sync-engine.js` | Modular ES Delta Sync: Outbox `CloudQueue`, 800ms pref debounce, `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, LWW `conflictsSkipped` cleanup + auto-pull toast (`detail.conflictsSkipped`), `runDiagnosticAutoFix` | 380 lines (\~12.3 KB) | 
 | `js/calc-engine.js` | Modular Calculation Engine (`SmartLogCalc`): `calcGearDepr`, `getSetupMetrics`, `computeMandiri`, `computeFreelance`, `computeVolume` | 298 lines (\~10.7 KB) | 
 | `js/defaults.js` | Kamus `I18N` (ID/EN), `UMK_REGIONS`, `GL_DATA`/`GL_LABELS`, `STD_CATS`, dan `defaultState()` (`SmartLogDefaults`) | 211 lines (\~19.1 KB) | 
 | `js/canvas-export.js` | Generator Canvas & PDF untuk Pricelist & Invoice (`SmartLogCanvas`) | 206 lines (\~11.1 KB) | 
@@ -51,6 +49,8 @@
   * `smartlog.v4.outbox` / `smartlog.v4.syncmeta`: Outbox `CloudQueue` & `globalVersion` / `lastSyncTs` metadata (used by modular `sync-engine.js`)
 
   * `sl_side_collapsed` (`localStorage`): Mengunci status buka/tutup sidebar per perangkat (`'1'`/`'0'`) agar sinkronisasi cloud latar belakang (`incJson.prefs.cfg`) tidak membuka kembali sidebar secara otomatis.
+
+  * `sl_privacy_mode` (`localStorage`): Mengunci status Mode Privasi per perangkat (`'1'`/`'0'`) agar `bootPull()`, `mergeStatesById()`, dan perpindahan dari `/sortir/` tidak menonaktifkan sensor nominal secara otomatis.
 
   * `sl_last_view` (`sessionStorage`): Persists active route (`V`) and Settings tab (`SET_TAB`) across F5 / mobile pull-to-refresh
 
@@ -691,4 +691,15 @@ Bagian ini memetakan secara menyeluruh bagaimana **setiap aksi pengguna (`A`)** 
 | Klik **Arsip & Sinkronisasi Invoice** (`jobToInv`, `syncJobToInvoice`, `saveInvArchive`, `loadInvArchive`, `delInvArchive`, `newInv`, `addInvItem`, `delInvItem`) | Mengonversi job menjadi draf Invoice (`INV`), menyimpan/memuat arsip `S.invoices`, atau menyinkronkan balik nominal akhir Invoice ke Job asal. | Menjamin omzet tercatat di `S.jobs` dan `S.logs` selalu sama persis dengan total tagihan yang dikirim ke klien. | 
 | Klik **SOP Admin Cepat** (`sopConfirmLink`, `sopConfirmTeamLink`, `sopConfirmEdit`, `sopConfirmFinal`, `sopReactivate`, `sopCopyPhotos`, `sopFilter`) | Mencatat stempel waktu SOP (`waktu_link_diserahkan`, `waktu_edit_diunggah`, `waktu_final_selesai`), mengaktifkan kembali proyek arsip, atau menyalin daftar nama foto pilihan klien. | Daftar nama foto (`sopCopyPhotos`) bisa langsung ditempel ke kotak pencarian `/sortir/` atau Finder/Explorer untuk seleksi cepat. | 
 | Klik **Sampah, Backup & Reset** (`restoreTrash`, `emptyTrash`, `purgeTrash`, `downloadJsonFile`, `exportCsvLog`, `exportExcel`, `exportData`, `importJson`, `clearSamples`, `resetAll`, `forceClearCache`) | Mengembalikan/menghapus permanen item di `S.trash`, mengunduh cadangan `.JSON`/`.CSV`/`.XLS`, mengimpor JSON tervalidasi `Validate.schema()`, atau menghapus cache Service Worker & `localStorage`. | `emptyTrash`/`purgeTrash` menurunkan pemakaian kuota `localStorage` (`>70%`); `resetAll` menjaga `gasUrl`, `appToken`, dan `ownerPin` tetap utuh agar koneksi cloud tidak putus. | 
-| Klik **Branding, Favicon, Alat & Bantuan** (`downloadPwaIcons`, `setBrandPreset`, `setBrandDot`, `clearBrandCustomLogo`, `resetAppearance`, `resetBrandIdentity`, `enableGearFund`, `bumpUmk`, `confirmDelGear`, `confirmDelOverhead`, `toggleIsland`, `tip`, `retryConnCheck`, `copyPairUrl`, `copyGasCode`, `installPwaApp`) | Mengekspor ikon PNG `512px` & `192px`, memperbarui favicon adaptif `64×64`, mengaktifkan cadangan dana alat di overhead, menguji koneksi cloud, menyalin Link Pairing/Code.gs, memicu prompt instalasi PWA, atau membuka popover Glosarium (`tip`) & Dynamic Island (`toggleIsland`). | Menjaga seluruh identitas visual, aset PWA, metrik HPP, dan dokumentasi glosarium tetap sinkron lintas perangkat tanpa edit kode manual. | 
+| Klik **Branding, Favicon, Alat & Bantuan** (`downloadPwaIcons`, `setBrandPreset`, `setBrandDot`, `clearBrandCustomLogo`, `resetAppearance`, `resetBrandIdentity`, `enableGearFund`, `bumpUmk`, `confirmDelGear`, `confirmDelOverhead`, `toggleIsland`, `tip`, `retryConnCheck`, `copyPairUrl`, `copyGasCode`, `installPwaApp`) | Mengekspor ikon PNG `512px` & `192px`, memperbarui favicon adaptif `64×64`, mengaktifkan cadangan dana alat di overhead, menguji koneksi cloud, menyalin Link Pairing/Code.gs, memicu prompt instalasi PWA, atau membuka popover Glosarium (`tip`) & Dynamic Island (`toggleIsland`). | Menjaga seluruh identitas visual, aset PWA, metrik HPP, dan dokumentasi glosarium tetap sinkron lintas perangkat tanpa edit kode manual. |
+
+### 12.10 Pembaruan & Pembersihan Kode Mati (`v2.9.31`)
+
+* **6 Perbaikan Pengujian Tahap 1 & 2 (`index.html`, `smart-log-v2.html`, `css/app.css`, `sw.js`)**:
+  1. **Esc Tutup Drawer Mobile**: Listener `keydown` (`Escape`) kini menutup `#mobDrawer` + `#mobDrawerOv` dan menyelaraskan state `renderTabbar()`.
+  2. **Persistensi Mode Privasi Lintas Navigasi**: `togglePrivacy` menyimpan pengunci lokal `sl_privacy_mode` di `localStorage`; `load()`, `bootPull()`, dan `mergeStatesById()` mempertahankannya agar tidak terbuka sendiri saat kembali dari `/sortir/` atau saat sinkronisasi cloud latar belakang.
+  3. **Bebas Palsu `beforeunload` Saat Ganti Bahasa (`ID/EN`)**: Menambahkan reason non-bisnis (`self_check`, `manual_sync`, `privacy_update`, `heal_*`) ke `PREF_ONLY_SYNC_REASONS`, menandai `window.__slNavigatingOut` di `goSortirSmooth()` (direset pada `pageshow`), serta mencegah `updateBeforeUnloadGuard()` memblokir navigasi ke `/sortir/`.
+  4. **Anti-Glitch Tema Gelap/Terang**: `switchThemeSmooth()` mencatat `window._slLastThemeSwitchAt`; `mergeStatesById()`, `bootPull()`, dan `INCREMENTAL_PULL` melindungi `S.theme`, `S.lang`, serta `S.cfg.moodboard/acc/lastDarkMoodboard` agar tidak tertimpa balik oleh respons pull server yang lebih tua selama jendela sinkronisasi.
+  5. **Sinkronisasi Progress Bar Deep Self-Check (`1/7..7/7`)**: Menambahkan `advStep` eksplisit untuk lapisan Sync (`CloudQueue` & `OfflineSW`) dan menyelaraskan `totalSteps` menjadi `7` langkah (`Semua 7 Lapisan Sehat`).
+  6. **Animasi Tombol Sync Header (`quickSync`)**: Menambahkan `QUICK_SYNC_SPIN_UNTIL` (`650ms` minimum spin) yang dipertahankan oleh `updateConnBadge()` dan `renderTop()`, serta pengecualian spinner aktif `.ib.is-syncing svg` / `.spin-ic` pada `@media (prefers-reduced-motion: reduce)` di `css/app.css`.
+* **100% Dead-Code Cleanup**: Menghapus 3 berkas yatim yang tidak lagi diimpor/dimuat oleh modul mana pun (`js/store.js`, `js/sync-engine.js`, dan `sortir/style.css` sesuai aturan arsitektur inline CSS `/sortir/`), serta menaikkan cache Service Worker ke `smartlog-offline-v2.9.31`.

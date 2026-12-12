@@ -1319,7 +1319,7 @@ input[type="time"]{
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *:not(.dot-wave span):not(.ls-dots span), *::before, *::after {
+  *:not(.dot-wave span):not(.ls-dots span):not(.ib.is-syncing svg):not(.spin-ic), *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
