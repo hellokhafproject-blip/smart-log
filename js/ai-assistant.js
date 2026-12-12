@@ -90,16 +90,17 @@
       (j) => !j.isDeleted && new Date(j.ts).getMonth() === now.getMonth() && new Date(j.ts).getFullYear() === now.getFullYear()
     );
     const netMo = mJobs.reduce((a, b) => a + (+b.net || 0), 0);
+    const catalog = Array.isArray(S.katalogLayanan) ? S.katalogLayanan : [];
     const target = S.cfg.umk || 2818585;
     const left = Math.max(0, target - netMo);
-    const avgNet = mJobs.length ? netMo / mJobs.length : (S.katalogLayanan[0]?.publicPrice || 650000) * 0.65;
+    const avgNet = mJobs.length ? netMo / mJobs.length : (catalog[0]?.publicPrice || 650000) * 0.65;
     const needJobs = left > 0 ? Math.ceil(left / Math.max(150000, avgNet)) : 0;
     const lastDraft =
       (S.jobs || []).find((j) => !j.isDeleted && j.status === 'Draft') ||
       (S.jobs || []).find((j) => !j.isDeleted);
     const cName = lastDraft && lastDraft.client && lastDraft.client !== '-' ? lastDraft.client : 'Kak';
-    const jTitle = lastDraft && lastDraft.title ? lastDraft.title : S.katalogLayanan[0]?.name || 'sesi dokumentasi';
-    const jAmt = lastDraft ? rp(lastDraft.income || 0) : rp(S.katalogLayanan[0]?.publicPrice || 650000);
+    const jTitle = lastDraft && lastDraft.title ? lastDraft.title : catalog[0]?.name || 'sesi dokumentasi';
+    const jAmt = lastDraft ? rp(lastDraft.income || 0) : rp(catalog[0]?.publicPrice || 650000);
 
     const openers = [
       `Berikut racikan strategi komunikasi dari ${S.vendor.name}:`,
@@ -156,7 +157,7 @@
     }
 
     if (q.includes('promo') || q.includes('sepi') || q.includes('bundling')) {
-      const topPkg = S.katalogLayanan[0] || { name: 'Lamaran', publicPrice: 650000 };
+      const topPkg = catalog[0] || { name: 'Lamaran', publicPrice: 650000 };
       const bundle = Math.round(topPkg.publicPrice * 0.9);
       return (
         `${opener}\n**Ide Promo Bulan Sepi (${S.vendor.name}):**\n• Buat paket *Weekday Flash Slot* untuk **${topPkg.name}** di harga **${rp(bundle)}** (diskon 10% khusus Senin–Kamis, tetap aman di atas modal overhead).\n• Tambahkan bonus *15 foto edit cepat 48 jam* daripada memotong harga terlalu dalam.` +
@@ -177,13 +178,13 @@
 
     if (isEn) {
       return (
-        `Based on your studio data (${mJobs.length} job(s) this month, net profit ${rp(netMo)}, ${S.katalogLayanan.length} service packages), I can help you analyze targets, simulate pricing/discounts, or draft client WhatsApp replies. Which one would you like to explore?` +
+        `Based on your studio data (${mJobs.length} job(s) this month, net profit ${rp(netMo)}, ${catalog.length} service packages), I can help you analyze targets, simulate pricing/discounts, or draft client WhatsApp replies. Which one would you like to explore?` +
         timeGuard
       );
     }
 
     return (
-      `${opener}\nBerdasarkan telemetri ${S.vendor.name} (${mJobs.length} job bulan ini, laba bersih ${rp(netMo)}, ${S.katalogLayanan.length} paket aktif), saya siap membantu menyusun **draf pesan klien**, **simulasi diskon aman**, **radar tagihan**, atau **audit rasio waktu/biaya**. Bagian mana yang ingin langsung dieksekusi?` +
+      `${opener}\nBerdasarkan telemetri ${S.vendor.name} (${mJobs.length} job bulan ini, laba bersih ${rp(netMo)}, ${catalog.length} paket aktif), saya siap membantu menyusun **draf pesan klien**, **simulasi diskon aman**, **radar tagihan**, atau **audit rasio waktu/biaya**. Bagian mana yang ingin langsung dieksekusi?` +
       timeGuard
     );
   }

@@ -59,9 +59,11 @@
   }
 
   function computeMandiri(S, inp, m) {
-    const c = S.cfg;
-    const svc = S.katalogLayanan.find((x) => x.name === inp.svc) || S.katalogLayanan[0];
-    const cli = c.clientTypes.find((x) => x.name === inp.client) || c.clientTypes[0];
+    const c = S.cfg || {};
+    const kat = Array.isArray(S.katalogLayanan) ? S.katalogLayanan : [];
+    const cliList = Array.isArray(c.clientTypes) ? c.clientTypes : [];
+    const svc = kat.find((x) => x.name === inp.svc) || kat[0] || { adm:0.5, surv:0, trip:1, shoot:3, deliv:0.5, raw:0, fin:0, editMin:1, revPct:0, dc:0, diff:'Standar' };
+    const cli = cliList.find((x) => x.name === inp.client) || cliList[0] || { revFactor:1, addKont:0, piutang:0 };
     const diffFactor = c.kesulitan[inp.diffOverride || svc.diff || 'Standar'] || 1.15;
     const val = (k, def) => (inp.ov && inp.ov[k] !== '' && inp.ov[k] !== undefined ? +inp.ov[k] : def);
     const cullingHr = (val('raw', svc.raw) * c.detikCulling) / 3600;
@@ -167,17 +169,18 @@
   }
 
   function computeFreelance(S, inp, m) {
-    const c = S.cfg;
-    const role = S.katalogFreelance.find((x) => x.name === inp.role) || S.katalogFreelance[0];
+    const c = S.cfg || {};
+    const fl = Array.isArray(S.katalogFreelance) ? S.katalogFreelance : [];
+    const role = fl.find((x) => x.name === inp.role) || fl[0] || { attend:0, trip:0, wait:0, edit:0, km:0, gearOwn:'' };
     const ov = inp.ov || {};
-    const attend = ov.attend !== '' ? +ov.attend : role.attend;
-    const trip = ov.trip !== '' ? +ov.trip : role.trip;
-    const wait = ov.wait !== '' ? +ov.wait : role.wait;
-    const edit = ov.edit !== '' ? +ov.edit : role.edit;
-    const km = ov.km !== '' ? +ov.km : role.km;
+    const attend = ov.attend !== '' && ov.attend !== undefined ? +ov.attend : (Number(role.attend) || 0);
+    const trip = ov.trip !== '' && ov.trip !== undefined ? +ov.trip : (Number(role.trip) || 0);
+    const wait = ov.wait !== '' && ov.wait !== undefined ? +ov.wait : (Number(role.wait) || 0);
+    const edit = ov.edit !== '' && ov.edit !== undefined ? +ov.edit : (Number(role.edit) || 0);
+    const km = ov.km !== '' && ov.km !== undefined ? +ov.km : (Number(role.km) || 0);
     const totalHours = attend + trip + wait + edit;
     const dc = km * c.tarifTransportKm + (inp.meal === 'Ya' ? 0 : c.makanFreelance) + (+inp.tol || 0);
-    const gearOwn = inp.gearOwn || role.gearOwn;
+    const gearOwn = String(inp.gearOwn || role.gearOwn || '');
     const ohShare = gearOwn.startsWith('Penuh') ? 1 : gearOwn.startsWith('Sebagian') ? 0.5 : 0;
     const oh = m.overheadJam * (edit + ohShare * (attend + trip + wait));
     const totalCost = dc + oh;
@@ -233,18 +236,21 @@
   }
 
   function computeVolume(S, inp, m) {
-    const c = S.cfg;
-    const svc = S.katalogVolume.find((x) => x.name === inp.svc) || S.katalogVolume[0];
-    const cli = c.clientTypes.find((x) => x.name === inp.client) || c.clientTypes[4];
+    const c = S.cfg || {};
+    const kv = Array.isArray(S.katalogVolume) ? S.katalogVolume : [];
+    const cliList = Array.isArray(c.clientTypes) ? c.clientTypes : [];
+    const svc = kv.find((x) => x.name === inp.svc) || kv[0] || { speed:20, fixHr:1, delivHr:0.5, rawPer:3, editMinPer:1, revPct:0.1, dcFix:0, printCost:0, packCost:0 };
+    const cli = cliList.find((x) => x.name === inp.client) || cliList[4] || cliList[0] || { revFactor:1, addKont:0, piutang:0 };
     const hasN = +inp.n > 0;
     const n = hasN ? +inp.n : 50;
     const avail = +inp.availHours > 0 ? +inp.availHours : 4;
     const rateHr = m.tarifJam + m.overheadJam;
-    const shootHr = svc.speed > 0 ? n / svc.speed : 1;
+    const spd = svc.speed > 0 ? svc.speed : 20;
+    const shootHr = n / spd;
     const neededPhotog = Math.max(1, Math.ceil(shootHr / avail));
     const fixedHr = svc.fixHr + svc.delivHr;
     const varHrPer =
-      1 / svc.speed +
+      1 / spd +
       (svc.rawPer * c.detikCulling) / 3600 +
       (svc.editMinPer / 60) * (1 + svc.revPct * cli.revFactor);
     const totalHours = fixedHr + n * varHrPer;

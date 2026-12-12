@@ -1,13 +1,13 @@
-const OFFLINE_CACHE = 'smartlog-offline-v2.9.29';
+const OFFLINE_CACHE = 'smartlog-offline-v2.9.30';
 const OFFLINE_URL = './offline.html';
 const APP_SHELL_URL = './index.html';
+const SORTIR_SHELL_URL = './sortir/index.html';
 const CORE_ASSETS = [
   OFFLINE_URL,
   APP_SHELL_URL,
+  SORTIR_SHELL_URL,
   './css/app.css',
   './js/device-profiler.js',
-  './js/store.js',
-  './js/sync-engine.js',
   './js/defaults.js',
   './js/calc-engine.js',
   './js/canvas-export.js',
@@ -60,19 +60,30 @@ self.addEventListener('fetch', event => {
 
   if (event.request.mode !== 'navigate') return;
   event.respondWith((async () => {
-    const isRootShell = reqUrl.pathname.endsWith('/') || reqUrl.pathname.endsWith('/index.html');
+    const scopePath = new URL('./', self.location.href).pathname;
+    const isSortirShell = reqUrl.pathname === scopePath + 'sortir/' || reqUrl.pathname === scopePath + 'sortir/index.html';
+    const isRootShell = !isSortirShell && (
+      reqUrl.pathname === scopePath ||
+      reqUrl.pathname === scopePath + 'index.html' ||
+      reqUrl.pathname === scopePath + 'smart-log-v2.html'
+    );
     try {
       const netRes = await fetch(event.request, { cache: 'no-cache' });
-      if (netRes && netRes.ok && isRootShell) {
+      if (netRes && netRes.ok) {
         try {
           const cache = await caches.open(OFFLINE_CACHE);
-          cache.put(APP_SHELL_URL, netRes.clone());
+          if (isSortirShell) cache.put(SORTIR_SHELL_URL, netRes.clone());
+          else if (isRootShell) cache.put(APP_SHELL_URL, netRes.clone());
         } catch (ce) {}
       }
       return netRes;
     } catch (err) {
       try {
         const cache = await caches.open(OFFLINE_CACHE);
+        if (isSortirShell) {
+          const cachedSortir = await cache.match(SORTIR_SHELL_URL, { ignoreSearch: true });
+          if (cachedSortir) return cachedSortir;
+        }
         if (reqUrl.searchParams.get('offline') === '1') {
           const cachedShell = await cache.match(APP_SHELL_URL, { ignoreSearch: true });
           if (cachedShell) return cachedShell;
