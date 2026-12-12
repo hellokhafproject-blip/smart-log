@@ -1,6 +1,6 @@
 # Smart Log & Studio Suite V2 — Architecture Blueprint
 
-* **App Version**: `2.9.20`
+* **App Version**: `2.9.27`
 
 * **Live Hosting**: GitHub Pages (`https://hellokhafproject-blip.github.io/smart-log/`)
 
@@ -18,7 +18,7 @@
 | `assets/icon-192.png` & `assets/icon-512.png` | Physical PNG PWA icons (KHAF studio camera logo with 20% safe padding on `#121216`) | 26.1 KB & 118.4 KB | 
 | `404.html` | GitHub Pages fallback for unknown subpaths (resolusi path dinamis, auto-theme, SVG plug) | 145 lines (\~9.3 KB) | 
 | `offline.html` | Service Worker fallback for offline refresh / shortcut launch (`tryReconnect()` + `?offline=1`) | 180 lines (\~10.7 KB) | 
-| `sw.js` | Network-First navigation, CSS & JS subresource SW (`smartlog-offline-v2.9.20` incl. `./css/app.css` & all `./js/*.js`; **must remain at root** on GitHub Pages due to SW scope rules) | 85 lines (\~3.6 KB) | 
+| `sw.js` | Network-First navigation, CSS & JS subresource SW (`smartlog-offline-v2.9.27` incl. `./css/app.css` & all `./js/*.js`; **must remain at root** on GitHub Pages due to SW scope rules) | 85 lines (\~3.6 KB) | 
 | `js/device-profiler.js` | Global Adaptive Runtime Engine: 4-Tier Device Profiler (`Tier 1–4`) & `data-device-tier` / `data-input-mode` (\`touch | hybrid | 
 | `js/store.js` | Modular ES Reactive Store: `safeStorageGet/Set`, auto-recovery, `AppState` (5 themes + ID/EN + `privacyMode`), `BroadcastChannel` | 205 lines (\~6.5 KB) | 
 | `js/sync-engine.js` | Modular ES Delta Sync: Outbox `CloudQueue`, 800ms pref debounce, `CHECK_VERSION`, `DELTA_PUSH`, `INCREMENTAL_PULL`, LWW `conflictsSkipped` cleanup + auto-pull toast (`detail.conflictsSkipped`), `runDiagnosticAutoFix` | 380 lines (\~12.3 KB) | 
@@ -49,6 +49,8 @@
   * `smartlog.v4.calcsim` (`CALC_SIM_KEY`): Saved calculator simulation inputs
 
   * `smartlog.v4.outbox` / `smartlog.v4.syncmeta`: Outbox `CloudQueue` & `globalVersion` / `lastSyncTs` metadata (used by modular `sync-engine.js`)
+
+  * `sl_side_collapsed` (`localStorage`): Mengunci status buka/tutup sidebar per perangkat (`'1'`/`'0'`) agar sinkronisasi cloud latar belakang (`incJson.prefs.cfg`) tidak membuka kembali sidebar secara otomatis.
 
   * `sl_last_view` (`sessionStorage`): Persists active route (`V`) and Settings tab (`SET_TAB`) across F5 / mobile pull-to-refresh
 
@@ -542,7 +544,11 @@
 
 * **`v2.9.16` (Strict Zero-Regression: Curtain Slide Sidebar `260px ↔ 68px` Tanpa Penghancuran DOM)**:
 
-  * **Toggle Sidebar Tanpa `render()` (`smart-log-v2.html`)**: Handler `[data-a="toggleCollapse"]` memperbarui `S.sideCollapsed` + `S.cfg.collapsed`, menulis atribut `data-collapsed` (`1`/`0`) langsung pada `<html>` tanpa memanggil `render()`, dan menyimpan state secara senyap (`320ms` debounce) sehingga transisi CSS `.side` dan `.app` tidak pernah terputus.
+  * **Toggle Sidebar Tanpa `render()` (`index.html` & `css/app.css`, `v2.9.27`)**:
+    * Handler `[data-a="toggleCollapse"]` memperbarui `S.cfg.collapsed` + menyimpan preferensi per-perangkat ke `localStorage` (`sl_side_collapsed`), menulis atribut `data-collapsed` (`1`/`0`) langsung pada `<html>` tanpa memanggil `render()`, dan menyimpan state dengan `320ms` debounce.
+    * `CloudAdapter` (`incJson.prefs.cfg`) melindungi `S.cfg.collapsed` lokal agar sinkronisasi cloud latar belakang tidak membuka kembali sidebar secara tiba-tiba.
+    * `.main` di desktop (`>=768px`) mengisi lebar penuh (`flex: 1 1 0%; max-width: none; margin: 0`) sehingga tidak ada celah kosong ~200px saat sidebar ditutup (`[data-role="client"] .main` tetap `max-width: 1140px; margin: 0 auto`).
+    * **Dead-Code & Conflict Cleanup (`v2.9.27`)**: Menghapus aturan grid/sidebar lama di `@media(min-width:900px)` (`css/app.css` bekas baris 248–262), variabel `--sidew` yang tidak lagi dipakai, override `@media (min-width: 1920px)` & `html[data-device-tier="4"] .main{max-width:1680px}`, menyatukan tooltip `[data-collapsed="1"] .ni[title]:hover::after` + `.top` ke `@media(min-width:768px)`, dan menghapus properti yatim `S.sideCollapsed` di `index.html`.
 
   * **Curtain Slide `260px ↔ 68px` (`css/app.css`)**: Menetapkan `--sidebar-expanded: 260px; --sidebar-collapsed: 68px;`, mengunci lebar anak `.side .logo`, `.side .lbl`, dan `.side .ni` pada `236px` (tanpa fade `opacity: 0` yang lambat) agar `overflow-x: hidden` memotong label seperti tirai bergeser (*curtain clip*) selama `260ms cubic-bezier(0.2, 0, 0, 1)` serempak dengan `padding-left: var(--sidew)` pada `.app`.
 
@@ -580,7 +586,7 @@
 
   * **Tahap 2 (Frontend + `Code.gs.txt`)**: Penambahan input `clientSessionDays` (7–365 hari, default `60`) & `sopKeepDays` (1–365 hari kerja, default `14`) yang tersimpan ke `ScriptProperties` saat `sync_push`; penambahan endpoint `GET_PROMPT` & `UPDATE_PROMPT` + UI editor `AI_System_Prompt`; serta endpoint `ARCHIVE_OLD_RECORDS` + tombol konfirmasi arsip > 1 tahun di tab *Kelola Data & Cloud*.
 
-  * **Perbaikan 5 Bug Audit Mendalam**: Perbaikan pemotongan teks & pil aktif sidebar saat `[data-collapsed="1"]` di `css/app.css`; perbaikan `z-index` `.modal` (`100 → 180`) dan tooltip sidebar (`90 → 140`) agar tidak tertutup `.side` (`110`); penyamaan margin negatif `.top` dengan padding `.main`; penambahan guard `if (!IS_PUBLIC_BIO_MODE)` di seluruh `localStorage.setItem` `CloudAdapter` & `saveCalcSim()`; serta pembaruan cache `?v=2.9.20` & `smartlog-offline-v2.9.20`.
+  * **Perbaikan 5 Bug Audit Mendalam**: Perbaikan pemotongan teks & pil aktif sidebar saat `[data-collapsed="1"]` di `css/app.css`; perbaikan `z-index` `.modal` (`100 → 180`) dan tooltip sidebar (`90 → 140`) agar tidak tertutup `.side` (`110`); penyamaan margin negatif `.top` dengan padding `.main`; penambahan guard `if (!IS_PUBLIC_BIO_MODE)` di seluruh `localStorage.setItem` `CloudAdapter` & `saveCalcSim()`; serta pembaruan cache `?v=2.9.20` & `smartlog-offline-v2.9.27`.
 
 ---
 

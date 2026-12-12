@@ -6,7 +6,7 @@
   --sh:0 8px 28px rgba(70,40,150,.10);
   --nav-shadow:rgba(15,23,42,0.09);
   --border-subtle:color-mix(in srgb,var(--ln) 75%,transparent);
-  --rad:20px;--fz:15px;--sidebar-expanded:260px;--sidebar-collapsed:68px;--sidew:var(--sidebar-expanded);
+  --rad:20px;--fz:15px;--sidebar-expanded:260px;--sidebar-collapsed:68px;
 }
 [data-theme="dark"]{
   color-scheme:dark;
@@ -19,7 +19,6 @@
 }
 [data-shadow="flat"]{--sh:none}
 [data-anim="none"] #view.anim-enter,[data-anim="none"] .sub-anim,[data-anim="none"] .modal-card,[data-anim="none"] .tile,[data-anim="none"] .st,[data-anim="none"] .card,[data-anim="none"] .mob-pop-wrap,[data-anim="none"] .n-item,[data-anim="none"] .srch-pop,[data-anim="none"] .diag-list,[data-anim="none"] .sl-csel-ov,[data-anim="none"] .sl-csel-menu{transition:none!important;animation:none!important}
-[data-collapsed="1"]{--sidew:var(--sidebar-collapsed,68px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:var(--fz)/1.45 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .2s,color .2s}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -245,21 +244,6 @@ table.dt tr:hover td{background:var(--p2)}
 .mob-only{display:block}.desk-only{display:none!important}
 
 @media(min-width:900px){
-  .app{display:grid;grid-template-columns:var(--sidew) 1fr;padding-bottom:0}
-  .tabbar,.mob-only{display:none!important}
-  .desk-only{display:revert!important}
-  .side{display:flex;flex-direction:column;gap:4px;padding:20px 12px;background:var(--pn);border-right:1px solid var(--ln);position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;transition:width .2s}
-  .logo{font-size:20px;font-weight:800;display:flex;gap:9px;align-items:center;margin:0 4px 14px;color:var(--pr);justify-content:space-between}
-  .lbl{font-size:11px;font-weight:700;color:var(--mu);margin:10px 8px 4px;text-transform:uppercase;letter-spacing:.06em}
-
-  [data-collapsed="1"] .ni .dot{position:absolute;top:4px;right:4px;min-width:16px;height:16px;font-size:10px}
-  .ni{display:flex;align-items:center;gap:10px;border:0;background:none;padding:9px 12px;border-radius:12px;color:var(--mu);font-weight:600;font-size:13.5px;cursor:pointer;text-align:left;position:relative;width:100%;white-space:nowrap;overflow:hidden}
-  .ni svg{flex-shrink:0}
-  .ni>span:not(.dot){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .ni:hover{background:var(--p2);color:var(--tx)}
-  .ni.on{background:var(--pr);color:var(--on)}
-  .ni .dot{position:static;margin-left:auto}
-  .main{padding:0 28px 36px;width:100%}
   .srch{display:flex}
   .stats{grid-template-columns:repeat(4,1fr)}
   .cols{grid-template-columns:1fr 1.15fr;gap:16px}
@@ -1022,7 +1006,7 @@ body.modal-open #mobile-nav-scrim{opacity:0;visibility:hidden}
 .ls-brand{font-size:13px;font-weight:800;letter-spacing:.22em;color:#F4F4F6}
 .ls-sub{font-size:11px;font-weight:500;letter-spacing:.08em;color:#9CA3AF}
 
-@media(min-width:900px){
+@media(min-width:768px){
   #mobile-nav-scrim{display:none!important}
   .top{margin:0 calc(clamp(18px, 2vw, 32px) * -1);padding:14px clamp(18px, 2vw, 32px) 12px}
   [data-collapsed="1"] .ni[title]:hover::after{
@@ -1187,11 +1171,15 @@ input[type="time"]{
   .main {
     flex: 1 1 0% !important;
     min-width: 0 !important;
-    width: auto !important;
-    max-width: 1440px !important;
-    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
     padding: 0 clamp(18px, 2vw, 32px) 36px !important;
     transform: none !important;
+  }
+  [data-role="client"] .main {
+    max-width: 1140px !important;
+    margin: 0 auto !important;
   }
   .side .logo {
     display: flex;
@@ -1358,11 +1346,7 @@ input[type="time"]{
   .tabbar button { min-height: 46px; }
 }
 
-@media (min-width: 1920px) {
-  .app { max-width: none !important; margin: 0 !important; padding-left: 0 !important; }
-  .main { max-width: 1680px !important; flex: 1 1 0% !important; min-width: 0 !important; margin: 0 auto !important; transform: none !important; }
-  [data-role="client"] .app { padding-left: 0 !important; }
-}
+
 
 /* ==================== v2.9.13–v2.9.14 Mobile Header Compaction, Blur Search Modal & Dynamic Island ==================== */
 .mob-srch-btn { display: none; }
