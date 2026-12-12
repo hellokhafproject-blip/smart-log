@@ -123,10 +123,10 @@ function renderInvoiceCanvas(deps, cb) {
     ctx.fillText('FROM', 72, 460); ctx.fillText('BILL TO', 420, 460); ctx.fillText('DETAILS', 720, 460);
 
     ctx.fillStyle = '#ffffff'; ctx.font = '700 21px Inter,sans-serif';
-    ctx.fillText(v.name, 72, 492); ctx.fillText(INV.clientName, 420, 492);
+    ctx.fillText(String(v.name||''), 72, 492); ctx.fillText(String(INV.clientName||''), 420, 492);
     ctx.font = '17px Inter,sans-serif'; ctx.fillStyle = '#b4b4c4';
-    ctx.fillText(v.email, 72, 522); ctx.fillText(v.ig, 72, 548); ctx.fillText(v.addr, 72, 574);
-    ctx.fillText(INV.clientWa, 420, 522); ctx.fillText(INV.clientIg, 420, 548); if (INV.clientAddr) ctx.fillText(String(INV.clientAddr).slice(0,30), 420, 574);
+    ctx.fillText(String(v.email||''), 72, 522); ctx.fillText(String(v.ig||''), 72, 548); ctx.fillText(String(v.addr||''), 72, 574);
+    ctx.fillText(String(INV.clientWa||''), 420, 522); ctx.fillText(String(INV.clientIg||''), 420, 548); if (INV.clientAddr) ctx.fillText(String(INV.clientAddr).slice(0,30), 420, 574);
     ctx.fillText(`No Invoice  : ${INV.no}`, 720, 492);
     ctx.fillText(`Tanggal      : ${fmtInvDate(INV.date)}`, 720, 522);
     ctx.fillText(`Jatuh Tempo  : ${fmtInvDate(INV.due)}`, 720, 552);
@@ -159,7 +159,7 @@ function renderInvoiceCanvas(deps, cb) {
     ctx.fillStyle = '#8e8ea0'; ctx.font = '700 15px Inter,sans-serif'; ctx.fillText('PAYMENT DETAILS', 72, fy);
     ctx.fillStyle = '#ffffff'; ctx.font = '700 20px Inter,sans-serif'; ctx.fillText('Payment Method : BANK / E-WALLET', 72, fy + 34);
     ctx.fillStyle = '#b4b4c4'; ctx.font = '17px Inter,sans-serif';
-    v.bank.split('\n').forEach((ln,i)=>ctx.fillText(ln, 72, fy + 66 + i*26));
+    String(v.bank||'').split('\n').forEach((ln,i)=>ctx.fillText(ln, 72, fy + 66 + i*26));
 
     const discAmt = +INV.discount || 0, dpAmt = +INV.dp || 0, finalDue = Math.max(0, tot - discAmt - dpAmt);
     let ry = fy + 6;
@@ -175,7 +175,7 @@ function renderInvoiceCanvas(deps, cb) {
     ctx.fillText(rp(finalDue), 1008, ry + 48); ctx.textAlign = 'left';
 
     ctx.fillStyle = '#9999aa'; ctx.font = 'italic 17px Inter,sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(`"${INV.quote.slice(0,92)}"`, 540, 1490);
+    ctx.fillText(`"${String(INV.quote||"").slice(0,92)}"`, 540, 1490);
     cb(c);
   };
   const finishDraw = () => {

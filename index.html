@@ -13,7 +13,7 @@
 <link rel="manifest" id="appManifest" href="./manifest.json">
 <title>Smart Log &amp; Studio Suite V2</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<link rel="stylesheet" href="./css/app.css?v=2.9.27">
+<link rel="stylesheet" href="./css/app.css?v=2.9.28">
 <style>
 html[data-input-mode="touch"] .desktop-kbd{display:none!important}
 html.sl-skip-launch #app-launch-screen{display:none!important}
@@ -4824,7 +4824,7 @@ document.addEventListener('click', e => {
   else if (a === 'addKf') { const nm=($('#newKfName').value||'').trim(); if(!nm)return; if(S.katalogFreelance.some(x=>x.name.toLowerCase()===nm.toLowerCase())) return pushStack(L('Nama Sudah Ada','Duplicate Name'),nm,'warn'); S.katalogFreelance.push({id:uid(),name:nm,attend:Math.max(0.5,+$('#newKfAttend')?.value||6),trip:1,wait:0.5,edit:0,gearOwn:'Tidak (alat vendor)',km:25,usual:parseRp($('#newKfUsual')?.value)||150000}); save('add_kf'); render(); }
   else if (a === 'addMod') { const nm=($('#newModName').value||'').trim(); if(!nm)return; if(S.modifiers.some(x=>x.name.toLowerCase()===nm.toLowerCase())) return pushStack(L('Nama Sudah Ada','Duplicate Name'),nm,'warn'); const tp=$('#newModType')?.value||'Rp', val=Math.max(0,+$('#newModVal')?.value||(tp==='%'?0.1:100000)); if(tp==='%'&&val>2) return pushStack(L('Nilai % Harus Desimal','% Must Be Decimal'),L('Contoh: 0.15 untuk 15%','Example: 0.15 for 15%'),'warn'); S.modifiers.push({id:uid(),name:nm,type:tp,val,internalCost:0}); save('add_mod'); render(); }
   else if (a === 'addTpl') { const nm=($('#newTplName').value||'').trim(); if(!nm)return; if(S.templates.some(x=>x.name.toLowerCase()===nm.toLowerCase())) return pushStack(L('Nama Sudah Ada','Duplicate Name'),nm,'warn'); const md=$('#newTplMode')?.value||'Mandiri'; S.templates.push({id:uid(),name:nm,mode:md,svc:getSvcsForMode(md)[0]||'',estHours:6,estCost:100000,income:parseRp($('#newTplInc')?.value)||750000}); save('add_tpl'); render(); }
-  else if (a === 'toggleCollapse') { window._slUserToggledCollapse = true; const R = document.documentElement; R.classList.add('side-animating'); clearTimeout(window._colAnimTmr); window._colAnimTmr = setTimeout(() => R.classList.remove('side-animating'), 300); const nextCol = R.getAttribute('data-collapsed') !== '1'; S.cfg.collapsed = nextCol ? '1' : ''; if (!IS_PUBLIC_BIO_MODE) { try { localStorage.setItem('sl_side_collapsed', nextCol ? '1' : '0'); } catch (_) {} } R.setAttribute('data-collapsed', nextCol ? '1' : '0'); const chk = document.querySelector('[data-cfg-chk="collapsed"]'); if(chk) chk.checked = nextCol; clearTimeout(window._colSaveTmr); window._colSaveTmr = setTimeout(() => save(), 320); }
+  else if (a === 'toggleCollapse') { window._slUserToggledCollapse = true; const R = document.documentElement; R.classList.add('side-animating'); clearTimeout(window._colAnimTmr); window._colAnimTmr = setTimeout(() => R.classList.remove('side-animating'), 360); const nextCol = R.getAttribute('data-collapsed') !== '1'; S.cfg.collapsed = nextCol ? '1' : ''; if (!IS_PUBLIC_BIO_MODE) { try { localStorage.setItem('sl_side_collapsed', nextCol ? '1' : '0'); } catch (_) {} } R.setAttribute('data-collapsed', nextCol ? '1' : '0'); const chk = document.querySelector('[data-cfg-chk="collapsed"]'); if(chk) chk.checked = nextCol; clearTimeout(window._colSaveTmr); window._colSaveTmr = setTimeout(() => save(), 380); }
   else if (a === 'calcTab') { SUB_ANIM = true; CALC_TAB = v; render(); }
   else if (a === 'setTab') { SUB_ANIM = true; SET_TAB = v; SET_MOB_OPEN = true; render(); }
   else if (a === 'setBack') { SET_MOB_OPEN = false; render(); }
@@ -5596,8 +5596,15 @@ document.addEventListener('input', e => {
     const _numOrEmpty = el => (el && el.value.trim()!=='') ? (+el.value||0) : '';
     C_VOL.title=$('#cv_title').value; C_VOL.svc=$('#cv_svc').value; C_VOL.client=$('#cv_cli').value; C_VOL.n=_numOrEmpty($('#cv_n')); C_VOL.availHours=_numOrEmpty($('#cv_av')); C_VOL.extraAssist=_numOrEmpty($('#cv_ast')); C_VOL.planPerPerson=_rpOrEmpty($('#cv_plan')); C_VOL.rentId=$('#cv_rent').value; C_VOL.rentDays=+$('#cv_rdays').value||1;
     patchCalcResult();
+  } else if (el.dataset && el.dataset.invi) {
+    const [i, k] = el.dataset.invi.split(':');
+    if (INV.items[+i]) {
+      INV.items[+i][k] = k === 'desc' ? el.value : (k === 'rate' ? parseRp(el.value) : Math.max(1, +el.value || 1));
+      save('inv_edit'); patchInvPreview();
+    }
   } else if (id && id.startsWith('inv_')) {
-    if(id==='inv_date' && /^KP-\d{6}$/.test($('#inv_no').value)) $('#inv_no').value = kpFromDate($('#inv_date').value);
+    const pfxEsc = String((S.cfg && S.cfg.invPrefix) || 'KP-').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (id === 'inv_date' && new RegExp('^' + (pfxEsc || 'KP-') + '\\d{6}$').test($('#inv_no').value)) $('#inv_no').value = kpFromDate($('#inv_date').value);
     INV.no=$('#inv_no').value; INV.date=$('#inv_date').value; INV.due=$('#inv_due').value; INV.clientName=$('#inv_cn').value; INV.clientWa=$('#inv_cwa').value; INV.clientIg=$('#inv_cig').value; if($('#inv_caddr')) INV.clientAddr=$('#inv_caddr').value; if($('#inv_disc')) INV.discount=parseRp($('#inv_disc').value); if($('#inv_dp')) INV.dp=parseRp($('#inv_dp').value); INV.quote=$('#inv_quote').value; save('inv_edit'); patchInvPreview();
   }
 });
@@ -5698,7 +5705,7 @@ document.addEventListener('change', e => {
     rd.readAsText(f);
     return;
   }
-  if (el.id==='invFromJob') { const j=S.jobs.find(x=>x.id===el.value); if(j){INV.clientName=j.client;INV.items=[{desc:j.title+' ('+j.svc+')',qty:1,rate:j.income}];render();} return; }
+  if (el.id==='invFromJob') { const j=S.jobs.find(x=>x.id===el.value); if(j){INV.clientName=j.client||'';INV.items=[{desc:j.title+' ('+j.svc+')',qty:1,rate:+j.income||0}];save('inv_edit');render();} return; }
   if (el.id==='umkPresetSel') { if(el.value!=='custom'){S.cfg.umk=+el.value;const rg=UMK_REGIONS.find(r=>r.umk===S.cfg.umk);if(rg)S.cfg.wilayah=rg.name;save('edit_umk');render();} return; }
   if (el.id==='feePresetSel') { if(el.value!=='custom'){S.cfg.feePayment=+el.value;save('edit_fee');render();} return; }
   if (el.id==='sumStart') { SUM_START=el.value; render(); return; }
@@ -5775,7 +5782,7 @@ document.addEventListener('change', e => {
   else if (el.id==='logStatus') { LOG_FILTER.status=el.value; LOG_FILTER.page=1; LOG_FILTER.limit=0; render(); }
   else if (d.tkdone) { const tk=S.tasks.find(x=>x.id===d.tkdone); if(tk){tk.done=el.checked;save('task_toggle');render();} }
   else if (d.sflt) { SCHED_FILTER[d.sflt]=el.checked; render(); }
-  else if (d.invi) { const [i,k]=d.invi.split(':'); INV.items[+i][k]=k==='desc'?el.value:(k==='rate'?parseRp(el.value):+el.value||1); save('inv_edit'); render(); }
+  else if (d.invi) { const [i,k]=d.invi.split(':'); if (INV.items[+i]) { INV.items[+i][k]=k==='desc'?el.value:(k==='rate'?parseRp(el.value):Math.max(1,+el.value||1)); save('inv_edit'); patchInvPreview(); } }
   else if (d.vnd) { S.vendor[d.vnd]=el.value; save('profile_update'); if(V==='settings'&&SET_TAB==='profile') render(); }
   else if (d.cfgRp) { S.cfg[d.cfgRp]=Math.max(0,parseRp(el.value)); save('cfg_update'); render(); }
   else if (d.cfgChk) { S.cfg[d.cfgChk]=el.checked?'1':''; save('cfg_update'); render(); }

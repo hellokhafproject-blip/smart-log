@@ -6,7 +6,7 @@
   --sh:0 8px 28px rgba(70,40,150,.10);
   --nav-shadow:rgba(15,23,42,0.09);
   --border-subtle:color-mix(in srgb,var(--ln) 75%,transparent);
-  --rad:20px;--fz:15px;--sidebar-expanded:260px;--sidebar-collapsed:68px;
+  --rad:20px;--fz:15px;--sidebar-expanded:260px;--sidebar-collapsed:68px;--sidebar-ease:cubic-bezier(0.22, 1, 0.36, 1);--sidebar-duration:320ms;
 }
 [data-theme="dark"]{
   color-scheme:dark;
@@ -1163,7 +1163,7 @@ input[type="time"]{
     border-right: 1px solid var(--ln) !important;
     overflow-x: hidden !important;
     overflow-y: auto;
-    transition: width 260ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+    transition: width var(--sidebar-duration, 320ms) var(--sidebar-ease, cubic-bezier(0.22, 1, 0.36, 1)) !important;
   }
   [data-collapsed="1"] .side {
     width: 68px !important;
@@ -1206,7 +1206,7 @@ input[type="time"]{
     border-radius: 12px;
     cursor: pointer;
   }
-  .side-tog svg { transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1); }
+  .side-tog svg { transition: transform var(--sidebar-duration, 320ms) var(--sidebar-ease, cubic-bezier(0.22, 1, 0.36, 1)); }
   .side-tog:hover { background: var(--p2); }
   [data-collapsed="1"] .side-tog svg { transform: rotate(180deg); }
   .side .ni {
@@ -1237,12 +1237,12 @@ input[type="time"]{
   .side .logo-brand {
     display: flex; align-items: center; gap: 10px; min-width: 0; white-space: nowrap; overflow: hidden;
     opacity: 1;
-    transition: opacity 220ms ease 60ms;
+    transition: opacity calc(var(--sidebar-duration, 320ms) * 0.72) var(--sidebar-ease, cubic-bezier(0.22, 1, 0.36, 1)) 60ms;
   }
   .side .ni > span:not(.dot) {
     white-space: nowrap; overflow: hidden; padding-right: 12px;
     opacity: 1;
-    transition: opacity 220ms ease 60ms;
+    transition: opacity calc(var(--sidebar-duration, 320ms) * 0.72) var(--sidebar-ease, cubic-bezier(0.22, 1, 0.36, 1)) 60ms;
   }
   .side .lbl {
     position: relative;
@@ -1275,11 +1275,11 @@ input[type="time"]{
   [data-collapsed="1"] .side .ni .dot { position: absolute; top: 4px; right: auto; left: 28px; min-width: 16px; height: 16px; font-size: 10px; }
   [data-collapsed="1"] .side .logo-brand {
     opacity: 0; pointer-events: none;
-    transition: opacity 160ms cubic-bezier(0.4, 0, 0.2, 1);
+    transition: opacity calc(var(--sidebar-duration, 320ms) * 0.55) var(--sidebar-ease, cubic-bezier(0.22, 1, 0.36, 1));
   }
   [data-collapsed="1"] .side .ni > span:not(.dot) {
     opacity: 0; pointer-events: none;
-    transition: opacity 160ms cubic-bezier(0.4, 0, 0.2, 1);
+    transition: opacity calc(var(--sidebar-duration, 320ms) * 0.55) var(--sidebar-ease, cubic-bezier(0.22, 1, 0.36, 1));
   }
   [data-collapsed="1"] .side .lbl {
     color: transparent; pointer-events: none;
