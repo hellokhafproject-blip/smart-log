@@ -7,10 +7,15 @@
   'use strict';
 
 function renderPricelistCanvas(deps, cb) {
-  const { S, rp, getSetupMetrics, computeMandiri, L, pushStack } = deps;
+  const {
+    S, rp, getSetupMetrics, computeMandiri, L, pushStack,
+    CAT_FILTER = 'ALL', getCatalogAnalytics, isPkgFeatured, normCat
+  } = deps || {};
+  const normCatFn = typeof normCat === 'function' ? normCat : (v => String(v || 'Lainnya').trim());
+  const analytics = typeof getCatalogAnalytics === 'function' ? getCatalogAnalytics() : {};
+  const isFeaturedFn = typeof isPkgFeatured === 'function' ? isPkgFeatured : (() => ({ featured: false }));
   const pkgs = S.katalogLayanan.filter(x => x.showPublic !== false && (CAT_FILTER === 'ALL' || (x.category || 'Lainnya') === CAT_FILTER));
   const list = pkgs.length ? pkgs : S.katalogLayanan;
-  const analytics = getCatalogAnalytics();
   const W = 1080, rowH = 195, H = Math.max(1200, 400 + list.length * rowH + 170);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d');
   const bg = ctx.createLinearGradient(0, 0, W, H);
@@ -37,13 +42,13 @@ function renderPricelistCanvas(deps, cb) {
   list.forEach(svc => {
     const res = computeMandiri({ svc:svc.name, client:'Personal', mods:[], dc:{useStd:true} }, m);
     const pub = +svc.publicPrice || res.tiers[2].finalPrice;
-    const isF = isPkgFeatured(svc, analytics).featured;
+    const isF = isFeaturedFn(svc, analytics).featured;
     ctx.fillStyle = 'rgba(255,255,255,0.04)';
     ctx.beginPath(); ctx.roundRect(68, y, W - 136, 170, 20); ctx.fill();
     ctx.strokeStyle = isF ? acc : 'rgba(255,255,255,0.1)'; ctx.lineWidth = isF ? 2.5 : 1;
     ctx.stroke();
 
-    const pillText = (isF ? '★ POPULER · ' : '') + normCat(svc.category || svc.diff || 'PAKET').toUpperCase().slice(0,26);
+    const pillText = (isF ? '★ POPULER · ' : '') + normCatFn(svc.category || svc.diff || 'PAKET').toUpperCase().slice(0,26);
     ctx.font = '700 13px Inter,sans-serif';
     const pillW = Math.min(420, Math.max(150, ctx.measureText(pillText).width + 32));
     ctx.fillStyle = isF ? acc : 'rgba(124,93,250,0.22)';
@@ -94,14 +99,23 @@ function canvasesToPdfDownload(canvases, filename) {
   pushStr(`xref\n0 ${totalObjs + 1}\n0000000000 65535 f \n`);
   for (let i = 1; i <= totalObjs; i++) pushStr(String(offs[i]).padStart(10, '0') + ' 00000 n \n');
   pushStr(`trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
-  const a = document.createElement('a'); a.download = filename; a.href = URL.createObjectURL(new Blob(parts, { type: 'application/pdf' })); a.click();
+  const url = URL.createObjectURL(new Blob(parts, { type: 'application/pdf' }));
+  const a = document.createElement('a');
+  a.download = filename;
+  a.href = url;
+  a.style.display = 'none';
+  if (document.body) document.body.appendChild(a);
+  a.click();
+  if (a.parentNode) a.parentNode.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 function canvasToPdfDownload(c, filename) { canvasesToPdfDownload([c], filename); }
 
 /* Complete Calculator V2 (All V2 Features Restored + Rupiah Formatter!) */
 
 function renderInvoiceCanvas(deps, cb) {
-  const { S, INV, defaultInv, rp, fmtInvDate, localDateStr } = deps;
+  const { S, INV, defaultInv, rp, fmtInvDate, localDateStr, INV_WAVE_SRC = '', $ } = deps || {};
+  const invItems = Array.isArray(INV && INV.items) ? INV.items : [];
   const W = 1080, H = 1620;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d');
   ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
@@ -138,9 +152,9 @@ function renderInvoiceCanvas(deps, cb) {
     ctx.textAlign = 'right'; ctx.fillText('AMOUNT', 1008, 636); ctx.textAlign = 'left';
 
     let y = 695, tot = 0;
-    const rows = Math.max(INV.items.length, 5);
+    const rows = Math.max(invItems.length, 5);
     for (let idx = 0; idx < rows; idx++) {
-      const it = INV.items[idx];
+      const it = invItems[idx];
       if (it) {
         const amt = (+it.qty||0)*(+it.rate||0); tot += amt;
         ctx.fillStyle = '#ffffff'; ctx.font = '18px Inter,sans-serif';
@@ -186,14 +200,26 @@ function renderInvoiceCanvas(deps, cb) {
       lg.src = S.vendor.logoImg;
     } else drawBody(null);
   };
+  const waveEl = typeof $ === 'function'
+    ? $('.inv-wave')
+    : (typeof document !== 'undefined' ? document.querySelector('.inv-wave') : null);
+  const waveSrc = (waveEl && waveEl.src) ? waveEl.src : (INV_WAVE_SRC || '');
+  if (!waveSrc) {
+    finishDraw();
+    return;
+  }
   const img = new Image();
   img.onload = () => {
-    const drawH = Math.round(W * (img.naturalHeight / img.naturalWidth));
-    ctx.drawImage(img, 0, 0, W, Math.min(drawH, 420));
+    try {
+      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+        const drawH = Math.round(W * (img.naturalHeight / img.naturalWidth));
+        ctx.drawImage(img, 0, 0, W, Math.min(drawH, 420));
+      }
+    } catch (e) {}
     finishDraw();
   };
   img.onerror = finishDraw;
-  img.src = $('.inv-wave')?.src || INV_WAVE_SRC;
+  img.src = waveSrc;
 }
 
 

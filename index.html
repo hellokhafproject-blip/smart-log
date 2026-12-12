@@ -2668,7 +2668,7 @@ function showCatPkgModal(idx) {
   </div>`;
 }
 
-const renderPricelistCanvas = (cb) => window.SmartLogCanvas.renderPricelistCanvas({ S, rp, getSetupMetrics, computeMandiri, L, pushStack }, cb);
+const renderPricelistCanvas = (cb) => window.SmartLogCanvas.renderPricelistCanvas({ S, rp, getSetupMetrics, computeMandiri, L, pushStack, CAT_FILTER, getCatalogAnalytics, isPkgFeatured, normCat }, cb);
 const canvasesToPdfDownload = (canvases, filename) => window.SmartLogCanvas.canvasesToPdfDownload(canvases, filename);
 const canvasToPdfDownload = (c, filename) => window.SmartLogCanvas.canvasToPdfDownload(c, filename);
 function renderCalc() {
@@ -3119,31 +3119,48 @@ function scaleInvoiceCanvasForDevice(srcCanvas) {
   return srcCanvas;
 }
 
-const renderInvoiceCanvas = (cb) => window.SmartLogCanvas.renderInvoiceCanvas({ S, INV, defaultInv, rp, fmtInvDate, localDateStr }, cb);
+const renderInvoiceCanvas = (cb) => window.SmartLogCanvas.renderInvoiceCanvas({ S, INV, defaultInv, rp, fmtInvDate, localDateStr, INV_WAVE_SRC, $ }, cb);
+function triggerCanvasJpgDownload(canvas, filename) {
+  const a = document.createElement('a');
+  a.download = filename;
+  a.href = canvas.toDataURL('image/jpeg', 0.94);
+  a.style.display = 'none';
+  if (document.body) document.body.appendChild(a);
+  a.click();
+  if (a.parentNode) a.parentNode.removeChild(a);
+}
 function downloadInvoiceJpg() {
   setExportingGuard(true);
   try {
     renderInvoiceCanvas(c => {
       try {
         const scaled = scaleInvoiceCanvasForDevice(c);
-        const a = document.createElement('a');
-        a.download = `${INV.no||'Invoice'}.jpg`;
-        a.href = scaled.toDataURL('image/jpeg', 0.94);
-        a.click();
-        pushStack('Invoice JPEG Diunduh', a.download, 'ok');
+        const fn = `${INV.no||'Invoice'}.jpg`;
+        triggerCanvasJpgDownload(scaled, fn);
+        pushStack(L('Invoice JPEG Diunduh','Invoice JPEG Downloaded'), fn, 'ok');
+      } catch (err) {
+        if (typeof logDiag === 'function') logDiag('er', 'ExportInvJpg', err && err.message ? err.message : String(err));
+        pushStack(L('Gagal Ekspor Invoice JPEG','Failed to Export Invoice JPEG'), err && err.message ? err.message : 'Error', 'er', 5000);
       } finally {
         setExportingGuard(false);
       }
     });
   } catch (err) {
     setExportingGuard(false);
-    throw err;
+    if (typeof logDiag === 'function') logDiag('er', 'ExportInvJpg', err && err.message ? err.message : String(err));
+    pushStack(L('Gagal Ekspor Invoice JPEG','Failed to Export Invoice JPEG'), err && err.message ? err.message : 'Error', 'er', 5000);
   }
 }
 
 function downloadInvoicePdf() {
   setExportingGuard(true);
-  const allItems = INV.items.slice();
+  const allItems = Array.isArray(INV.items) ? INV.items.slice() : [];
+  const handlePdfErr = err => {
+    INV.items = allItems;
+    setExportingGuard(false);
+    if (typeof logDiag === 'function') logDiag('er', 'ExportInvPdf', err && err.message ? err.message : String(err));
+    pushStack(L('Gagal Ekspor Invoice PDF','Failed to Export Invoice PDF'), err && err.message ? err.message : 'Error', 'er', 5000);
+  };
   try {
     if (allItems.length <= 8) {
       renderInvoiceCanvas(c => {
@@ -3151,8 +3168,9 @@ function downloadInvoicePdf() {
           const fn = `${INV.no||'Invoice'}.pdf`;
           canvasToPdfDownload(scaleInvoiceCanvasForDevice(c), fn);
           pushStack(L('Invoice PDF Diunduh','Invoice PDF Downloaded'), fn, 'ok');
-        } finally {
           setExportingGuard(false);
+        } catch (err) {
+          handlePdfErr(err);
         }
       });
       return;
@@ -3167,19 +3185,25 @@ function downloadInvoicePdf() {
           const fn = `${INV.no||'Invoice'}.pdf`;
           canvasesToPdfDownload(canvases, fn);
           pushStack(L(`Invoice PDF (${pages.length} Hal) Diunduh`,`Invoice PDF (${pages.length} Pages) Downloaded`), fn, 'ok');
-        } finally {
           setExportingGuard(false);
+        } catch (err) {
+          handlePdfErr(err);
         }
         return;
       }
       INV.items = pages[idx];
-      renderInvoiceCanvas(c => { canvases.push(scaleInvoiceCanvasForDevice(c)); next(idx + 1); });
+      renderInvoiceCanvas(c => {
+        try {
+          canvases.push(scaleInvoiceCanvasForDevice(c));
+          next(idx + 1);
+        } catch (err) {
+          handlePdfErr(err);
+        }
+      });
     };
     next(0);
   } catch (err) {
-    INV.items = allItems;
-    setExportingGuard(false);
-    throw err;
+    handlePdfErr(err);
   }
 }
 
@@ -5092,13 +5116,25 @@ document.addEventListener('click', e => {
     pushStack(L('Paket Katalog Disimpan','Catalog Package Saved'), nm, 'ok');
   }
   else if (a === 'exportCatalogJpg') {
-    renderPricelistCanvas(c => {
-      const el = document.createElement('a');
-      el.download = `${(S.vendor.name||'Studio').replace(/\s+/g,'_')}_Pricelist.jpg`;
-      el.href = c.toDataURL('image/jpeg', 0.94);
-      el.click();
-      pushStack(L('Pricelist JPEG Diunduh','Pricelist JPEG Downloaded'), el.download, 'ok');
-    });
+    setExportingGuard(true);
+    try {
+      renderPricelistCanvas(c => {
+        try {
+          const fn = `${(S.vendor.name||'Studio').replace(/\s+/g,'_')}_Pricelist.jpg`;
+          triggerCanvasJpgDownload(c, fn);
+          pushStack(L('Pricelist JPEG Diunduh','Pricelist JPEG Downloaded'), fn, 'ok');
+        } catch (err) {
+          if (typeof logDiag === 'function') logDiag('er', 'ExportCatJpg', err && err.message ? err.message : String(err));
+          pushStack(L('Gagal Ekspor Pricelist JPEG','Failed to Export Pricelist JPEG'), err && err.message ? err.message : 'Error', 'er', 5000);
+        } finally {
+          setExportingGuard(false);
+        }
+      });
+    } catch (err) {
+      setExportingGuard(false);
+      if (typeof logDiag === 'function') logDiag('er', 'ExportCatJpg', err && err.message ? err.message : String(err));
+      pushStack(L('Gagal Ekspor Pricelist JPEG','Failed to Export Pricelist JPEG'), err && err.message ? err.message : 'Error', 'er', 5000);
+    }
   }
   else if (a === 'exportCatalogPdf') {
     setExportingGuard(true);
@@ -5108,13 +5144,17 @@ document.addEventListener('click', e => {
           const fn = `${(S.vendor.name||'Studio').replace(/\s+/g,'_')}_Pricelist.pdf`;
           canvasToPdfDownload(c, fn);
           pushStack(L('Pricelist PDF Diunduh','Pricelist PDF Downloaded'), fn, 'ok');
+        } catch (err) {
+          if (typeof logDiag === 'function') logDiag('er', 'ExportCatPdf', err && err.message ? err.message : String(err));
+          pushStack(L('Gagal Ekspor Pricelist PDF','Failed to Export Pricelist PDF'), err && err.message ? err.message : 'Error', 'er', 5000);
         } finally {
           setExportingGuard(false);
         }
       });
     } catch (err) {
       setExportingGuard(false);
-      throw err;
+      if (typeof logDiag === 'function') logDiag('er', 'ExportCatPdf', err && err.message ? err.message : String(err));
+      pushStack(L('Gagal Ekspor Pricelist PDF','Failed to Export Pricelist PDF'), err && err.message ? err.message : 'Error', 'er', 5000);
     }
   }
   else if (a === 'editBooking') { EDIT_BOOKING_ID = v; render(); const el = $('#bf_title'); if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>el.focus(),220); } }
